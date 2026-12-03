@@ -1,0 +1,203 @@
+import { test, expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { PDFDocument } from "@cantoo/pdf-lib";
+
+async function createValidPdfBuffer(text = "Sample"): Promise<Buffer> {
+  const doc = await PDFDocument.create();
+  const page = doc.addPage([300, 400]);
+  page.drawText(text, { x: 40, y: 320, size: 16 });
+  const bytes = await doc.save();
+  return Buffer.from(bytes);
+}
+
+// 1x1 PNG buffer (valid PNG signature + IHDR/IDAT/IEND)
+const VALID_PNG_BASE64 =
+  "iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAAFUlEQVR42mP8z8BQz0AEYBxVSF+FABJADveWkH6oAAAAAElFTkSuQmCC";
+
+test.describe("Webhurry E2E & Accessibility", () => {
+  test("homepage loads with search autocomplete, zero login wall, and passes axe-core", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(
+      "Everything you need to work with your documents."
+    );
+
+    const hasHorizontalOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth
+    );
+    expect(hasHorizontalOverflow).toBe(false);
+
+    // Search autocomplete test
+    const searchInput = page.getByRole("combobox");
+    await searchInput.fill("passport");
+    await expect(
+      page.getByRole("option", { name: /Passport & Exam Photo Resizer/i })
+    ).toBeVisible();
+
+    // Axe-core accessibility gate
+    const a11y = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+      .analyze();
+    expect(a11y.violations).toEqual([]);
+  });
+
+  test("key pages pass axe-core WCAG 2.1 AA checks", async ({ page }) => {
+    test.setTimeout(120_000);
+    const routes = [
+      "/merge-pdf",
+      "/pdf-to-jpg",
+      "/compress-image",
+      "/passport-photo-resizer",
+      "/workflow",
+      "/guides",
+      "/privacy",
+    ];
+
+    for (const route of routes) {
+      await page.goto(route);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      const a11y = await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+        .analyze();
+      expect(a11y.violations, `Axe violations on ${route}`).toEqual([]);
+    }
+  });
+
+  test("PDF category E2E flow: Merge two PDFs end-to-end", async ({ page }) => {
+    const pdf1 = await createValidPdfBuffer("Doc One");
+    const pdf2 = await createValidPdfBuffer("Doc Two");
+
+    await page.goto("/merge-pdf");
+    const fileInput = page.locator('input[type="file"]').first();
+    await fileInput.setInputFiles([
+      { name: "first.pdf", mimeType: "application/pdf", buffer: pdf1 },
+      { name: "second.pdf", mimeType: "application/pdf", buffer: pdf2 },
+    ]);
+
+    await expect(page.getByText("2 file(s) selected")).toBeVisible();
+    await page.getByRole("button", { name: "Merge PDF" }).click();
+
+    await expect(page.getByText(/Ready to download: webhurry-merged\.pdf/i)).toBeVisible({
+      timeout: 15000,
+    });
+    await expect(page.getByText(/Processed in /i)).toBeVisible();
+    const downloadPromise = page.waitForEvent("download");
+    await page.getByRole("button", { name: /Download File/i }).click();
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toBe("webhurry-merged.pdf");
+  });
+
+  test("Image category E2E flow: Resize an image end-to-end", async ({ page }) => {
+    const pngBuffer = Buffer.from(VALID_PNG_BASE64, "base64");
+
+    await page.goto("/resize-image");
+    const fileInput = page.locator('input[type="file"]').first();
+    await fileInput.setInputFiles({
+      name: "sample.png",
+      mimeType: "image/png",
+      buffer: pngBuffer,
+    });
+
+    await expect(page.getByLabel("Width (px)")).toBeVisible();
+    await page.getByLabel("Width (px)").fill("120");
+    await page.getByRole("button", { name: "Resize Image", exact: true }).click();
+
+    await expect(page.getByText(/Ready to download:/i)).toBeVisible({ timeout: 10000 });
+  });
+
+  test("Convert E2E flow: Image to PDF option cards & axe-core accessibility", async ({ page }) => {
+    const pngBuffer = Buffer.from(VALID_PNG_BASE64, "base64");
+
+    await page.goto("/image-to-pdf");
+    const fileInput = page.locator('input[type="file"]').first();
+    await fileInput.setInputFiles({
+      name: "photo.png",
+      mimeType: "image/png",
+      buffer: pngBuffer,
+    });
+
+    await expect(page.getByText(/PDF Layout & Page Setup/i)).toBeVisible();
+    await page.getByText("A4", { exact: true }).click();
+    await page.getByText("Portrait", { exact: true }).click();
+    await page.getByRole("button", { name: "Small", exact: true }).click();
+    await expect(page.getByText("12 pt", { exact: true })).toBeVisible();
+    await expect(page.getByText(/A4 · Portrait · 12 pt margin/i)).toBeVisible();
+
+    const a11y = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+      .analyze();
+    expect(a11y.violations).toEqual([]);
+
+    await page.getByRole("button", { name: "Image to PDF", exact: true }).click();
+    await expect(page.getByText(/Ready to download:/i)).toBeVisible({ timeout: 10000 });
+  });
+
+  test("Indian Docs E2E flow: Passport photo resizer with editable presets", async ({ page }) => {
+    const pngBuffer = Buffer.from(VALID_PNG_BASE64, "base64");
+
+    await page.goto("/passport-photo-resizer");
+    const fileInput = page.locator('input[type="file"]').first();
+    await fileInput.setInputFiles({
+      name: "portrait.png",
+      mimeType: "image/png",
+      buffer: pngBuffer,
+    });
+
+    await page.getByRole("button", { name: /PAN Card/i }).click();
+    await expect(page.getByLabel(/Width/i)).toHaveValue("25");
+    await page.getByRole("button", { name: "Passport & Exam Photo Resizer" }).click();
+
+    await expect(page.getByText(/Ready to download:/i)).toBeVisible({ timeout: 10000 });
+  });
+
+  test("Workflow Builder E2E flow: Chain image/PDF normalization, numbering, and compression", async ({
+    page,
+  }) => {
+    const pdfBuffer = await createValidPdfBuffer("Workflow Doc");
+    const pngBuffer = Buffer.from(VALID_PNG_BASE64, "base64");
+
+    await page.goto("/workflow");
+    const fileInput = page.locator('input[type="file"]').first();
+    await fileInput.setInputFiles([
+      { name: "page1.pdf", mimeType: "application/pdf", buffer: pdfBuffer },
+      { name: "photo.png", mimeType: "image/png", buffer: pngBuffer },
+    ]);
+
+    await expect(page.getByText(/Arrange input files \(2\)/i)).toBeVisible();
+    await page.getByRole("button", { name: /Configure Pipeline Steps/i }).click();
+    await expect(page.getByText(/Choose processing steps to chain/i)).toBeVisible();
+
+    await page.getByRole("button", { name: /Run Workflow/i }).click();
+    await expect(page.getByText(/Ready to download: webhurry-workflow-output\.pdf/i)).toBeVisible({
+      timeout: 20000,
+    });
+  });
+
+  test("SEO endpoints: sitemap.xml and robots.txt respond cleanly", async ({ page, request }) => {
+    const sitemapRes = await request.get("/sitemap.xml");
+    expect(sitemapRes.status()).toBe(200);
+    const sitemapXml = await sitemapRes.text();
+    expect(sitemapXml).toContain("/merge-pdf");
+    expect(sitemapXml).toContain("/passport-photo-resizer");
+    expect(sitemapXml).toContain("/workflow");
+
+    const legacyRes = await request.get("/tools/pdf/merge-pdf", { maxRedirects: 0 });
+    expect([301, 308]).toContain(legacyRes.status());
+    expect(legacyRes.headers()["location"]).toContain("/merge-pdf");
+
+    await page.goto("/merge_pdf");
+    await expect(page).toHaveURL(/\/merge-pdf/, { timeout: 15_000 });
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Merge PDF");
+
+    const robotsRes = await request.get("/robots.txt");
+    expect(robotsRes.status()).toBe(200);
+    const robotsTxt = await robotsRes.text();
+    expect(robotsTxt).toContain("Sitemap:");
+
+    const iconRes = await request.get("/favicon.ico");
+    expect(iconRes.status()).toBe(200);
+    const logoRes = await request.get("/logo/logo-icon.webp");
+    expect(logoRes.status()).toBe(200);
+  });
+});

@@ -1,0 +1,481 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import { Image as ImageIcon } from "lucide-react";
+import type { ToolDefinition } from "@/lib/tool-types";
+import { getOptimalConcurrency, mapWithConcurrency } from "@/lib/processors/concurrency";
+import {
+  calculateAspectDimensions,
+  loadImageElementFromFile,
+  renderImageTransformed,
+  type OutputImageFormat,
+} from "@/lib/processors/image-core";
+import { createZipBlob } from "@/lib/processors/zip-core";
+import { stripExtension } from "@/lib/utils";
+import { UploadDropzone } from "@/components/tools/UploadDropzone";
+import { FileList, type ManagedFileItem } from "@/components/tools/FileList";
+import { OptionCards } from "@/components/ui/OptionCards";
+import { Button } from "@/components/ui/Button";
+import { ProgressBar } from "@/components/ui/ProgressBar";
+import { ErrorState } from "@/components/ui/ErrorState";
+import { useToast } from "@/components/ui/Toast";
+import { trackToolEvent } from "@/lib/analytics";
+import { SharedResultBar, type ProcessedOutput } from "./SharedResultBar";
+
+export function ImageWorkspace({ tool }: { tool: ToolDefinition }) {
+  const { pushToast } = useToast();
+  const mode = tool.interactionMode;
+
+  const [files, setFiles] = useState<ManagedFileItem[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState<number | undefined>(undefined);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<ProcessedOutput | null>(null);
+
+  // Compress / Convert state
+  const [quality, setQuality] = useState(0.78);
+  const [outFormat, setOutFormat] = useState<OutputImageFormat>("image/jpeg");
+
+  // Resize state
+  const [naturalDim, setNaturalDim] = useState({ width: 0, height: 0 });
+  const [targetW, setTargetW] = useState(800);
+  const [targetH, setTargetH] = useState(600);
+  const [lockAspect, setLockAspect] = useState(true);
+
+  // Crop state
+  const [cropPreviewUrl, setCropPreviewUrl] = useState<string | null>(null);
+  const [cropAspect, setCropAspect] = useState<"free" | "1:1" | "4:3" | "16:9" | "35:45">("free");
+  const [cropX, setCropX] = useState(5);
+  const [cropY, setCropY] = useState(5);
+  const [cropW, setCropW] = useState(90);
+  const [cropH, setCropH] = useState(90);
+
+  const primaryFile = files[0]?.file ?? null;
+
+  useEffect(() => {
+    return () => {
+      if (cropPreviewUrl) URL.revokeObjectURL(cropPreviewUrl);
+    };
+  }, [cropPreviewUrl]);
+
+  const resetAll = () => {
+    if (cropPreviewUrl) URL.revokeObjectURL(cropPreviewUrl);
+    setCropPreviewUrl(null);
+    setFiles([]);
+    setResult(null);
+    setError(null);
+    setProgress(undefined);
+  };
+
+  const handleFilesAccepted = async (accepted: File[]) => {
+    setError(null);
+    setResult(null);
+
+    if (tool.multipleFiles) {
+      setFiles((prev) => [
+        ...prev,
+        ...accepted.map((file, idx) => ({ id: `${Date.now()}-${idx}-${file.name}`, file })),
+      ]);
+      return;
+    }
+
+    const file = accepted[0];
+    setFiles([{ id: `${Date.now()}-${file.name}`, file }]);
+
+    if (mode === "resize-image" || mode === "crop-image") {
+      try {
+        const loaded = await loadImageElementFromFile(file);
+        setNaturalDim({ width: loaded.width, height: loaded.height });
+        setTargetW(loaded.width);
+        setTargetH(loaded.height);
+        loaded.cleanup();
+
+        if (mode === "crop-image") {
+          setCropPreviewUrl(URL.createObjectURL(file));
+          setCropX(5);
+          setCropY(5);
+          setCropW(90);
+          setCropH(90);
+        }
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Could not decode image.");
+      }
+    }
+  };
+
+  const applyAspectPreset = (preset: typeof cropAspect) => {
+    setCropAspect(preset);
+    if (preset === "free" || naturalDim.width === 0 || naturalDim.height === 0) return;
+    const [aw, ah] = preset.split(":").map(Number);
+    const desiredRatio = aw / ah;
+    const imgRatio = naturalDim.width / naturalDim.height;
+    let pctW = 80;
+    let pctH = 80;
+    if (imgRatio > desiredRatio) {
+      pctH = 84;
+      pctW = Math.min(96, Math.round((pctH * desiredRatio) / imgRatio));
+    } else {
+      pctW = 84;
+      pctH = Math.min(96, Math.round((pctW * imgRatio) / desiredRatio));
+    }
+    setCropW(pctW);
+    setCropH(pctH);
+    setCropX(Math.round((100 - pctW) / 2));
+    setCropY(Math.round((100 - pctH) / 2));
+  };
+
+  const runAction = async () => {
+    if (files.length === 0) return;
+    setBusy(true);
+    setError(null);
+    setProgress(15);
+    const startedAt = performance.now();
+
+    try {
+      const elapsed = () => performance.now() - startedAt;
+      const beforeBytes = files.reduce((s, item) => s + item.file.size, 0);
+
+      if (mode === "compress-image" || mode === "convert-image") {
+        const outputs = await mapWithConcurrency(
+          files,
+          getOptimalConcurrency(4),
+          async (entry) => {
+            const item = entry.file;
+            const targetMime: OutputImageFormat =
+              mode === "compress-image"
+                ? item.type === "image/png"
+                  ? "image/png"
+                  : item.type === "image/webp"
+                  ? "image/webp"
+                  : "image/jpeg"
+                : outFormat;
+            const ext =
+              targetMime === "image/png" ? "png" : targetMime === "image/webp" ? "webp" : "jpg";
+            const res = await renderImageTransformed(item, {
+              format: targetMime,
+              quality,
+            });
+            return {
+              filename: `${stripExtension(item.name)}${mode === "compress-image" ? "-compressed" : ""}.${ext}`,
+              blob: res.blob,
+            };
+          },
+          (done, total) => setProgress(Math.round((done / total) * 100))
+        );
+
+        if (outputs.length === 1) {
+          setResult({
+            blob: outputs[0].blob,
+            filename: outputs[0].filename,
+            beforeBytes,
+            durationMs: elapsed(),
+          });
+        } else {
+          const zip = await createZipBlob(
+            outputs.map((o) => ({ filename: o.filename, data: o.blob }))
+          );
+          setResult({
+            blob: zip,
+            filename: `webhurry-${mode === "compress-image" ? "compressed" : "converted"}-images.zip`,
+            beforeBytes,
+            note: `Processed ${outputs.length} images in parallel into a ZIP archive.`,
+            durationMs: elapsed(),
+          });
+        }
+      } else if (mode === "resize-image" && primaryFile) {
+        const ext = outFormat === "image/png" ? "png" : outFormat === "image/webp" ? "webp" : "jpg";
+        const res = await renderImageTransformed(primaryFile, {
+          width: targetW,
+          height: targetH,
+          format: outFormat,
+          quality: 0.9,
+        });
+        setResult({
+          blob: res.blob,
+          filename: `${stripExtension(primaryFile.name)}-${res.width}x${res.height}.${ext}`,
+          beforeBytes,
+          note: `Output dimensions: ${res.width} × ${res.height} px.`,
+          durationMs: elapsed(),
+        });
+      } else if (mode === "crop-image" && primaryFile) {
+        const sx = Math.round((cropX / 100) * naturalDim.width);
+        const sy = Math.round((cropY / 100) * naturalDim.height);
+        const sw = Math.max(10, Math.round((cropW / 100) * naturalDim.width));
+        const sh = Math.max(10, Math.round((cropH / 100) * naturalDim.height));
+        const ext = outFormat === "image/png" ? "png" : outFormat === "image/webp" ? "webp" : "jpg";
+        const res = await renderImageTransformed(primaryFile, {
+          crop: { sx, sy, sw, sh },
+          width: sw,
+          height: sh,
+          format: outFormat,
+          quality: 0.92,
+        });
+        setResult({
+          blob: res.blob,
+          filename: `${stripExtension(primaryFile.name)}-cropped.${ext}`,
+          beforeBytes,
+          note: `Cropped dimensions: ${res.width} × ${res.height} px.`,
+          durationMs: elapsed(),
+        });
+      }
+
+      setProgress(100);
+      trackToolEvent("tool_completed", { tool_slug: tool.slug, category: tool.category });
+      pushToast({
+        tone: "success",
+        title: `${tool.name} complete`,
+        description: "Image processed locally in your browser.",
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Image processing failed.");
+      trackToolEvent("tool_failed", { tool_slug: tool.slug, category: tool.category });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (result) {
+    return <SharedResultBar result={result} onReset={resetAll} />;
+  }
+
+  return (
+    <div className="space-y-6">
+      {files.length === 0 ? (
+        <UploadDropzone
+          acceptedExtensions={tool.acceptedExtensions}
+          acceptedMimeTypes={tool.acceptedMimeTypes}
+          maxRecommendedMb={tool.maxRecommendedMb}
+          multiple={tool.multipleFiles}
+          label={tool.multipleFiles ? "Select image files" : "Select image file"}
+          onFilesAccepted={(accepted) => void handleFilesAccepted(accepted)}
+        />
+      ) : (
+        <div className="space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-base font-bold text-[var(--color-navy)]">
+              {tool.multipleFiles
+                ? `${files.length} image(s) selected`
+                : `${primaryFile?.name} (${naturalDim.width ? `${naturalDim.width} × ${naturalDim.height} px` : "ready"})`}
+            </h2>
+            <Button variant="ghost" size="sm" onClick={resetAll}>
+              Change image
+            </Button>
+          </div>
+
+          {tool.multipleFiles && (
+            <FileList
+              items={files}
+              reorderable={false}
+              onRemove={(id) => setFiles((prev) => prev.filter((item) => item.id !== id))}
+            />
+          )}
+
+          {(mode === "compress-image" || mode === "convert-image") && (
+            <div className="space-y-4 rounded-[16px] border border-[var(--color-border-soft)] bg-[var(--color-bg-light)]/75 p-5 shadow-xs">
+              {mode === "convert-image" && (
+                <OptionCards
+                  legend="Target Format"
+                  columns={3}
+                  mobileColumns={3}
+                  value={outFormat}
+                  onChange={(val) => setOutFormat(val)}
+                  options={[
+                    { value: "image/jpeg", label: "JPG", hint: "Small photo file", icon: <ImageIcon className="h-4 w-4" /> },
+                    { value: "image/png", label: "PNG", hint: "Sharp & transparent", icon: <ImageIcon className="h-4 w-4" /> },
+                    { value: "image/webp", label: "WebP", hint: "Fast modern web", icon: <ImageIcon className="h-4 w-4" /> },
+                  ]}
+                />
+              )}
+              <div className="rounded-[12px] border border-[var(--color-border-soft)] bg-white p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <label htmlFor="img-qual" className="text-sm font-bold text-[var(--color-navy)]">
+                    Quality
+                  </label>
+                  <span className="rounded-full bg-[#EFF6FF] px-2.5 py-0.5 text-xs font-extrabold text-[var(--color-royal-blue)]">
+                    {Math.round(quality * 100)}%
+                  </span>
+                </div>
+                <input
+                  id="img-qual"
+                  type="range"
+                  min={0.2}
+                  max={0.98}
+                  step={0.04}
+                  value={quality}
+                  onChange={(e) => setQuality(Number(e.target.value))}
+                  className="wh-range mt-3 w-full"
+                />
+              </div>
+            </div>
+          )}
+
+          {mode === "resize-image" && (
+            <div className="space-y-4 rounded-[12px] border border-[var(--color-border-soft)] bg-[var(--color-bg-light)] p-5">
+              <div className="flex flex-wrap gap-2">
+                {[25, 50, 75, 100].map((pct) => (
+                  <Button
+                    key={pct}
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => {
+                      setTargetW(Math.max(1, Math.round((naturalDim.width * pct) / 100)));
+                      setTargetH(Math.max(1, Math.round((naturalDim.height * pct) / 100)));
+                    }}
+                  >
+                    {pct}%
+                  </Button>
+                ))}
+              </div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div>
+                  <label htmlFor="res-w" className="block text-xs font-semibold text-[var(--color-navy)]">
+                    Width (px)
+                  </label>
+                  <input
+                    id="res-w"
+                    type="number"
+                    min={1}
+                    max={10000}
+                    value={targetW}
+                    onChange={(e) => {
+                      const nextW = Math.max(1, Number(e.target.value) || 1);
+                      const dims = calculateAspectDimensions(
+                        naturalDim.width,
+                        naturalDim.height,
+                        nextW,
+                        undefined,
+                        lockAspect
+                      );
+                      setTargetW(dims.width);
+                      if (lockAspect) setTargetH(dims.height);
+                    }}
+                    className="mt-1 min-h-11 w-full rounded-[4px] border border-[var(--color-border-soft)] bg-white px-3 text-sm"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="res-h" className="block text-xs font-semibold text-[var(--color-navy)]">
+                    Height (px)
+                  </label>
+                  <input
+                    id="res-h"
+                    type="number"
+                    min={1}
+                    max={10000}
+                    value={targetH}
+                    onChange={(e) => {
+                      const nextH = Math.max(1, Number(e.target.value) || 1);
+                      const dims = calculateAspectDimensions(
+                        naturalDim.width,
+                        naturalDim.height,
+                        undefined,
+                        nextH,
+                        lockAspect
+                      );
+                      setTargetH(dims.height);
+                      if (lockAspect) setTargetW(dims.width);
+                    }}
+                    className="mt-1 min-h-11 w-full rounded-[4px] border border-[var(--color-border-soft)] bg-white px-3 text-sm"
+                  />
+                </div>
+                <div className="sm:col-span-3">
+                  <OptionCards
+                    legend="Output Format"
+                    columns={3}
+                    mobileColumns={3}
+                    value={outFormat}
+                    onChange={(val) => setOutFormat(val)}
+                    options={[
+                      { value: "image/jpeg", label: "JPG", hint: "Small photo file" },
+                      { value: "image/png", label: "PNG", hint: "Crisp & transparent" },
+                      { value: "image/webp", label: "WebP", hint: "Modern compact" },
+                    ]}
+                  />
+                </div>
+              </div>
+              <label className="flex items-center gap-2 text-sm font-medium text-[var(--color-navy)] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={lockAspect}
+                  onChange={(e) => setLockAspect(e.target.checked)}
+                  className="h-4 w-4 accent-[var(--color-electric-blue)]"
+                />
+                <span>Lock aspect ratio</span>
+              </label>
+            </div>
+          )}
+
+          {mode === "crop-image" && cropPreviewUrl && (
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+              <div className="flex items-center justify-center rounded-[12px] border border-[var(--color-border-soft)] bg-[var(--color-bg-light)] p-4">
+                <div className="relative inline-block overflow-hidden rounded-[6px] border border-[var(--color-border-soft)] bg-white">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={cropPreviewUrl} alt="Crop preview" className="max-h-80 w-auto block" />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute border-2 border-[var(--color-electric-blue)] bg-[var(--color-electric-blue)]/15"
+                    style={{
+                      left: `${cropX}%`,
+                      top: `${cropY}%`,
+                      width: `${cropW}%`,
+                      height: `${cropH}%`,
+                    }}
+                  />
+                </div>
+              </div>
+              <div className="space-y-4">
+                <div className="flex flex-wrap gap-2">
+                  {(["free", "1:1", "4:3", "16:9", "35:45"] as const).map((ratio) => (
+                    <Button
+                      key={ratio}
+                      variant={cropAspect === ratio ? "primary" : "secondary"}
+                      size="sm"
+                      onClick={() => applyAspectPreset(ratio)}
+                    >
+                      {ratio === "35:45" ? "Passport 35:45" : ratio}
+                    </Button>
+                  ))}
+                </div>
+                {[
+                  { id: "cx", label: "Left offset (%)", val: cropX, max: 90, set: setCropX },
+                  { id: "cy", label: "Top offset (%)", val: cropY, max: 90, set: setCropY },
+                  { id: "cw", label: "Crop width (%)", val: cropW, max: 100 - cropX, set: setCropW },
+                  { id: "ch", label: "Crop height (%)", val: cropH, max: 100 - cropY, set: setCropH },
+                ].map((c) => (
+                  <div key={c.id}>
+                    <div className="flex justify-between text-xs font-semibold text-[var(--color-navy)]">
+                      <label htmlFor={c.id}>{c.label}</label>
+                      <span>{c.val}%</span>
+                    </div>
+                    <input
+                      id={c.id}
+                      type="range"
+                      min={0}
+                      max={Math.max(5, c.max)}
+                      value={c.val}
+                      onChange={(e) => c.set(Number(e.target.value))}
+                      className="mt-1 w-full accent-[var(--color-electric-blue)]"
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {busy && <ProgressBar value={progress} label={`Processing ${tool.name}...`} />}
+          {error && <ErrorState message={error} onRetry={() => setError(null)} retryLabel="Dismiss" />}
+
+          <Button
+            variant="primary"
+            size="lg"
+            isLoading={busy}
+            disabled={busy}
+            onClick={() => void runAction()}
+            className="w-full sm:w-auto"
+          >
+            {tool.name}
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}

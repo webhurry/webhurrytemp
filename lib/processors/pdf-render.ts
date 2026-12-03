@@ -1,0 +1,774 @@
+import { PDFDocument } from "@cantoo/pdf-lib";
+import { getOptimalConcurrency, mapWithConcurrency } from "./concurrency";
+import { buildPdfFromRenderedPageImages } from "./pdf-core";
+import { runPdfWorkerJob } from "@/lib/workers/run-pdf-worker";
+
+let pdfjsCached: typeof import("pdfjs-dist") | null = null;
+
+async function getPdfJs() {
+  if (pdfjsCached) return pdfjsCached;
+  const pdfjs = await import("pdfjs-dist");
+  if (typeof window !== "undefined") {
+    pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
+  }
+  pdfjsCached = pdfjs;
+  return pdfjs;
+}
+
+export function prewarmPdfJsWorker(): void {
+  if (typeof window === "undefined") return;
+  void getPdfJs();
+}
+
+export interface PdfPageThumbnail {
+  pageIndex: number;
+  dataUrl: string;
+  widthPt: number;
+  heightPt: number;
+}
+
+export interface PdfHealthReport {
+  pageCount: number;
+  isEncrypted: boolean;
+  structuralValid: boolean;
+  searchablePages: number;
+  scannedOnlyPages: number;
+  fontsDetected: string[];
+  pageDimensions: Array<{ page: number; widthPt: number; heightPt: number }>;
+  warnings: string[];
+}
+
+function createRenderSurface(width: number, height: number): {
+  canvas: OffscreenCanvas | HTMLCanvasElement;
+  ctx: OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D;
+} {
+  if (typeof OffscreenCanvas !== "undefined") {
+    const canvas = new OffscreenCanvas(width, height);
+    const ctx = canvas.getContext("2d");
+    if (ctx) return { canvas, ctx };
+  }
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d")!;
+  return { canvas, ctx };
+}
+
+async function surfaceToBlob(
+  canvas: OffscreenCanvas | HTMLCanvasElement,
+  mime: string,
+  quality?: number
+): Promise<Blob> {
+  if ("convertToBlob" in canvas && typeof canvas.convertToBlob === "function") {
+    return canvas.convertToBlob({ type: mime, quality });
+  }
+  return new Promise<Blob>((resolve, reject) => {
+    (canvas as HTMLCanvasElement).toBlob(
+      (b) => (b ? resolve(b) : reject(new Error("Canvas image encoding failed"))),
+      mime,
+      quality
+    );
+  });
+}
+
+async function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error("Failed to encode preview thumbnail"));
+    reader.readAsDataURL(blob);
+  });
+}
+
+export async function getPdfInfoAndThumbnails(
+  buffer: Uint8Array,
+  maxThumbPages = 40,
+  thumbScale = 0.4
+): Promise<{ pageCount: number; thumbnails: PdfPageThumbnail[] }> {
+  const pdfjs = await getPdfJs();
+  const loadingTask = pdfjs.getDocument({ data: buffer.slice() });
+  const doc = await loadingTask.promise;
+  const pageCount = doc.numPages;
+  const limit = Math.min(pageCount, maxThumbPages);
+  const pageNums = Array.from({ length: limit }, (_, i) => i + 1);
+
+  try {
+    const thumbnails = await mapWithConcurrency(
+      pageNums,
+      getOptimalConcurrency(4),
+      async (pageNum) => {
+        const page = await doc.getPage(pageNum);
+        const baseViewport = page.getViewport({ scale: 1 });
+        const viewport = page.getViewport({ scale: thumbScale });
+        const w = Math.max(1, Math.round(viewport.width));
+        const h = Math.max(1, Math.round(viewport.height));
+        const { canvas, ctx } = createRenderSurface(w, h);
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillRect(0, 0, w, h);
+
+        await page.render({
+          canvasContext: ctx as unknown as CanvasRenderingContext2D,
+          viewport,
+          canvas: canvas as unknown as HTMLCanvasElement,
+        }).promise;
+
+        const dataUrl =
+          "toDataURL" in canvas && typeof canvas.toDataURL === "function"
+            ? canvas.toDataURL("image/jpeg", 0.78)
+            : await blobToDataUrl(await surfaceToBlob(canvas, "image/jpeg", 0.78));
+
+        page.cleanup();
+        return {
+          pageIndex: pageNum - 1,
+          dataUrl,
+          widthPt: Math.round(baseViewport.width),
+          heightPt: Math.round(baseViewport.height),
+        };
+      }
+    );
+
+    return { pageCount, thumbnails };
+  } finally {
+    await loadingTask.destroy();
+  }
+}
+
+export async function renderPdfPageToDataUrl(
+  buffer: Uint8Array,
+  pageIndex: number,
+  scale = 1.3
+): Promise<{ dataUrl: string; widthPx: number; heightPx: number; widthPt: number; heightPt: number }> {
+  const pdfjs = await getPdfJs();
+  const loadingTask = pdfjs.getDocument({ data: buffer.slice() });
+  const doc = await loadingTask.promise;
+  try {
+    const page = await doc.getPage(pageIndex + 1);
+    const baseVp = page.getViewport({ scale: 1 });
+    const vp = page.getViewport({ scale });
+    const w = Math.max(1, Math.round(vp.width));
+    const h = Math.max(1, Math.round(vp.height));
+    const { canvas, ctx } = createRenderSurface(w, h);
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillRect(0, 0, w, h);
+    await page.render({
+      canvasContext: ctx as unknown as CanvasRenderingContext2D,
+      viewport: vp,
+      canvas: canvas as unknown as HTMLCanvasElement,
+    }).promise;
+    const dataUrl =
+      "toDataURL" in canvas && typeof canvas.toDataURL === "function"
+        ? canvas.toDataURL("image/png")
+        : await blobToDataUrl(await surfaceToBlob(canvas, "image/png"));
+    page.cleanup();
+    return {
+      dataUrl,
+      widthPx: w,
+      heightPx: h,
+      widthPt: baseVp.width,
+      heightPt: baseVp.height,
+    };
+  } finally {
+    await loadingTask.destroy();
+  }
+}
+
+export async function extractPdfTextPages(
+  buffer: Uint8Array,
+  onProgress?: (percent: number) => void
+): Promise<{ pages: string[]; totalCharacters: number }> {
+  const pdfjs = await getPdfJs();
+  const loadingTask = pdfjs.getDocument({ data: buffer.slice() });
+  const doc = await loadingTask.promise;
+  const pageNums = Array.from({ length: doc.numPages }, (_, i) => i + 1);
+
+  try {
+    const pages = await mapWithConcurrency(
+      pageNums,
+      getOptimalConcurrency(4),
+      async (pageNum) => {
+        const page = await doc.getPage(pageNum);
+        const textContent = await page.getTextContent();
+        const lines: string[] = [];
+        let currentLine = "";
+        let lastY: number | null = null;
+
+        for (const item of textContent.items) {
+          if (!("str" in item)) continue;
+          const y = Array.isArray(item.transform) ? item.transform[5] : null;
+          if (lastY !== null && y !== null && Math.abs(y - lastY) > 4) {
+            if (currentLine.trim()) lines.push(currentLine.trim());
+            currentLine = item.str;
+          } else {
+            currentLine += (currentLine && !currentLine.endsWith(" ") && item.str ? " " : "") + item.str;
+          }
+          if (y !== null) lastY = y;
+        }
+        if (currentLine.trim()) lines.push(currentLine.trim());
+        page.cleanup();
+        return lines.join("\n");
+      },
+      (done, total) => onProgress?.(Math.round((done / total) * 100))
+    );
+
+    const totalCharacters = pages.reduce(
+      (sum, text) => sum + text.replace(/\s+/g, "").length,
+      0
+    );
+    return { pages, totalCharacters };
+  } finally {
+    await loadingTask.destroy();
+  }
+}
+
+export function buildHtmlFromExtractedPages(pages: string[], title = "Converted Document"): string {
+  const escapeHtml = (str: string) =>
+    str
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+
+  const sections = pages
+    .map((pageText, idx) => {
+      const paragraphs = pageText
+        .split(/\n{2,}|\n/)
+        .map((p) => p.trim())
+        .filter(Boolean)
+        .map((p) => `    <p>${escapeHtml(p)}</p>`)
+        .join("\n");
+      return `  <section data-page="${idx + 1}">\n    <h2>Page ${idx + 1}</h2>\n${
+        paragraphs || "    <p><em>(No selectable text on this page)</em></p>"
+      }\n  </section>`;
+    })
+    .join("\n");
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>${escapeHtml(title)}</title>
+  <style>
+    body { font-family: system-ui, sans-serif; line-height: 1.6; max-width: 780px; margin: 2rem auto; padding: 0 1rem; color: #101C35; }
+    section { margin-bottom: 2rem; padding-bottom: 1.5rem; border-bottom: 1px solid #DCEBFF; }
+    h2 { font-size: 1.125rem; color: #073BFA; }
+  </style>
+</head>
+<body>
+${sections}
+</body>
+</html>`;
+}
+
+export async function convertPdfToImages(
+  buffer: Uint8Array,
+  options: {
+    format: "jpeg" | "png" | "webp";
+    scale: number;
+    quality: number;
+    baseName: string;
+    onProgress?: (percent: number) => void;
+  }
+): Promise<Array<{ filename: string; blob: Blob }>> {
+  const pdfjs = await getPdfJs();
+  const loadingTask = pdfjs.getDocument({ data: buffer.slice() });
+  const doc = await loadingTask.promise;
+  const mime =
+    options.format === "png"
+      ? "image/png"
+      : options.format === "webp"
+      ? "image/webp"
+      : "image/jpeg";
+  const ext = options.format === "jpeg" ? "jpg" : options.format;
+  const pageNums = Array.from({ length: doc.numPages }, (_, i) => i + 1);
+
+  try {
+    return await mapWithConcurrency(
+      pageNums,
+      getOptimalConcurrency(4),
+      async (pageNum) => {
+        const page = await doc.getPage(pageNum);
+        const viewport = page.getViewport({ scale: options.scale });
+        const w = Math.max(1, Math.round(viewport.width));
+        const h = Math.max(1, Math.round(viewport.height));
+        const { canvas, ctx } = createRenderSurface(w, h);
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillRect(0, 0, w, h);
+        await page.render({
+          canvasContext: ctx as unknown as CanvasRenderingContext2D,
+          viewport,
+          canvas: canvas as unknown as HTMLCanvasElement,
+        }).promise;
+        page.cleanup();
+        const blob = await surfaceToBlob(canvas, mime, options.quality);
+        return {
+          filename: `${options.baseName}-page-${String(pageNum).padStart(2, "0")}.${ext}`,
+          blob,
+        };
+      },
+      (done, total) => options.onProgress?.(Math.round((done / total) * 100))
+    );
+  } finally {
+    await loadingTask.destroy();
+  }
+}
+
+async function rasterizePdfToJpegBytes(
+  buffer: Uint8Array,
+  scale: number,
+  quality: number,
+  onProgress?: (percent: number) => void
+): Promise<Uint8Array> {
+  const pdfjs = await getPdfJs();
+  const loadingTask = pdfjs.getDocument({ data: buffer.slice() });
+  const doc = await loadingTask.promise;
+  const pageNums = Array.from({ length: doc.numPages }, (_, i) => i + 1);
+
+  try {
+    const rendered = await mapWithConcurrency(
+      pageNums,
+      getOptimalConcurrency(4),
+      async (pageNum) => {
+        const page = await doc.getPage(pageNum);
+        const baseVp = page.getViewport({ scale: 1 });
+        const vp = page.getViewport({ scale });
+        const w = Math.max(1, Math.round(vp.width));
+        const h = Math.max(1, Math.round(vp.height));
+        const { canvas, ctx } = createRenderSurface(w, h);
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillRect(0, 0, w, h);
+        await page.render({
+          canvasContext: ctx as unknown as CanvasRenderingContext2D,
+          viewport: vp,
+          canvas: canvas as unknown as HTMLCanvasElement,
+        }).promise;
+        page.cleanup();
+        const blob = await surfaceToBlob(canvas, "image/jpeg", quality);
+        return {
+          jpegBytes: new Uint8Array(await blob.arrayBuffer()),
+          widthPt: baseVp.width,
+          heightPt: baseVp.height,
+        };
+      },
+      (done, total) => onProgress?.(Math.round((done / total) * 100))
+    );
+    return buildPdfFromRenderedPageImages(rendered);
+  } finally {
+    await loadingTask.destroy();
+  }
+}
+
+export async function compressPdfWithPreset(
+  buffer: Uint8Array,
+  preset: "structural" | "print" | "email" | "web",
+  onProgress?: (percent: number) => void
+): Promise<{ bytes: Uint8Array; note?: string }> {
+  if (preset === "structural") {
+    onProgress?.(40);
+    const workerOut = await runPdfWorkerJob({
+      type: "structural-compress",
+      buffer: buffer.slice().buffer,
+    });
+    const bytes = workerOut.bytes ?? buffer;
+    onProgress?.(100);
+    return {
+      bytes,
+      note: "Reduced extra file data while keeping all text sharp and selectable.",
+    };
+  }
+
+  const config =
+    preset === "print"
+      ? { scale: 2.0, quality: 0.85 }
+      : preset === "email"
+      ? { scale: 1.35, quality: 0.68 }
+      : { scale: 1.1, quality: 0.55 };
+
+  const rasterBytes = await rasterizePdfToJpegBytes(
+    buffer,
+    config.scale,
+    config.quality,
+    onProgress
+  );
+
+  if (rasterBytes.length >= buffer.length) {
+    const src = await PDFDocument.load(buffer);
+    const structural = await src.save({ useObjectStreams: true });
+    return {
+      bytes: structural.length < buffer.length ? structural : buffer,
+      note: "Your original PDF is already smaller than raster re-encoding; kept optimal vector structure.",
+    };
+  }
+
+  return { bytes: rasterBytes };
+}
+
+export async function reducePdfToTargetKb(
+  buffer: Uint8Array,
+  targetKb: number,
+  onProgress?: (percent: number) => void
+): Promise<{ bytes: Uint8Array; reachedTarget: boolean }> {
+  const targetBytes = Math.max(10 * 1024, Math.round(targetKb * 1024));
+  if (buffer.length <= targetBytes) {
+    onProgress?.(100);
+    return { bytes: buffer, reachedTarget: true };
+  }
+
+  const allSteps = [
+    { scale: 1.5, quality: 0.72 },
+    { scale: 1.25, quality: 0.56 },
+    { scale: 1.0, quality: 0.45 },
+    { scale: 0.85, quality: 0.34 },
+    { scale: 0.7, quality: 0.24 },
+  ];
+
+  // Jump directly to an appropriate starting pass based on required reduction ratio
+  const ratio = targetBytes / buffer.length;
+  const startIndex = ratio < 0.12 ? 2 : ratio < 0.3 ? 1 : 0;
+  const steps = allSteps.slice(startIndex);
+
+  let smallest = buffer;
+  for (let idx = 0; idx < steps.length; idx++) {
+    const attempt = await rasterizePdfToJpegBytes(
+      buffer,
+      steps[idx].scale,
+      steps[idx].quality,
+      (p) => onProgress?.(Math.round(((idx + p / 100) / steps.length) * 100))
+    );
+    if (attempt.length < smallest.length) {
+      smallest = attempt;
+    }
+    if (attempt.length <= targetBytes) {
+      onProgress?.(100);
+      return { bytes: attempt, reachedTarget: true };
+    }
+  }
+
+  onProgress?.(100);
+  return {
+    bytes: smallest,
+    reachedTarget: smallest.length <= targetBytes,
+  };
+}
+
+export async function analyzePdfHealth(buffer: Uint8Array): Promise<PdfHealthReport> {
+  let isEncrypted = false;
+  let structuralValid = false;
+  const warnings: string[] = [];
+
+  try {
+    await PDFDocument.load(buffer);
+    structuralValid = true;
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (msg.toLowerCase().includes("encrypt")) {
+      isEncrypted = true;
+      warnings.push("Document is password-encrypted.");
+    } else {
+      warnings.push(`Strict parser warning: ${msg}`);
+    }
+  }
+
+  const pdfjs = await getPdfJs();
+  const loadingTask = pdfjs.getDocument({ data: buffer.slice() });
+  let doc;
+  try {
+    doc = await loadingTask.promise;
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    await loadingTask.destroy().catch(() => {});
+    return {
+      pageCount: 0,
+      isEncrypted: isEncrypted || msg.toLowerCase().includes("password"),
+      structuralValid: false,
+      searchablePages: 0,
+      scannedOnlyPages: 0,
+      fontsDetected: [],
+      pageDimensions: [],
+      warnings: [...warnings, `Could not open PDF stream: ${msg}`],
+    };
+  }
+
+  try {
+    const pageNums = Array.from({ length: doc.numPages }, (_, i) => i + 1);
+    const pageReports = await mapWithConcurrency(
+      pageNums,
+      getOptimalConcurrency(4),
+      async (pageNum) => {
+        const page = await doc.getPage(pageNum);
+        const vp = page.getViewport({ scale: 1 });
+        const text = await page.getTextContent();
+        const charCount = text.items
+          .map((it) => ("str" in it ? it.str : ""))
+          .join("")
+          .replace(/\s+/g, "").length;
+
+        const fonts: string[] = [];
+        if (text.styles) {
+          for (const style of Object.values(text.styles)) {
+            if (style?.fontFamily) fonts.push(style.fontFamily);
+          }
+        }
+        page.cleanup();
+        return {
+          page: pageNum,
+          widthPt: Math.round(vp.width),
+          heightPt: Math.round(vp.height),
+          isSearchable: charCount > 0,
+          fonts,
+        };
+      }
+    );
+
+    const fonts = new Set<string>();
+    const pageDimensions: Array<{ page: number; widthPt: number; heightPt: number }> = [];
+    let searchablePages = 0;
+    let scannedOnlyPages = 0;
+
+    for (const pr of pageReports) {
+      pageDimensions.push({ page: pr.page, widthPt: pr.widthPt, heightPt: pr.heightPt });
+      if (pr.isSearchable) searchablePages += 1;
+      else scannedOnlyPages += 1;
+      for (const f of pr.fonts) fonts.add(f);
+    }
+
+    if (scannedOnlyPages > 0 && searchablePages === 0) {
+      warnings.push("All pages appear to be scanned images with no searchable text layer.");
+    } else if (scannedOnlyPages > 0) {
+      warnings.push(`${scannedOnlyPages} page(s) have no extractable text layer.`);
+    }
+
+    return {
+      pageCount: doc.numPages,
+      isEncrypted,
+      structuralValid,
+      searchablePages,
+      scannedOnlyPages,
+      fontsDetected: Array.from(fonts),
+      pageDimensions,
+      warnings,
+    };
+  } finally {
+    await loadingTask.destroy();
+  }
+}
+
+export interface RedactionBoxRatio {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export async function redactPdfPermanently(
+  buffer: Uint8Array,
+  boxesByPage: Record<number, RedactionBoxRatio[]>,
+  stripMetadata = true,
+  onProgress?: (percent: number) => void
+): Promise<Uint8Array> {
+  const hasAnyBox = Object.values(boxesByPage).some((arr) => arr.length > 0);
+  if (!hasAnyBox) {
+    throw new Error("Draw at least one redaction box on a page before applying.");
+  }
+
+  let srcDoc: PDFDocument;
+  try {
+    srcDoc = await PDFDocument.load(buffer);
+  } catch {
+    throw new Error(
+      "Cannot guarantee true redaction on encrypted or structurally unreadable PDFs. Unlock or repair the PDF first."
+    );
+  }
+
+  const pdfjs = await getPdfJs();
+  const loadingTask = pdfjs.getDocument({ data: buffer.slice() });
+  const renderDoc = await loadingTask.promise;
+  const outDoc = await PDFDocument.create();
+
+  try {
+    const total = renderDoc.numPages;
+    const indices = Array.from({ length: total }, (_, i) => i);
+
+    const renderedPngs = await mapWithConcurrency(
+      indices,
+      getOptimalConcurrency(4),
+      async (idx) => {
+        const boxes = boxesByPage[idx] ?? [];
+        if (boxes.length === 0) return null;
+
+        const page = await renderDoc.getPage(idx + 1);
+        const baseVp = page.getViewport({ scale: 1 });
+        const vp = page.getViewport({ scale: 2.2 });
+        const w = Math.max(1, Math.round(vp.width));
+        const h = Math.max(1, Math.round(vp.height));
+        const { canvas, ctx } = createRenderSurface(w, h);
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillRect(0, 0, w, h);
+        await page.render({
+          canvasContext: ctx as unknown as CanvasRenderingContext2D,
+          viewport: vp,
+          canvas: canvas as unknown as HTMLCanvasElement,
+        }).promise;
+        page.cleanup();
+
+        ctx.fillStyle = "#000000";
+        for (const box of boxes) {
+          ctx.fillRect(
+            Math.round(box.x * w),
+            Math.round(box.y * h),
+            Math.max(4, Math.round(box.w * w)),
+            Math.max(4, Math.round(box.h * h))
+          );
+        }
+
+        const pngBlob = await surfaceToBlob(canvas, "image/png");
+        return {
+          pngBytes: new Uint8Array(await pngBlob.arrayBuffer()),
+          widthPt: baseVp.width,
+          heightPt: baseVp.height,
+        };
+      },
+      (done, all) => onProgress?.(Math.round((done / all) * 90))
+    );
+
+    for (let idx = 0; idx < total; idx++) {
+      const rendered = renderedPngs[idx];
+      if (!rendered) {
+        const [copied] = await outDoc.copyPages(srcDoc, [idx]);
+        outDoc.addPage(copied);
+      } else {
+        const embedded = await outDoc.embedPng(rendered.pngBytes);
+        const newPage = outDoc.addPage([rendered.widthPt, rendered.heightPt]);
+        newPage.drawImage(embedded, {
+          x: 0,
+          y: 0,
+          width: rendered.widthPt,
+          height: rendered.heightPt,
+        });
+      }
+    }
+
+    if (stripMetadata) {
+      outDoc.setTitle("");
+      outDoc.setAuthor("");
+      outDoc.setSubject("");
+      outDoc.setKeywords([]);
+      outDoc.setCreator("");
+      outDoc.setProducer("");
+    }
+
+    onProgress?.(100);
+    return outDoc.save({ useObjectStreams: true });
+  } finally {
+    await loadingTask.destroy();
+  }
+}
+
+export async function repairPdfBestEffortWithSalvage(
+  buffer: Uint8Array,
+  onProgress?: (percent: number) => void
+): Promise<{ bytes: Uint8Array; method: "structural" | "visual-salvage"; pageCount: number }> {
+  try {
+    const res = await runPdfWorkerJob({
+      type: "structural-repair",
+      buffer: buffer.slice().buffer,
+    });
+    const structuralBytes = res.bytes ?? buffer;
+    onProgress?.(100);
+    return {
+      bytes: structuralBytes,
+      method: "structural",
+      pageCount: res.pageCount ?? 0,
+    };
+  } catch {
+    const pdfjs = await getPdfJs();
+    const loadingTask = pdfjs.getDocument({ data: buffer.slice(), stopAtErrors: false });
+    const doc = await loadingTask.promise;
+
+    try {
+      const pageNums = Array.from({ length: doc.numPages }, (_, i) => i + 1);
+      const attempts = await mapWithConcurrency(
+        pageNums,
+        getOptimalConcurrency(4),
+        async (pageNum) => {
+          try {
+            const page = await doc.getPage(pageNum);
+            const baseVp = page.getViewport({ scale: 1 });
+            const vp = page.getViewport({ scale: 1.8 });
+            const w = Math.max(1, Math.round(vp.width));
+            const h = Math.max(1, Math.round(vp.height));
+            const { canvas, ctx } = createRenderSurface(w, h);
+            ctx.fillStyle = "#FFFFFF";
+            ctx.fillRect(0, 0, w, h);
+            await page.render({
+              canvasContext: ctx as unknown as CanvasRenderingContext2D,
+              viewport: vp,
+              canvas: canvas as unknown as HTMLCanvasElement,
+            }).promise;
+            page.cleanup();
+            const blob = await surfaceToBlob(canvas, "image/jpeg", 0.88);
+            return {
+              jpegBytes: new Uint8Array(await blob.arrayBuffer()),
+              widthPt: baseVp.width,
+              heightPt: baseVp.height,
+            };
+          } catch {
+            return null;
+          }
+        },
+        (done, total) => onProgress?.(Math.round((done / total) * 100))
+      );
+
+      const salvaged = attempts.filter(
+        (x): x is NonNullable<(typeof attempts)[number]> => x !== null
+      );
+
+      if (salvaged.length === 0) {
+        throw new Error(
+          "This PDF is too severely corrupted to recover any readable pages in the browser."
+        );
+      }
+
+      const bytes = await buildPdfFromRenderedPageImages(salvaged);
+      return { bytes, method: "visual-salvage", pageCount: salvaged.length };
+    } finally {
+      await loadingTask.destroy();
+    }
+  }
+}
+
+export async function renderPdfPagesForOcr(
+  buffer: Uint8Array,
+  maxPages = 20
+): Promise<Array<{ pageNumber: number; blob: Blob }>> {
+  const pdfjs = await getPdfJs();
+  const loadingTask = pdfjs.getDocument({ data: buffer.slice() });
+  const doc = await loadingTask.promise;
+  const limit = Math.min(doc.numPages, maxPages);
+  const pageNums = Array.from({ length: limit }, (_, i) => i + 1);
+
+  try {
+    return await mapWithConcurrency(
+      pageNums,
+      getOptimalConcurrency(4),
+      async (pageNum) => {
+        const page = await doc.getPage(pageNum);
+        const vp = page.getViewport({ scale: 2.0 });
+        const w = Math.max(1, Math.round(vp.width));
+        const h = Math.max(1, Math.round(vp.height));
+        const { canvas, ctx } = createRenderSurface(w, h);
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillRect(0, 0, w, h);
+        await page.render({
+          canvasContext: ctx as unknown as CanvasRenderingContext2D,
+          viewport: vp,
+          canvas: canvas as unknown as HTMLCanvasElement,
+        }).promise;
+        page.cleanup();
+        const blob = await surfaceToBlob(canvas, "image/png");
+        return { pageNumber: pageNum, blob };
+      }
+    );
+  } finally {
+    await loadingTask.destroy();
+  }
+}

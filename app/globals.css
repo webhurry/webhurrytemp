@@ -1,26 +1,344 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Official Webhurry Color Tokens */
+  --color-electric-blue: #087BFA;
+  --color-sky-cyan: #24B5F4;
+  --color-royal-blue: #073BFA;
+  --color-white: #FFFFFF;
+  --color-navy: #101C35;
+  --color-bg-light: #F3F8FF;
+  --color-border-soft: #DCEBFF;
+  --color-text-muted: #64748B;
+  --color-success: #16A34A;
+  --color-error: #DC2626;
+  --color-warning: #D97706;
+
+  /* Accessible semantic surfaces derived strictly from official tokens */
+  --color-success-dark: #15803D;
+  --color-success-bg: #F0FDF4;
+  --color-error-bg: #FEF2F2;
+  --color-warning-dark: #B45309;
+  --color-warning-bg: #FFFBEB;
+
+  /* Shadows & Radii */
+  --shadow-soft: 0 1px 2px rgba(16, 28, 53, 0.04), 0 4px 12px rgba(16, 28, 53, 0.06);
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 20px;
+
+  /* Typography */
+  --font-sans: var(--font-inter), "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-electric-blue: var(--color-electric-blue);
+  --color-sky-cyan: var(--color-sky-cyan);
+  --color-royal-blue: var(--color-royal-blue);
+  --color-navy: var(--color-navy);
+  --color-bg-light: var(--color-bg-light);
+  --color-border-soft: var(--color-border-soft);
+  --color-text-muted: var(--color-text-muted);
+  --color-success: var(--color-success);
+  --color-error: var(--color-error);
+  --color-warning: var(--color-warning);
+  --font-sans: var(--font-sans);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
   }
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--color-white);
+  color: var(--color-navy);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Typography scale */
+.wh-h1 {
+  font-size: clamp(1.75rem, 3.2vw + 1.05rem, 3.125rem);
+  line-height: 1.15;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--color-navy);
+}
+
+.wh-h2 {
+  font-size: clamp(1.625rem, 1.5vw + 1.1rem, 2.05rem);
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: var(--color-navy);
+}
+
+.wh-h3 {
+  font-size: clamp(1.25rem, 0.8vw + 1rem, 1.5rem);
+  line-height: 1.25;
+  font-weight: 600;
+  color: var(--color-navy);
+}
+
+.wh-h4 {
+  font-size: clamp(1.0625rem, 0.5vw + 0.95rem, 1.25rem);
+  line-height: 1.3;
+  font-weight: 600;
+  color: var(--color-navy);
+}
+
+/* Accessible focus ring */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--color-electric-blue);
+  outline-offset: 2px;
+}
+
+/* Skip link */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 100;
+  background: var(--color-navy);
+  color: var(--color-white);
+  padding: 0.75rem 1.25rem;
+  border-radius: var(--radius-md);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  position: fixed;
+  left: 1rem;
+  top: 1rem;
+}
+
+/* Visually hidden helper */
+.visually-hidden {
+  position: absolute;
+  clip-path: inset(50%);
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  white-space: nowrap;
+}
+
+/* Brand surfaces & shadows */
+.wh-shadow {
+  box-shadow: var(--shadow-soft);
+}
+
+.wh-hero-gradient {
+  background: linear-gradient(135deg, var(--color-royal-blue) 0%, var(--color-electric-blue) 55%, var(--color-sky-cyan) 100%);
+}
+
+.wh-cta-gradient {
+  background-color: var(--color-royal-blue);
+  background-image: linear-gradient(135deg, var(--color-royal-blue) 0%, var(--color-electric-blue) 100%);
+}
+
+.wh-cta-gradient:hover:not(:disabled) {
+  background-color: var(--color-royal-blue);
+  background-image: linear-gradient(135deg, var(--color-royal-blue) 0%, var(--color-sky-cyan) 100%);
+}
+
+/* Subtle ease-out transitions */
+.wh-transition {
+  transition: background-color 180ms ease-out, border-color 180ms ease-out, color 180ms ease-out, box-shadow 180ms ease-out, transform 180ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wh-transition {
+    transition: background-color 180ms ease-out, border-color 180ms ease-out, color 180ms ease-out;
+  }
+}
+
+/* Modal <dialog> scroll containment & backdrop */
+dialog.wh-dialog:modal {
+  overscroll-behavior: contain;
+  margin: auto;
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-soft);
+  background: var(--color-white);
+  color: var(--color-navy);
+  max-width: min(92vw, 34rem);
+  width: 100%;
+  padding: 0;
+}
+
+dialog.wh-dialog::backdrop {
+  background: rgba(16, 28, 53, 0.5);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Native <progress> styling */
+progress.wh-progress {
+  appearance: none;
+  inline-size: 100%;
+  block-size: 0.625rem;
+  border: 0;
+  border-radius: 9999px;
+  background-color: var(--color-border-soft);
+  overflow: hidden;
+  container-type: inline-size;
+}
+
+progress.wh-progress::-webkit-progress-bar {
+  background: transparent;
+}
+
+progress.wh-progress::-webkit-progress-value {
+  background: var(--color-electric-blue);
+  border-radius: 9999px;
+  transition: inline-size 220ms ease-out;
+}
+
+progress.wh-progress::-moz-progress-bar {
+  background: var(--color-electric-blue);
+  border-radius: 9999px;
+  transition: inline-size 220ms ease-out;
+}
+
+/* Inert background styling */
+[inert],
+[inert] * {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* Hide scrollbars cleanly where horizontal scroller is used */
+.wh-no-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-soft) transparent;
+}
+
+/* Homepage hero animated title word transition (compositor-only, reduced-motion safe) */
+@keyframes wh-title-word-enter {
+  from {
+    opacity: 0;
+    transform: translateY(0.35em);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wh-hero-word-animate {
+    animation: wh-title-word-enter 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+/* Visual radio option cards focus ring for keyboard navigation */
+.wh-option-card:has(input:focus-visible) {
+  outline: 3px solid var(--color-electric-blue);
+  outline-offset: 2px;
+}
+
+/* Sleek branded range slider */
+input[type="range"].wh-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 0.5rem;
+  border-radius: 9999px;
+  background: var(--color-border-soft);
+  cursor: pointer;
+}
+
+input[type="range"].wh-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, var(--color-royal-blue), var(--color-electric-blue));
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 4px rgba(7, 59, 250, 0.35);
+  transition: transform 140ms ease-out;
+}
+
+input[type="range"].wh-range::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
+}
+
+input[type="range"].wh-range::-moz-range-thumb {
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, var(--color-royal-blue), var(--color-electric-blue));
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 4px rgba(7, 59, 250, 0.35);
+}
+
+/* Modern branded select styling with native fallback */
+select.wh-select {
+  color: var(--color-navy);
+  background-color: var(--color-white);
+  border: 1px solid var(--color-border-soft);
+  border-radius: 0.625rem;
+  cursor: pointer;
+}
+
+@supports (appearance: base-select) {
+  select.wh-select,
+  select.wh-select::picker(select) {
+    appearance: base-select;
+  }
+
+  select.wh-select {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-inline: 0.75rem;
+    font-weight: 500;
+  }
+
+  select.wh-select::picker(select) {
+    background-color: var(--color-white);
+    color: var(--color-navy);
+    border: 1px solid var(--color-border-soft);
+    border-radius: 0.75rem;
+    padding: 0.375rem;
+    box-shadow: 0 12px 28px rgba(16, 28, 53, 0.14);
+  }
+
+  select.wh-select::picker-icon {
+    color: var(--color-royal-blue);
+  }
+
+  select.wh-select option {
+    padding: 0.5rem 0.625rem;
+    border-radius: 0.5rem;
+    color: var(--color-navy);
+    cursor: pointer;
+  }
+
+  select.wh-select option:hover {
+    background-color: var(--color-bg-light);
+  }
+
+  select.wh-select option:checked {
+    background-color: var(--color-bg-light);
+    color: var(--color-royal-blue);
+    font-weight: 600;
+  }
+
+  select.wh-select option::checkmark {
+    color: var(--color-royal-blue);
+  }
 }

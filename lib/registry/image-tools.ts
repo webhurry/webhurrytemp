@@ -1,0 +1,133 @@
+import type { ToolDefinition } from "@/lib/tool-types";
+
+export const IMAGE_TOOLS: ToolDefinition[] = [
+  {
+    slug: "compress-image",
+    name: "Compress Image",
+    nameHi: "इमेज कंप्रेस करें",
+    category: "image",
+    shortDescription: "Compress JPG, PNG, and WebP photos with live before/after size stats.",
+    shortDescriptionHi: "JPG, PNG और WebP फ़ोटो का आकार बिना गुणवत्ता खोए कम करें।",
+    seoTitle: "Compress JPG, PNG & WebP Online Free — Batch & Quality Control | Webhurry",
+    seoDescription: "Reduce image file sizes locally in your browser with quality presets, batch ZIP download, and before/after size savings.",
+    icon: "Gauge",
+    interactionMode: "compress-image",
+    isClientSide: true,
+    popularRank: 7,
+    acceptedMimeTypes: ["image/jpeg", "image/png", "image/webp"],
+    acceptedExtensions: [".jpg", ".jpeg", ".png", ".webp"],
+    maxRecommendedMb: 80,
+    multipleFiles: true,
+    privacyNote: "Images are compressed right on your device. Zero server uploads.",
+    howToSteps: [
+      "Drop one or more JPG, PNG, or WebP images.",
+      "Pick a compression preset (High quality, Balanced, Compact) or fine-tune quality.",
+      "Click Compress and inspect the exact KB saved before downloading."
+    ],
+    supportedFormatsSummary: "JPG, PNG, WebP. Single or batch download as ZIP.",
+    faqs: [
+      {
+        question: "Will transparent PNG backgrounds be preserved?",
+        answer: "Yes, when compressing PNG or WebP files, clear (transparent) backgrounds are kept intact."
+      }
+    ],
+    relatedSlugs: ["reduce-image-size-kb", "resize-image", "convert-image", "image-to-pdf"],
+    keywords: ["compress image", "compress jpg", "compress png", "image optimizer"]
+  },
+  {
+    slug: "resize-image",
+    name: "Resize Image",
+    nameHi: "इमेज साइज बदलें",
+    category: "image",
+    shortDescription: "Resize images by exact pixels, percentage, or cm/mm with aspect lock.",
+    shortDescriptionHi: "इमेज की चौड़ाई और ऊंचाई पिक्सेल या प्रतिशत में बदलें।",
+    seoTitle: "Resize Image Online Free — Pixels, Percentage & Aspect Lock | Webhurry",
+    seoDescription: "Change image dimensions accurately in pixels or percentage in your browser with high-quality resampling.",
+    icon: "Scaling",
+    interactionMode: "resize-image",
+    isClientSide: true,
+    acceptedMimeTypes: ["image/jpeg", "image/png", "image/webp"],
+    acceptedExtensions: [".jpg", ".jpeg", ".png", ".webp"],
+    maxRecommendedMb: 80,
+    multipleFiles: false,
+    privacyNote: "Resizing happens locally on your device.",
+    howToSteps: [
+      "Upload an image to inspect its current width and height.",
+      "Enter new pixel dimensions or a scale percentage (keep aspect ratio locked if desired).",
+      "Download the resized image in your preferred format."
+    ],
+    supportedFormatsSummary: "JPG, PNG, WebP.",
+    faqs: [
+      {
+        question: "For Indian passport or PAN card dimensions, should I use Resize Image or Passport Photo Resizer?",
+        answer: "Use our Passport Photo Resizer for mm/inch presets, DPI settings, and optional KB caps tailored to exam and government forms."
+      }
+    ],
+    relatedSlugs: ["passport-photo-resizer", "crop-image", "compress-image", "reduce-image-size-kb"],
+    keywords: ["resize image", "change photo dimensions", "scale image pixels"]
+  },
+  {
+    slug: "crop-image",
+    name: "Crop Image",
+    nameHi: "इमेज क्रॉप करें",
+    category: "image",
+    shortDescription: "Crop photos interactively with freeform or fixed aspect ratios.",
+    shortDescriptionHi: "फ़ोटो को फ़्री या निश्चित अनुपात में क्रॉप करें।",
+    seoTitle: "Crop Image Online Free — Aspect Ratio Presets & Instant Preview | Webhurry",
+    seoDescription: "Crop JPG, PNG, and WebP images with 1:1, 4:3, 16:9, passport 35:45, or custom selection directly on your device.",
+    icon: "Crop",
+    interactionMode: "crop-image",
+    isClientSide: true,
+    acceptedMimeTypes: ["image/jpeg", "image/png", "image/webp"],
+    acceptedExtensions: [".jpg", ".jpeg", ".png", ".webp"],
+    maxRecommendedMb: 60,
+    multipleFiles: false,
+    privacyNote: "Cropping happens privately right on your device.",
+    howToSteps: [
+      "Upload the image you want to crop.",
+      "Choose an aspect ratio preset or adjust crop coordinates directly on the preview.",
+      "Apply crop and download."
+    ],
+    supportedFormatsSummary: "JPG, PNG, WebP.",
+    faqs: [
+      {
+        question: "Can I crop a photo to square 1:1 or passport proportions?",
+        answer: "Yes. Select 1:1, 4:3, 16:9, 35:45 (passport), or Freeform, and fine-tune the crop box."
+      }
+    ],
+    relatedSlugs: ["resize-image", "passport-photo-resizer", "compress-image", "convert-image"],
+    keywords: ["crop image", "photo cropper", "trim picture online"]
+  },
+  {
+    slug: "convert-image",
+    name: "Image Format Converter",
+    nameHi: "इमेज फ़ॉर्मेट कन्वर्टर",
+    category: "image",
+    shortDescription: "Convert JPG, PNG, WebP, and HEIC images cleanly in batch.",
+    shortDescriptionHi: "JPG, PNG, WebP और HEIC इमेज फ़ॉर्मेट आपस में बदलें।",
+    seoTitle: "Convert Image Formats Online Free — HEIC, WebP, PNG, JPG | Webhurry",
+    seoDescription: "Convert HEIC, WebP, PNG, and JPG files in your browser with batch ZIP export and zero uploads.",
+    icon: "RefreshCw",
+    interactionMode: "convert-image",
+    isClientSide: true,
+    acceptedMimeTypes: ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"],
+    acceptedExtensions: [".jpg", ".jpeg", ".png", ".webp", ".heic", ".heif"],
+    maxRecommendedMb: 80,
+    multipleFiles: true,
+    privacyNote: "Format decoding and encoding happen locally inside your browser.",
+    howToSteps: [
+      "Upload one or more JPG, PNG, WebP, or HEIC images.",
+      "Select the target output format (JPG, PNG, or WebP) and quality.",
+      "Convert all files and download individually or as a ZIP."
+    ],
+    supportedFormatsSummary: "Input: JPG, PNG, WebP, HEIC/HEIF. Output: JPG, PNG, WebP.",
+    faqs: [
+      {
+        question: "What happens to transparent areas when converting PNG to JPG?",
+        answer: "Since JPG does not support transparency, transparent pixels are filled cleanly with solid white."
+      }
+    ],
+    relatedSlugs: ["image-to-pdf", "compress-image", "resize-image", "pdf-to-jpg"],
+    keywords: ["convert image", "heic to jpg", "webp to png", "png to jpg"]
+  }
+];

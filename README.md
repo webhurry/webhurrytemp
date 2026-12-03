@@ -1,36 +1,68 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Webhurry
 
-## Getting Started
+**Tagline:** *"Everything you need for your documents. Free, fast, simple and private."*
 
-First, run the development server:
+Webhurry is a client-side-first, no-login PDF, image, OCR, and Indian document utility platform built with Next.js (App Router), TypeScript, Tailwind CSS, `@cantoo/pdf-lib`, `pdfjs-dist`, `Tesseract.js`, `heic2any`, and `JSZip`.
+
+---
+
+## Running Locally
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Quality & Test Commands
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run lint        # ESLint
+npm run typecheck   # TypeScript check
+npm test            # Vitest unit + component tests
+npm run build       # Production Next.js SSG/App Router build
+npm run test:e2e    # Playwright E2E + axe-core accessibility tests (desktop & mobile)
+```
 
-## Learn More
+---
 
-To learn more about Next.js, take a look at the following resources:
+## Environment Variables (Optional)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Variable | Purpose |
+|---|---|
+| `NEXT_PUBLIC_SITE_URL` | Canonical origin for `sitemap.xml`, `robots.txt`, and OG tags (defaults to `https://webhurry.com`) |
+| `NEXT_PUBLIC_GA_MEASUREMENT_ID` | Optional GA4 measurement ID (anonymous aggregate tool events only) |
+| `NEXT_PUBLIC_GSC_VERIFICATION` | Optional Google Search Console verification meta tag token |
+| `NEXT_PUBLIC_ADSENSE_CLIENT_ID` | Optional Google AdSense publisher ID (`ca-pub-...`) |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+---
 
-## Deploy on Vercel
+## Deploying
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Deploy directly to Vercel, Netlify, or any Node-compatible static+SSR host:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm run build
+npm run start
+```
+
+---
+
+## Architecture & Adding a New Tool
+
+Webhurry is driven by a single typed registry at `lib/tool-registry.ts` (split cleanly by category inside `lib/registry/`):
+
+1. **Add pure processing logic** in `lib/processors/` (no React imports) and write unit tests in `__tests__/unit/`.
+2. **Add the tool entry** to the appropriate category array in `lib/registry/` (`pdf-tools.ts`, `convert-tools.ts`, `image-tools.ts`, or `indian-tools.ts`) with unique `slug`, `seoTitle`, `seoDescription`, `privacyNote`, `howToSteps`, `faqs`, and `relatedSlugs`.
+3. **Wire or add an interaction workspace** in `components/workspaces/` and register its `interactionMode` in `components/workspaces/ToolWorkspaceRouter.tsx`.
+4. **Build & test**: `npm run build` automatically statically generates the new tool page, adds it to `sitemap.xml`, creates its OG image, and wires it into search autocomplete and related tools.
+
+---
+
+## Honest Technical Disclosures
+
+- **Zero-upload client-side tools:** Every tool currently published runs in browser memory using WebAssembly, Web Workers, and Canvas/PDF engines.
+- **Omitted Office ↔ PDF conversions:** Word, Excel, and PowerPoint conversions are intentionally omitted because full-fidelity conversion requires a server-side engine (such as LibreOffice) rather than pure browser JS.
+- **Visual Signature Placement:** `Sign PDF` embeds a visual signature graphic only and is explicitly labeled as not being a PKI cryptographic or Aadhaar eSign digital signature.
+- **No SEO ranking guarantees:** Webhurry implements technical SEO best practices (SSG, structured data, unique metadata, Core Web Vitals optimization), while actual search rankings depend on external factors like domain authority, backlinks, and competition.
