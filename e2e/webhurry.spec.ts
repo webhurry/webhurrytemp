@@ -195,6 +195,10 @@ test.describe("Webhurry E2E & Accessibility", () => {
     const robotsTxt = await robotsRes.text();
     expect(robotsTxt).toContain("Sitemap:");
 
+    const adsRes = await request.get("/ads.txt");
+    expect(adsRes.status()).toBe(200);
+    expect(adsRes.headers()["content-type"]).toContain("text/plain");
+
     const iconRes = await request.get("/favicon.ico");
     expect(iconRes.status()).toBe(200);
     const logoRes = await request.get("/logo/logo-icon.webp");

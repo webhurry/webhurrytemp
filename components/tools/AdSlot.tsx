@@ -12,11 +12,12 @@ export function AdSlot({
   position: "top" | "bottom";
 }) {
   const adsenseClient = process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID?.trim();
+  const resolvedSlot = process.env.NEXT_PUBLIC_ADSENSE_SLOT_ID?.trim() || slotId;
 
   return (
     <aside
       aria-label={`Advertisement (${position})`}
-      data-ad-slot={slotId}
+      data-ad-slot={resolvedSlot}
       className="my-6 flex min-h-[96px] w-full flex-col items-center justify-center rounded-[12px] border border-[var(--color-border-soft)] bg-[var(--color-bg-light)] px-4 py-3 text-center"
     >
       <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--color-navy)]/80">
@@ -27,7 +28,7 @@ export function AdSlot({
           className="adsbygoogle block w-full"
           style={{ display: "block", minHeight: "72px" }}
           data-ad-client={adsenseClient}
-          data-ad-slot={slotId}
+          data-ad-slot={resolvedSlot}
           data-ad-format="auto"
           data-full-width-responsive="true"
         />
