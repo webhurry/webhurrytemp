@@ -387,6 +387,23 @@ function renderCustomToolLogo(key: string): React.ReactNode {
         </>
       );
 
+    case "rotate-image":
+      return (
+        <>
+          <MiniPhotoCard frameFill="#087BFA" x={6} y={9} w={24} h={21} />
+          <path d="M29 12a9 9 0 0 1 5 8M31 15l3-3-3-3" stroke="#10B981" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+        </>
+      );
+
+    case "watermark-remover":
+      return (
+        <>
+          <FoldedDoc fill="#0EA5E9" foldFill="#BAE6FD" x={6} y={5} w={23} h={29} />
+          <rect x="20" y="21" width="14" height="10" rx="3" fill="#EF4444" transform="rotate(-18 27 26)" />
+          <path d="M23 26h8" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" />
+        </>
+      );
+
     case "reduce-image-size-kb":
       return (
         <>

@@ -103,6 +103,12 @@ export default function AboutPage() {
               <li className="flex items-start gap-2.5">
                 <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-[var(--color-success)]" aria-hidden="true" />
                 <span>
+                  <strong>Watermark Remover &amp; Crop/Rotate Image &amp; PDF:</strong> Erase corner stamps, PDF watermark annotations, or pale paper watermarks locally; crop, rotate, or flip images and PDFs cleanly — with drag-from-folder hover and instant <kbd className="rounded border px-1 text-xs">Ctrl+V</kbd> / <kbd className="rounded border px-1 text-xs">Cmd+V</kbd> paste support everywhere.
+                </span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-[var(--color-success)]" aria-hidden="true" />
+                <span>
                   <strong>EMI Loan Calculator, Hindi/English OCR, AI Content Detector &amp; Drive Search:</strong> Compute monthly EMI &amp; prepayment savings with downloadable PDF/CSV schedules, extract Hindi/English text via OCR, run local statistical AI writing analysis, search public Google Drive links, and chain multi-step PDF workflows.
                 </span>
               </li>

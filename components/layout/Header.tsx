@@ -33,7 +33,7 @@ const CONVERT_COLUMNS: MegaColumn[] = [
   {
     headingEn: "Image Formats",
     headingHi: "इमेज टूल्स",
-    slugs: ["convert-image", "remove-background", "compress-image", "resize-image", "crop-image"],
+    slugs: ["convert-image", "remove-background", "compress-image", "resize-image", "crop-image", "rotate-image"],
   },
 ];
 
@@ -60,6 +60,7 @@ const ALL_TOOLS_COLUMNS: MegaColumn[] = [
       "resize-pdf",
       "add-page-numbers",
       "add-watermark",
+      "watermark-remover",
       "flatten-pdf",
       "repair-pdf",
     ],
@@ -93,7 +94,7 @@ const ALL_TOOLS_COLUMNS: MegaColumn[] = [
   {
     headingEn: "Image Tools",
     headingHi: "इमेज टूल्स",
-    slugs: ["remove-background", "compress-image", "resize-image", "crop-image", "convert-image"],
+    slugs: ["remove-background", "compress-image", "resize-image", "crop-image", "rotate-image", "convert-image"],
   },
   {
     headingEn: "Exam & India Docs",

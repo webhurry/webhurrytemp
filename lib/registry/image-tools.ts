@@ -68,13 +68,13 @@ export const IMAGE_TOOLS: ToolDefinition[] = [
   },
   {
     slug: "crop-image",
-    name: "Crop Image",
-    nameHi: "इमेज क्रॉप करें",
+    name: "Crop & Rotate Image",
+    nameHi: "इमेज क्रॉप व रोटेट करें",
     category: "image",
-    shortDescription: "Crop photos interactively with freeform or fixed aspect ratios.",
-    shortDescriptionHi: "फ़ोटो को फ़्री या निश्चित अनुपात में क्रॉप करें।",
-    seoTitle: "Crop Image Online Free — Aspect Ratio Presets & Instant Preview | Webhurry",
-    seoDescription: "Crop JPG, PNG, and WebP images with 1:1, 4:3, 16:9, passport 35:45, or custom selection directly on your device.",
+    shortDescription: "Crop photos interactively, rotate 90°/180°, or flip horizontally & vertically.",
+    shortDescriptionHi: "फ़ोटो को फ़्री या निश्चित अनुपात में क्रॉप, रोटेट और फ़्लिप करें।",
+    seoTitle: "Crop, Rotate & Flip Image Online Free — Aspect Ratio Presets | Webhurry",
+    seoDescription: "Crop, rotate, and flip JPG, PNG, and WebP images with 1:1, 4:3, 16:9, passport 35:45, or custom selection directly on your device.",
     icon: "Crop",
     interactionMode: "crop-image",
     isClientSide: true,
@@ -82,21 +82,53 @@ export const IMAGE_TOOLS: ToolDefinition[] = [
     acceptedExtensions: [".jpg", ".jpeg", ".png", ".webp"],
     maxRecommendedMb: 60,
     multipleFiles: false,
-    privacyNote: "Cropping happens privately right on your device.",
+    privacyNote: "Cropping and rotation happen privately right on your device.",
     howToSteps: [
-      "Upload the image you want to crop.",
-      "Choose an aspect ratio preset or adjust crop coordinates directly on the preview.",
-      "Apply crop and download."
+      "Upload, drag from folder, or paste (Ctrl+V / Cmd+V) the image you want to edit.",
+      "Choose an aspect ratio preset, rotate +/-90° or flip if needed, and adjust the crop box.",
+      "Apply changes and download cleanly."
     ],
     supportedFormatsSummary: "JPG, PNG, WebP.",
     faqs: [
       {
-        question: "Can I crop a photo to square 1:1 or passport proportions?",
-        answer: "Yes. Select 1:1, 4:3, 16:9, 35:45 (passport), or Freeform, and fine-tune the crop box."
+        question: "Can I rotate or flip a photo before cropping?",
+        answer: "Yes. Use the -90°, +90°, Flip H, and Flip V buttons right beside the aspect ratio presets."
       }
     ],
-    relatedSlugs: ["resize-image", "passport-photo-resizer", "compress-image", "convert-image"],
-    keywords: ["crop image", "photo cropper", "trim picture online"]
+    relatedSlugs: ["rotate-image", "resize-image", "passport-photo-resizer", "compress-image"],
+    keywords: ["crop image", "rotate image", "flip photo", "photo cropper"]
+  },
+  {
+    slug: "rotate-image",
+    name: "Rotate & Flip Image",
+    nameHi: "इमेज रोटेट और फ़्लिप करें",
+    category: "image",
+    shortDescription: "Rotate photos by 90°, 180°, 270°, custom angle, or flip horizontally/vertically in batch.",
+    shortDescriptionHi: "फ़ोटो को 90°, 180° या कस्टम कोण में रोटेट और फ़्लिप करें।",
+    seoTitle: "Rotate & Flip Images Online Free — Batch Rotate 90°, 180° & Mirror | Webhurry",
+    seoDescription: "Fix sideways photos, rotate by any angle, or mirror flip JPG, PNG, and WebP images right on your device with zero server uploads.",
+    icon: "RotateCw",
+    interactionMode: "rotate-image",
+    isClientSide: true,
+    acceptedMimeTypes: ["image/jpeg", "image/png", "image/webp"],
+    acceptedExtensions: [".jpg", ".jpeg", ".png", ".webp"],
+    maxRecommendedMb: 80,
+    multipleFiles: true,
+    privacyNote: "All rotation and mirror transforms happen privately in your browser.",
+    howToSteps: [
+      "Drop or paste one or more JPG, PNG, or WebP photos.",
+      "Click Rotate 90° Left/Right, 180°, Flip Horizontal/Vertical, or set a custom angle.",
+      "Download your transformed image or ZIP archive instantly."
+    ],
+    supportedFormatsSummary: "Input & Output: JPG, PNG, WebP (single or batch ZIP).",
+    faqs: [
+      {
+        question: "Can I rotate multiple sideways photos at once?",
+        answer: "Yes. Drop multiple images together and download them rotated together in one ZIP."
+      }
+    ],
+    relatedSlugs: ["crop-image", "resize-image", "compress-image", "remove-background"],
+    keywords: ["rotate image", "flip image horizontal", "mirror photo", "fix sideways jpg"]
   },
   {
     slug: "convert-image",

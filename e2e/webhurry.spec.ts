@@ -318,6 +318,8 @@ test.describe("Webhurry E2E & Accessibility", () => {
     expect(sitemapXml).toContain("/merge-pdf");
     expect(sitemapXml).toContain("/passport-photo-resizer");
     expect(sitemapXml).toContain("/remove-background");
+    expect(sitemapXml).toContain("/rotate-image");
+    expect(sitemapXml).toContain("/watermark-remover");
     expect(sitemapXml).toContain("/passport-photo-sheet-maker");
     expect(sitemapXml).toContain("/emi-calculator");
     expect(sitemapXml).toContain("/remove-and-change-photo-background-with-ai-face-lock");
@@ -325,7 +327,7 @@ test.describe("Webhurry E2E & Accessibility", () => {
     expect(sitemapXml).toContain("/about");
     expect(sitemapXml).toContain("/workflow");
     const locCount = (sitemapXml.match(/<loc>/g) ?? []).length;
-    expect(locCount).toBeGreaterThanOrEqual(65);
+    expect(locCount).toBeGreaterThanOrEqual(67);
 
     const legacyRes = await request.get("/tools/pdf/merge-pdf", { maxRedirects: 0 });
     expect([301, 308]).toContain(legacyRes.status());

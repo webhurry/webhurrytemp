@@ -45,7 +45,11 @@ export function ComparisonStat({
       {savings > 0 ? (
         <Badge tone="success">{savings}% smaller</Badge>
       ) : savings < 0 ? (
-        <Badge tone="neutral">{Math.abs(savings)}% larger</Badge>
+        <Badge tone="neutral">
+          {Math.abs(savings) >= 100 && beforeBytes > 0
+            ? `${(afterBytes / beforeBytes).toFixed(1)}× size (lossless / upscaled)`
+            : `${Math.abs(savings)}% larger`}
+        </Badge>
       ) : (
         <Badge tone="neutral">Same size</Badge>
       )}

@@ -73,8 +73,9 @@ export function PdfOrganizeWorkspace({ tool }: { tool: ToolDefinition }) {
   const [duplicatePlacement, setDuplicatePlacement] = useState<"inline" | "end">("inline");
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
 
-  // Crop state
+  // Crop & Rotate state
   const [cropPreview, setCropPreview] = useState<{ dataUrl: string; widthPt: number; heightPt: number } | null>(null);
+  const [cropRotateDeg, setCropRotateDeg] = useState(0);
   const [cropTop, setCropTop] = useState(5);
   const [cropRight, setCropRight] = useState(5);
   const [cropBottom, setCropBottom] = useState(5);
@@ -133,6 +134,7 @@ export function PdfOrganizeWorkspace({ tool }: { tool: ToolDefinition }) {
     setPageOrder([]);
     setSelectedPages([]);
     setRangeInput("");
+    setCropRotateDeg(0);
     setCropPreview(null);
     setResult(null);
     setError(null);
@@ -403,9 +405,18 @@ export function PdfOrganizeWorkspace({ tool }: { tool: ToolDefinition }) {
           durationMs: elapsed(),
         });
       } else if (mode === "crop-pdf" && primaryFile) {
+        let workBuf = await primaryFile.arrayBuffer();
+        if (cropRotateDeg !== 0) {
+          const rotRes = await runPdfWorkerJob({
+            type: "rotate",
+            buffer: workBuf,
+            rotations: cropRotateDeg,
+          });
+          workBuf = new Uint8Array(rotRes.bytes!).buffer;
+        }
         const res = await runPdfWorkerJob({
           type: "crop",
-          buffer: await primaryFile.arrayBuffer(),
+          buffer: workBuf,
           marginsPercent: { top: cropTop, right: cropRight, bottom: cropBottom, left: cropLeft },
           pageIndices: cropScope === "first" ? [0] : undefined,
         });
@@ -1052,7 +1063,8 @@ export function PdfOrganizeWorkspace({ tool }: { tool: ToolDefinition }) {
                   <img
                     src={cropPreview.dataUrl}
                     alt="Page 1 crop preview"
-                    className="max-h-80 w-auto block"
+                    className="max-h-80 w-auto block wh-transition"
+                    style={cropRotateDeg !== 0 ? { transform: `rotate(${cropRotateDeg}deg)` } : undefined}
                   />
                   <div
                     aria-hidden="true"
@@ -1067,6 +1079,28 @@ export function PdfOrganizeWorkspace({ tool }: { tool: ToolDefinition }) {
                 </div>
               </div>
               <div className="space-y-4">
+                <div className="flex flex-wrap items-center gap-2 border-b border-[var(--color-border-soft)] pb-3">
+                  <span className="text-xs font-semibold text-[var(--color-navy)]">Rotate pages:</span>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setCropRotateDeg((d) => (d + 90) % 360)}
+                  >
+                    +90°
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setCropRotateDeg((d) => (d + 270) % 360)}
+                  >
+                    -90°
+                  </Button>
+                  {cropRotateDeg !== 0 && (
+                    <Button variant="ghost" size="sm" onClick={() => setCropRotateDeg(0)}>
+                      Reset ({cropRotateDeg}°)
+                    </Button>
+                  )}
+                </div>
                 {[
                   { id: "crop-top", label: "Top trim (%)", val: cropTop, set: setCropTop },
                   { id: "crop-right", label: "Right trim (%)", val: cropRight, set: setCropRight },

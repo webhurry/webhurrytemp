@@ -719,5 +719,55 @@ export const PDF_TOOLS: ToolDefinition[] = [
     ],
     relatedSlugs: ["pdf-to-text", "hindi-ocr", "pdf-health-checker", "redact-pdf"],
     keywords: ["ai content detector", "ai text checker pdf image", "no api ai detector", "chatgpt pattern detector"]
+  },
+  {
+    slug: "watermark-remover",
+    name: "Watermark Remover (PDF & Image)",
+    nameHi: "वॉटरमार्क हटाएं (PDF व इमेज)",
+    category: "pdf",
+    shortDescription:
+      "Remove corner logos, stamps, PDF watermark annotations, or faint paper watermarks cleanly on your device.",
+    shortDescriptionHi:
+      "अपने डिवाइस पर PDF या फ़ोटो से लोगो, स्टैम्प और हल्के वॉटरमार्क साफ़ करें।",
+    seoTitle:
+      "Remove Watermark from PDF & Image Online Free — Mask Brush & Annotation Stripper | Webhurry",
+    seoDescription:
+      "Erase logos, date stamps, PDF watermark annotations, or faint gray document watermarks locally in your browser with interactive mask painting and patch inpainting.",
+    icon: "Eraser",
+    interactionMode: "watermark-remover",
+    isClientSide: true,
+    acceptedMimeTypes: ["application/pdf", "image/jpeg", "image/png", "image/webp"],
+    acceptedExtensions: [".pdf", ".jpg", ".jpeg", ".png", ".webp"],
+    maxRecommendedMb: 60,
+    multipleFiles: false,
+    privacyNote:
+      "All watermark cleanup and PDF annotation removal run strictly inside your browser with zero uploads.",
+    limitationNote:
+      "Works cleanest on PDF stamp/watermark annotations, corner logos, date marks, and pale watermarks on paper. Heavy opaque marks across intricate faces or busy scenes cannot be recreated with generative detail offline.",
+    howToSteps: [
+      "Upload any PDF or image (.pdf, .jpg, .png, .webp).",
+      "Drag a rectangle or brush stroke directly over the watermark logo/stamp (or check Auto-Clean Pale Watermarks).",
+      "For PDFs, optionally strip PDF /Watermark and /Stamp annotations cleanly in vector mode.",
+      "Click Remove Watermark and download your cleaned file."
+    ],
+    supportedFormatsSummary: "Input: PDF, JPG, PNG, WebP. Output: Cleaned PDF, PNG, WebP, or JPG.",
+    faqs: [
+      {
+        question: "Can it remove PDF text/stamp watermark annotations without blurring?",
+        answer: "Yes. When Stripping PDF Watermark & Stamp Annotations without box/paper cleanup, vector text on every page remains crisp and selectable."
+      },
+      {
+        question: "How does image watermark removal work offline?",
+        answer: "Draw a tight box or brush mask over the stamp or logo; Webhurry seamlessly inpaints the region from surrounding textures right inside your browser."
+      }
+    ],
+    relatedSlugs: ["add-watermark", "redact-pdf", "remove-background", "compress-pdf"],
+    keywords: [
+      "watermark remover",
+      "remove watermark from pdf",
+      "remove logo from image",
+      "erase photo stamp",
+      "clean scanned pdf watermark"
+    ]
   }
 ];

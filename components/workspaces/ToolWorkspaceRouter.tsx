@@ -13,6 +13,7 @@ import { DriveSearchWorkspace } from "./DriveSearchWorkspace";
 import { AiDetectorWorkspace } from "./AiDetectorWorkspace";
 import { PassportSheetWorkspace } from "./PassportSheetWorkspace";
 import { EmiCalculatorWorkspace } from "./EmiCalculatorWorkspace";
+import { WatermarkRemoveWorkspace } from "./WatermarkRemoveWorkspace";
 
 const PDF_ORGANIZE_MODES = new Set([
   "merge-pdf",
@@ -52,6 +53,7 @@ const IMAGE_MODES = new Set([
   "compress-image",
   "resize-image",
   "crop-image",
+  "rotate-image",
   "convert-image",
   "remove-background",
 ]);
@@ -85,6 +87,9 @@ export function ToolWorkspaceRouter({ tool }: { tool: ToolDefinition }) {
   }
   if (tool.interactionMode === "emi-calculator") {
     return <EmiCalculatorWorkspace tool={tool} />;
+  }
+  if (tool.interactionMode === "watermark-remover") {
+    return <WatermarkRemoveWorkspace tool={tool} />;
   }
   return <IndianDocsWorkspace tool={tool} />;
 }

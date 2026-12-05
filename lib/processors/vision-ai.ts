@@ -283,8 +283,8 @@ export async function segmentPortraitMaskLocal(
  */
 export async function segmentForegroundWithImgly(
   blob: Blob,
-  timeoutMs = 20000,
-  onProgress?: (pct: number) => void
+  timeoutMs = 60000,
+  onProgress?: (pct: number, stageLabel?: string) => void
 ): Promise<Blob | null> {
   if (typeof window === "undefined") return null;
 
@@ -293,9 +293,13 @@ export async function segmentForegroundWithImgly(
     const task = removeBackground(blob, {
       model: "isnet_quint8",
       output: { format: "image/png", quality: 1 },
-      progress: (_key, current, total) => {
+      progress: (key, current, total) => {
         if (onProgress && total > 0) {
-          onProgress(Math.min(95, Math.round((current / total) * 90)));
+          const pct = Math.min(95, Math.round((current / total) * 90));
+          const label = key.includes("fetch")
+            ? `Downloading HD AI model (${pct}%)...`
+            : `Running HD neural cutout (${pct}%)...`;
+          onProgress(pct, label);
         }
       },
     });

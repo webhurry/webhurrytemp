@@ -379,6 +379,9 @@ export async function renderImageTransformed(
     width?: number;
     height?: number;
     crop?: { sx: number; sy: number; sw: number; sh: number };
+    rotateDeg?: number;
+    flipX?: boolean;
+    flipY?: boolean;
     format: OutputImageFormat;
     quality?: number;
     cleanSignaturePaper?: boolean;
@@ -392,21 +395,44 @@ export async function renderImageTransformed(
     const sw = options.crop ? Math.max(1, Math.min(natW - sx, options.crop.sw)) : natW;
     const sh = options.crop ? Math.max(1, Math.min(natH - sy, options.crop.sh)) : natH;
 
-    const outW = Math.max(1, Math.round(options.width ?? sw));
-    const outH = Math.max(1, Math.round(options.height ?? sh));
+    const baseW = Math.max(1, Math.round(options.width ?? sw));
+    const baseH = Math.max(1, Math.round(options.height ?? sh));
+    const rot = ((options.rotateDeg ?? 0) % 360 + 360) % 360;
+    const rad = (rot * Math.PI) / 180;
+    const cos = Math.abs(Math.cos(rad));
+    const sin = Math.abs(Math.sin(rad));
+    const outW =
+      rot === 0 || rot === 180
+        ? baseW
+        : rot === 90 || rot === 270
+        ? baseH
+        : Math.max(1, Math.round(baseW * cos + baseH * sin));
+    const outH =
+      rot === 0 || rot === 180
+        ? baseH
+        : rot === 90 || rot === 270
+        ? baseW
+        : Math.max(1, Math.round(baseW * sin + baseH * cos));
 
     const { canvas, ctx } = createFastCanvas(outW, outH);
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
 
-    if (options.format === "image/jpeg") {
+    if (options.format === "image/jpeg" || (rot !== 0 && rot % 90 !== 0)) {
       ctx.fillStyle = "#FFFFFF";
       ctx.fillRect(0, 0, outW, outH);
     }
 
+    ctx.save();
+    ctx.translate(outW / 2, outH / 2);
+    if (rot !== 0) ctx.rotate(rad);
+    if (options.flipX || options.flipY) {
+      ctx.scale(options.flipX ? -1 : 1, options.flipY ? -1 : 1);
+    }
+
     if (options.coverFit) {
       const srcRatio = sw / sh;
-      const dstRatio = outW / outH;
+      const dstRatio = baseW / baseH;
       let drawSx = sx;
       let drawSy = sy;
       let drawSw = sw;
@@ -418,10 +444,11 @@ export async function renderImageTransformed(
         drawSh = sw / dstRatio;
         drawSy = sy + (sh - drawSh) / 2;
       }
-      ctx.drawImage(source, drawSx, drawSy, drawSw, drawSh, 0, 0, outW, outH);
+      ctx.drawImage(source, drawSx, drawSy, drawSw, drawSh, -baseW / 2, -baseH / 2, baseW, baseH);
     } else {
-      ctx.drawImage(source, sx, sy, sw, sh, 0, 0, outW, outH);
+      ctx.drawImage(source, sx, sy, sw, sh, -baseW / 2, -baseH / 2, baseW, baseH);
     }
+    ctx.restore();
 
     if (options.cleanSignaturePaper) {
       applySignatureCleanup(ctx, outW, outH);

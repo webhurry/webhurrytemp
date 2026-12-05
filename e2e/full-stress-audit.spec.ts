@@ -216,8 +216,58 @@ test.describe("Full 45-Tool Stress & Error Audit", () => {
       mimeType: "image/png",
       buffer: pngBuf,
     });
-    await page.getByRole("button", { name: /^Crop Image$/i }).click();
+    await page.getByRole("button", { name: /^Crop & Rotate Image$/i }).click();
     await expect(page.getByText(/Ready to download: photo-cropped/i)).toBeVisible({ timeout: 10000 });
+
+    await page.goto("/rotate-image");
+    await page.locator('input[type="file"]').first().setInputFiles({
+      name: "sideways.png",
+      mimeType: "image/png",
+      buffer: pngBuf,
+    });
+    await page.getByRole("button", { name: /Rotate 90° Right/i }).click();
+    await page.getByRole("button", { name: /Flip Horizontal/i }).click();
+    await page.getByRole("button", { name: /^Rotate & Flip Image$/i }).click();
+    await expect(page.getByText(/Ready to download: sideways-rotated/i)).toBeVisible({
+      timeout: 10000,
+    });
+
+    await page.goto("/watermark-remover");
+    await page.locator('input[type="file"]').first().setInputFiles({
+      name: "doc.pdf",
+      mimeType: "application/pdf",
+      buffer: pdf3,
+    });
+    await page.getByRole("button", { name: /^Remove Watermark$/i }).click();
+    await expect(page.getByText(/Ready to download: doc-cleaned\.pdf/i)).toBeVisible({
+      timeout: 15000,
+    });
+
+    // Verify Paste (Ctrl+V / Cmd+V) button via real Clipboard API & folder drag-hover overlay
+    await page.goto("/resize-image");
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    const pasteBtn = page.getByRole("button", { name: /Paste \(Ctrl\+V \/ Cmd\+V\)/i });
+    await expect(pasteBtn).toBeVisible();
+    await page.evaluate(async (b64) => {
+      const bin = atob(b64);
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      const blob = new Blob([arr], { type: "image/png" });
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+    }, VALID_PNG_BASE64);
+    await pasteBtn.click();
+    await expect(page.getByText(/pasted-file-1\.png/i)).toBeVisible({ timeout: 10000 });
+
+    // Verify dragenter hover overlay on dropzone
+    await page.goto("/resize-image");
+    const dropTarget = page.getByRole("button", { name: "Select image file" }).first();
+    await expect(dropTarget).toBeVisible();
+    await dropTarget.evaluate((el) => {
+      const dt = new DataTransfer();
+      dt.items.add(new File(["x"], "hover-test.png", { type: "image/png" }));
+      el.dispatchEvent(new DragEvent("dragenter", { dataTransfer: dt, bubbles: true, cancelable: true }));
+    });
+    await expect(page.getByText(/Release to drop & open file\(s\)/i)).toBeVisible({ timeout: 5000 });
 
     await page.goto("/convert-image");
     await page.locator('input[type="file"]').first().setInputFiles({

@@ -14,9 +14,17 @@ import {
 
 export type BgRemoveMode = "auto" | "portrait" | "document";
 
+export interface BgBrushStroke {
+  /** Normalized 0..1 coordinates relative to image dimensions */
+  xPct: number;
+  yPct: number;
+  rPct: number;
+  action: "keep" | "erase";
+}
+
 export interface BgRemoveOptions {
   mode: BgRemoveMode;
-  /** 10 (strict) to 90 (aggressive), default 45 (used by document / fallback refinement) */
+  /** 10 (strict/keep more) to 90 (trim halos cleanly), default 45 */
   sensitivity: number;
   /** 0 (crisp) to 4 (soft feather), default 1.5 */
   edgeFeather: number;
@@ -26,12 +34,16 @@ export interface BgRemoveOptions {
   bgFill: "transparent" | string;
   /** Optional custom background photo drawn behind the subject */
   bgImageFile?: File | null;
+  brushStrokes?: BgBrushStroke[];
   outputFormat: OutputImageFormat;
-  onProgress?: (pct: number) => void;
+  onProgress?: (pct: number, statusText?: string) => void;
+  onPreliminaryCutout?: (cache: BgCutoutCache) => void;
 }
 
 export interface BgCutoutCache {
   transparentPngBlob: Blob;
+  /** Raw soft foreground alpha [0..255] before slider/brush tweaks */
+  rawAlpha: Uint8Array;
   width: number;
   height: number;
   removedPercent: number;
@@ -360,15 +372,87 @@ export function removeBackgroundFromRgba(
   };
 }
 
+function applySensitivityFeatherAndBrush(
+  rawAlpha: Uint8Array,
+  width: number,
+  height: number,
+  sensitivity: number,
+  edgeFeather: number,
+  brushStrokes?: BgBrushStroke[]
+): Uint8Array {
+  const total = width * height;
+  const out = new Uint8Array(total);
+
+  // sensitivity 45 = neutral neural alpha; >45 tightens soft fringes cleanly; <45 preserves wispy hair
+  const cutoffBoost = (sensitivity - 45) * 1.15;
+  for (let i = 0; i < total; i++) {
+    const a = rawAlpha[i];
+    if (a === 0 || a === 255) {
+      out[i] = a;
+    } else {
+      const shifted = Math.round((a - cutoffBoost - 127) * 1.15 + 127);
+      out[i] = Math.max(0, Math.min(255, shifted));
+    }
+  }
+
+  const feather = Math.max(0, Math.min(4, Math.round(edgeFeather)));
+  if (feather > 0) {
+    let cur = out;
+    for (let pass = 0; pass < feather; pass++) {
+      const next = new Uint8Array(cur);
+      for (let y = 1; y < height - 1; y++) {
+        for (let x = 1; x < width - 1; x++) {
+          const idx = y * width + x;
+          const up = cur[idx - width];
+          const down = cur[idx + width];
+          const left = cur[idx - 1];
+          const right = cur[idx + 1];
+          if ((cur[idx] > 0 && cur[idx] < 255) || up === 0 || down === 0 || left === 0 || right === 0) {
+            next[idx] = Math.round((cur[idx] * 2 + up + down + left + right) / 6);
+          }
+        }
+      }
+      cur = next;
+    }
+    out.set(cur);
+  }
+
+  if (brushStrokes && brushStrokes.length > 0) {
+    const maxDim = Math.max(width, height);
+    for (const stroke of brushStrokes) {
+      const cx = stroke.xPct * width;
+      const cy = stroke.yPct * height;
+      const rPx = Math.max(4, stroke.rPct * maxDim);
+      const r2 = rPx * rPx;
+      const minX = Math.max(0, Math.floor(cx - rPx));
+      const maxX = Math.min(width - 1, Math.ceil(cx + rPx));
+      const minY = Math.max(0, Math.floor(cy - rPx));
+      const maxY = Math.min(height - 1, Math.ceil(cy + rPx));
+
+      for (let y = minY; y <= maxY; y++) {
+        const dy = y - cy;
+        for (let x = minX; x <= maxX; x++) {
+          const dx = x - cx;
+          if (dx * dx + dy * dy <= r2) {
+            out[y * width + x] = stroke.action === "keep" ? 255 : 0;
+          }
+        }
+      }
+    }
+  }
+
+  return out;
+}
+
 /**
- * Step 1: Compute transparent RGBA cutout with AI Face Detection & Neural Segmentation.
- * Result can be cached so changing replacement backgrounds happens instantaneously.
+ * Computes transparent cutout once per photo & AI engine, firing an instant local preview
+ * when a face is detected before refining with HD IS-Net neural segmentation.
  */
 export async function computeBackgroundAlphaCutout(
   file: File,
   options: Pick<
     BgRemoveOptions,
-    "mode" | "sensitivity" | "edgeFeather" | "removeInnerHoles" | "onProgress"
+    "mode" | "sensitivity" | "edgeFeather" | "removeInnerHoles" | "onProgress" | "onPreliminaryCutout"
   >
 ): Promise<BgCutoutCache> {
   const decoded = await decodeImageFast(file);
@@ -384,7 +468,7 @@ export async function computeBackgroundAlphaCutout(
     if (!ctx) throw new Error("2D canvas context unavailable.");
     ctx.drawImage(decoded.source, 0, 0, w, h);
 
-    options.onProgress?.(10);
+    options.onProgress?.(8, "Detecting faces & subject...");
 
     const origImgData = ctx.getImageData(0, 0, w, h);
     let faces: DetectedFaceBox[] = [];
@@ -393,11 +477,17 @@ export async function computeBackgroundAlphaCutout(
 
     if (options.mode === "document") {
       const docOut = removeBackgroundFromRgba(origImgData.data, w, h, options);
+      const rawAlpha = new Uint8Array(total);
+      for (let i = 0; i < total; i++) {
+        rawAlpha[i] = docOut.data[i * 4 + 3];
+      }
       origImgData.data.set(docOut.data);
       ctx.putImageData(origImgData, 0, 0);
       const blob = await encodeFastCanvas(canvas, "image/png", 1.0);
+      options.onProgress?.(100, "Complete");
       return {
         transparentPngBlob: blob,
+        rawAlpha,
         width: w,
         height: h,
         removedPercent: docOut.removedPercent,
@@ -406,17 +496,52 @@ export async function computeBackgroundAlphaCutout(
       };
     }
 
-    // 1. Auto-detect faces locally first (<40 ms) so face/skin is always protected
     faces = await detectFacesInCanvas(canvas);
-    options.onProgress?.(25);
+    options.onProgress?.(20, faces.length > 0 ? `Face detected (${faces.length}) · Segmenting...` : "Running neural segmentation...");
 
     const isTinyTestSprite = Math.max(w, h) <= 16;
 
-    // 2. Try Neural IS-Net (@imgly/background-removal) in "auto" mode on real images
+    // Instant local MediaPipe Portrait AI pass (~150ms!) so portraits get an immediate accurate cutout
+    if (!isTinyTestSprite && (options.mode === "portrait" || faces.length > 0)) {
+      const localMask = await segmentPortraitMaskLocal(canvas, faces);
+      if (localMask) {
+        if (faces.length > 0) applyFaceProtectionToAlpha(localMask, w, h, faces);
+        alphaMask = localMask;
+        engineLabel =
+          faces.length > 0
+            ? "Portrait Neural AI + Auto Face Lock"
+            : "MediaPipe Neural AI Cutout";
+
+        if (options.mode === "auto" && options.onPreliminaryCutout) {
+          const prelimData = new Uint8ClampedArray(origImgData.data);
+          let rCount = 0;
+          for (let i = 0; i < total; i++) {
+            const a = Math.min(prelimData[i * 4 + 3], localMask[i]);
+            prelimData[i * 4 + 3] = a;
+            if (a < 128) rCount++;
+          }
+          const pCanvas = createFastCanvas(w, h);
+          const pImg = new ImageData(prelimData, w, h);
+          pCanvas.ctx.putImageData(pImg, 0, 0);
+          const prelimBlob = await encodeFastCanvas(pCanvas.canvas, "image/png", 1.0);
+          options.onPreliminaryCutout({
+            transparentPngBlob: prelimBlob,
+            rawAlpha: new Uint8Array(localMask),
+            width: w,
+            height: h,
+            removedPercent: Math.round((rCount / Math.max(1, total)) * 100),
+            faces,
+            engineLabel: `${engineLabel} (Refining HD...)`,
+          });
+        }
+      }
+    }
+
+    // HD IS-Net neural pass in Auto mode (60s timeout for first model fetch, cached in IndexedDB afterward)
     if (options.mode === "auto" && !isTinyTestSprite) {
       const pngInput = await encodeFastCanvas(canvas, "image/png", 1.0);
-      const imglyBlob = await segmentForegroundWithImgly(pngInput, 22000, (pct) =>
-        options.onProgress?.(25 + Math.round(pct * 0.65))
+      const imglyBlob = await segmentForegroundWithImgly(pngInput, 60000, (pct, lbl) =>
+        options.onProgress?.(20 + Math.round(pct * 0.72), lbl)
       );
 
       if (imglyBlob) {
@@ -426,33 +551,21 @@ export async function computeBackgroundAlphaCutout(
           const { ctx: mCtx } = createFastCanvas(w, h);
           mCtx.drawImage(imglyDecoded.source, 0, 0, w, h);
           const mData = mCtx.getImageData(0, 0, w, h).data;
-          alphaMask = new Uint8Array(total);
+          const imglyAlpha = new Uint8Array(total);
           for (let i = 0; i < total; i++) {
-            alphaMask[i] = mData[i * 4 + 3];
+            imglyAlpha[i] = mData[i * 4 + 3];
           }
+          alphaMask = imglyAlpha;
           engineLabel =
             faces.length > 0
-              ? "IS-Net Neural AI + Auto Face Lock"
-              : "IS-Net Neural AI Cutout";
+              ? "IS-Net HD Neural AI + Auto Face Lock"
+              : "IS-Net HD Neural AI Cutout";
         } finally {
           imglyDecoded.cleanup();
         }
       }
     }
 
-    // 3. Local MediaPipe Selfie Segmenter (~244KB model in /mediapipe/models/) for "portrait" mode or fallback
-    if (!alphaMask && !isTinyTestSprite && (options.mode === "portrait" || faces.length > 0)) {
-      const localMask = await segmentPortraitMaskLocal(canvas, faces);
-      if (localMask) {
-        alphaMask = localMask;
-        engineLabel =
-          faces.length > 0
-            ? "Portrait Neural AI + Auto Face Lock"
-            : "MediaPipe Neural AI Cutout";
-      }
-    }
-
-    // 4. Clean pixel-buffer fallback if offline and non-portrait (or tiny test image)
     if (!alphaMask) {
       const fallback = removeBackgroundFromRgba(origImgData.data, w, h, {
         mode: "backdrop",
@@ -467,24 +580,33 @@ export async function computeBackgroundAlphaCutout(
       engineLabel = faces.length > 0 ? "Smart Edge Cutout + Face Lock" : "Smart Edge Cutout";
     }
 
-    // 5. Enforce Face Protection Guard so detected faces/eyes/skin are never erased
     if (faces.length > 0) {
       applyFaceProtectionToAlpha(alphaMask, w, h, faces);
     }
 
+    const rawAlpha = new Uint8Array(alphaMask);
+    const refinedAlpha = applySensitivityFeatherAndBrush(
+      rawAlpha,
+      w,
+      h,
+      options.sensitivity,
+      options.edgeFeather
+    );
+
     let removedCount = 0;
     for (let i = 0; i < total; i++) {
-      const a = Math.min(origImgData.data[i * 4 + 3], alphaMask[i]);
+      const a = Math.min(origImgData.data[i * 4 + 3], refinedAlpha[i]);
       origImgData.data[i * 4 + 3] = a;
       if (a < 128) removedCount++;
     }
 
     ctx.putImageData(origImgData, 0, 0);
     const transparentPngBlob = await encodeFastCanvas(canvas, "image/png", 1.0);
-    options.onProgress?.(95);
+    options.onProgress?.(100, "Ready");
 
     return {
       transparentPngBlob,
+      rawAlpha,
       width: w,
       height: h,
       removedPercent: Math.round((removedCount / Math.max(1, total)) * 100),
@@ -497,21 +619,46 @@ export async function computeBackgroundAlphaCutout(
 }
 
 /**
- * Step 2: Fast (<15ms) compositing onto Transparent, Solid Color, or Custom Photo Background.
+ * Fast (<12ms) background composition with real-time edge tightening, feathering,
+ * manual Keep/Erase brush strokes, and solid/custom photo replacement.
  */
 export async function compositeCutoutWithBackground(
-  cutoutBlob: Blob,
-  width: number,
-  height: number,
+  sourceFile: File,
+  cutout: BgCutoutCache,
   options: {
+    sensitivity: number;
+    edgeFeather: number;
+    brushStrokes?: BgBrushStroke[];
     bgFill: "transparent" | string;
     bgImageFile?: File | null;
     outputFormat: OutputImageFormat;
   }
-): Promise<Blob> {
-  const cutoutFile = new File([cutoutBlob], "cutout.png", { type: "image/png" });
-  const fg = await decodeImageFast(cutoutFile);
+): Promise<{ blob: Blob; removedPercent: number }> {
+  const decoded = await decodeImageFast(sourceFile);
   try {
+    const { width, height } = cutout;
+    const total = width * height;
+    const fgSurface = createFastCanvas(width, height);
+    fgSurface.ctx.drawImage(decoded.source, 0, 0, width, height);
+    const fgImg = fgSurface.ctx.getImageData(0, 0, width, height);
+
+    const finalAlpha = applySensitivityFeatherAndBrush(
+      cutout.rawAlpha,
+      width,
+      height,
+      options.sensitivity,
+      options.edgeFeather,
+      options.brushStrokes
+    );
+
+    let removedCount = 0;
+    for (let i = 0; i < total; i++) {
+      const a = Math.min(fgImg.data[i * 4 + 3], finalAlpha[i]);
+      fgImg.data[i * 4 + 3] = a;
+      if (a < 128) removedCount++;
+    }
+    fgSurface.ctx.putImageData(fgImg, 0, 0);
+
     const outSurface = createFastCanvas(width, height);
     const ctx = outSurface.ctx;
 
@@ -540,7 +687,7 @@ export async function compositeCutoutWithBackground(
       ctx.fillRect(0, 0, width, height);
     }
 
-    ctx.drawImage(fg.source, 0, 0, width, height);
+    ctx.drawImage(fgSurface.canvas as CanvasImageSource, 0, 0, width, height);
 
     const targetFormat =
       options.bgFill === "transparent" &&
@@ -549,13 +696,18 @@ export async function compositeCutoutWithBackground(
         ? "image/png"
         : options.outputFormat;
 
-    return encodeFastCanvas(
+    const blob = await encodeFastCanvas(
       outSurface.canvas,
       targetFormat,
       targetFormat === "image/jpeg" ? 0.95 : 1.0
     );
+
+    return {
+      blob,
+      removedPercent: Math.round((removedCount / Math.max(1, total)) * 100),
+    };
   } finally {
-    fg.cleanup();
+    decoded.cleanup();
   }
 }
 
@@ -567,22 +719,20 @@ export async function removeImageBackground(
   options: BgRemoveOptions
 ): Promise<BgRemoveResult> {
   const cutout = await computeBackgroundAlphaCutout(file, options);
-  const blob = await compositeCutoutWithBackground(
-    cutout.transparentPngBlob,
-    cutout.width,
-    cutout.height,
-    {
-      bgFill: options.bgFill,
-      bgImageFile: options.bgImageFile,
-      outputFormat: options.outputFormat,
-    }
-  );
-  options.onProgress?.(100);
+  const comp = await compositeCutoutWithBackground(file, cutout, {
+    sensitivity: options.sensitivity,
+    edgeFeather: options.edgeFeather,
+    brushStrokes: options.brushStrokes,
+    bgFill: options.bgFill,
+    bgImageFile: options.bgImageFile,
+    outputFormat: options.outputFormat,
+  });
+  options.onProgress?.(100, "Complete");
   return {
-    blob,
+    blob: comp.blob,
     width: cutout.width,
     height: cutout.height,
-    removedPercent: cutout.removedPercent,
+    removedPercent: comp.removedPercent,
     facesDetected: cutout.faces.length,
     engineLabel: cutout.engineLabel,
   };
