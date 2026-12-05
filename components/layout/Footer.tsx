@@ -42,7 +42,7 @@ export function Footer() {
   const { locale, setLocale } = useI18n();
 
   return (
-    <footer className="mt-auto border-t border-[#E2E8F0] bg-[#F8FAFC] text-[#1E293B]">
+    <footer className="mt-auto border-t border-[#E2E8F0] bg-[#F8FAFC] text-[#33333B]">
       <div className="mx-auto max-w-7xl px-4 py-8 sm:py-11 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
           {/* Unique Trust & Developer Card (No Brand Logo) */}
@@ -56,14 +56,14 @@ export function Footer() {
               </span>
             </div>
 
-            <p className="text-xs sm:text-sm leading-relaxed text-[#475569]">
+            <p className="text-xs sm:text-sm leading-relaxed text-[#52525B]">
               {locale === "hi"
                 ? "भारत के सबसे तेज़ और सुरक्षित PDF, इमेज और परीक्षा फ़ॉर्म टूल्स — बिना लॉगिन के।"
                 : "India's fastest document, PDF, image & form tools — completely free with zero uploads."}
             </p>
 
             <div className="space-y-2 border-t border-[#E2E8F0] pt-3">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-[#475569]">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-[#52525B]">
                 Connect &amp; Developer
               </div>
               <div className="flex flex-wrap gap-2">
@@ -72,7 +72,7 @@ export function Footer() {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Webhurry official page on LinkedIn"
-                  className="wh-transition inline-flex items-center gap-1.5 rounded-[8px] border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-xs font-bold text-[#1E293B] hover:border-[#0A66C2] hover:bg-white hover:text-[#0A66C2]"
+                  className="wh-transition inline-flex items-center gap-1.5 rounded-[8px] border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-xs font-semibold text-[#33333B] hover:border-[#0A66C2] hover:bg-white hover:text-[#0A66C2]"
                 >
                   <LinkedInIcon className="h-3.5 w-3.5 text-[#0A66C2]" />
                   <span>LinkedIn</span>
@@ -83,7 +83,7 @@ export function Footer() {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Webhurry official page on Instagram"
-                  className="wh-transition inline-flex items-center gap-1.5 rounded-[8px] border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-xs font-bold text-[#1E293B] hover:border-[#E1306C] hover:bg-white hover:text-[#C13584]"
+                  className="wh-transition inline-flex items-center gap-1.5 rounded-[8px] border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-xs font-semibold text-[#33333B] hover:border-[#E1306C] hover:bg-white hover:text-[#C13584]"
                 >
                   <InstagramIcon className="h-3.5 w-3.5 text-[#C13584]" />
                   <span>Instagram</span>
@@ -94,7 +94,7 @@ export function Footer() {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Founder Kishan Nishad LinkedIn profile"
-                  className="wh-transition inline-flex items-center gap-1.5 rounded-[8px] border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-xs font-bold text-[#1E293B] hover:border-[var(--color-royal-blue)] hover:bg-white hover:text-[var(--color-royal-blue)]"
+                  className="wh-transition inline-flex items-center gap-1.5 rounded-[8px] border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-xs font-semibold text-[#33333B] hover:border-[var(--color-royal-blue)] hover:bg-white hover:text-[var(--color-royal-blue)]"
                 >
                   <UserCheck className="h-3.5 w-3.5 text-[var(--color-royal-blue)]" aria-hidden="true" />
                   <span>Founder: Kishan Nishad</span>
@@ -111,10 +111,10 @@ export function Footer() {
               const tools = getToolsByCategory(catId).slice(0, 4);
               return (
                 <div key={catId} className="space-y-2.5 sm:space-y-3">
-                  <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#475569]">
+                  <h2 className="text-xs font-bold uppercase tracking-wider text-[#33333B]">
                     {locale === "hi" ? cat.nameHi : cat.name}
                   </h2>
-                  <ul className="space-y-1.5 sm:space-y-2 text-xs sm:text-sm text-[#334155]">
+                  <ul className="space-y-1.5 sm:space-y-2 text-xs sm:text-sm text-[#52525B]">
                     {tools.map((tool) => (
                       <li key={tool.slug}>
                         <Link
@@ -133,9 +133,9 @@ export function Footer() {
         </div>
 
         {/* Clean Bottom Legal & Language Strip */}
-        <div className="mt-8 flex flex-col items-start justify-between gap-4 border-t border-[#E2E8F0] pt-6 text-xs text-[#475569] sm:flex-row sm:items-center">
+        <div className="mt-8 flex flex-col items-start justify-between gap-4 border-t border-[#E2E8F0] pt-6 text-xs text-[#52525B] sm:flex-row sm:items-center">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <span className="font-semibold text-[#1E293B]">© 2026 Webhurry</span>
+            <span className="font-semibold text-[#33333B]">© 2026 Webhurry</span>
             <Link href="/workflow" className="hover:text-[var(--color-royal-blue)] hover:underline">
               Workflow Builder
             </Link>
@@ -158,7 +158,7 @@ export function Footer() {
             <button
               type="button"
               onClick={() => setLocale(locale === "en" ? "hi" : "en")}
-              className="rounded-[8px] border border-[#CBD5E1] bg-white px-3 py-1.5 font-bold text-[#1E293B] hover:border-[var(--color-royal-blue)] hover:text-[var(--color-royal-blue)] cursor-pointer wh-transition"
+              className="rounded-[8px] border border-[#CBD5E1] bg-white px-3 py-1.5 font-semibold text-[#33333B] hover:border-[var(--color-royal-blue)] hover:text-[var(--color-royal-blue)] cursor-pointer wh-transition"
             >
               {locale === "en" ? "हिन्दी में देखें" : "Switch to English"}
             </button>

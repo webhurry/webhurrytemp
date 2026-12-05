@@ -96,7 +96,7 @@ export function HomeHeroCopy() {
 
   return (
     <>
-      <div className="mb-2 inline-flex max-w-full items-center gap-1.5 rounded-full border border-[var(--color-border-soft)] bg-white px-2.5 sm:px-3 py-1 text-[11px] sm:text-xs font-extrabold text-[var(--color-royal-blue)] shadow-xs">
+      <div className="mb-2 inline-flex max-w-full items-center gap-1.5 rounded-full border border-[var(--color-border-soft)] bg-white px-2.5 sm:px-3 py-1 text-[11px] sm:text-xs font-bold text-[var(--color-navy)] shadow-xs">
         <Zap className="h-3.5 w-3.5 shrink-0 text-[#F59E0B] fill-[#F59E0B]" aria-hidden="true" />
         <span className="truncate">
           {locale === "hi"
@@ -105,20 +105,20 @@ export function HomeHeroCopy() {
         </span>
       </div>
 
-      <h1 className="text-[1.45rem] font-extrabold tracking-tight text-[var(--color-navy)] sm:text-[2.5rem] leading-[1.15]">
+      <h1 className="text-[1.5rem] font-bold tracking-[-0.02em] text-[var(--color-navy)] sm:text-[2.5rem] leading-[1.16]">
         <span>{locale === "hi" ? "दस्तावेज़ों के लिए:" : "Everything you need to"}</span>
         <span className="visually-hidden"> work with your documents.</span>
         <span aria-hidden="true" className="mt-0.5 flex min-h-[1.2em] items-center justify-center">
           <span
             key={`${locale}-${wordIndex}`}
-            className="wh-hero-word-animate inline-block bg-gradient-to-r from-[#073BFA] via-[#087BFA] to-[#0284C7] bg-clip-text text-transparent"
+            className="wh-hero-word-animate inline-block text-[var(--color-navy)]"
           >
             {activePhrase}
           </span>
         </span>
       </h1>
 
-      <div className="mt-1.5 sm:mt-2 flex items-center justify-center gap-2 text-xs sm:text-sm font-medium text-[var(--color-navy)]/80">
+      <div className="mt-1.5 sm:mt-2 flex items-center justify-center gap-2 text-xs sm:text-[15px] font-normal text-[var(--color-text-muted)]">
         <p className="m-0">
           {locale === "hi"
             ? "100% मुफ़्त, सबसे तेज़ और सुरक्षित — कोई फ़ाइल सेव या अपलोड नहीं होती।"
