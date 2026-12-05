@@ -55,6 +55,7 @@ const FOOTER_COLUMNS: FooterColumn[] = [
       { label: `All ${TOOL_REGISTRY.length} Tools`, href: "/tools" },
       { label: "Workflow Builder", href: "/workflow" },
       { label: "Practical Guides", href: "/guides" },
+      { label: "About Us", href: "/about" },
     ],
   },
   {
@@ -90,6 +91,7 @@ const FOOTER_COLUMNS: FooterColumn[] = [
   {
     title: "LEGAL",
     links: [
+      { label: "Contact Us", href: "/contact" },
       { label: "Privacy Policy", href: "/privacy" },
       { label: "Cookie Policy", href: "/cookies" },
       { label: "Terms & Conditions", href: "/terms" },

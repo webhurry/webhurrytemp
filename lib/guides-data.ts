@@ -168,6 +168,117 @@ export const GUIDES: GuideArticle[] = [
       },
     ],
   },
+  {
+    slug: "search-and-download-files-from-public-google-drive-folders",
+    title: "How to Search a Public Google Drive Folder by Name or Roll Number Without Logging In",
+    description:
+      "Stop scrolling hundreds of files inside university result links, admit card folders, or event photo shares. Learn how to find closest matches and download cleanly.",
+    readTimeMinutes: 4,
+    updatedAt: "2026-12-05",
+    categoryLabel: "Drive & Sharing",
+    relatedToolSlugs: ["drive-search", "exam-form-pdf-maker", "merge-pdf"],
+    sections: [
+      {
+        heading: "Why public Google Drive folders are hard to search on mobile",
+        paragraphs: [
+          "Universities, scholarship boards, event photographers, and coaching centers routinely publish a single public Google Drive folder link containing 200 to 1,000+ student PDFs or certificates. Opening that link on a phone often loads filenames lazily without letting you search your name or roll number cleanly unless you sign into a Google account or manually scroll.",
+        ],
+      },
+      {
+        heading: "Finding exact and misspelled filenames in seconds",
+        paragraphs: [
+          "Webhurry's Drive Search tool reads public 'Anyone with the link' Drive listings (including up to 8 nested subfolders cleanly) and ranks files using closest-match scoring right inside your browser:",
+        ],
+        bullets: [
+          "Out-of-order names match cleanly: Searching 'Kishan Nishad' still surfaces 'Nishad_Kishan_Roll104.pdf' at the top.",
+          "Typo tolerance handles small spelling differences in filenames or surnames automatically.",
+          "1-click Download and Preview buttons save your matching PDF directly without creating any account.",
+        ],
+      },
+      {
+        heading: "What if Google Drive says a link is private?",
+        paragraphs: [
+          "Drive Search never bypasses logins or private permissions. If the folder shows 'Private or restricted', ask the organization or sender to change Google Drive sharing access to 'Anyone with the link can view'.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "merge-pdfs-and-images-into-one-document",
+    title: "How to Merge PDFs, Marksheets, and Phone Photos Into a Single Ordered PDF",
+    description:
+      "Step-by-step workflow to turn mixed JPG/PNG document scans and existing PDFs into a clean, single A4 portrait file ready for official submission.",
+    readTimeMinutes: 5,
+    updatedAt: "2026-12-05",
+    categoryLabel: "PDF Workflows",
+    relatedToolSlugs: ["merge-pdf", "image-to-pdf", "workflow", "add-page-numbers"],
+    sections: [
+      {
+        heading: "Why mixing phone photos and PDFs directly fails on many portals",
+        paragraphs: [
+          "Applicants frequently collect an Aadhaar JPG photo, a degree certificate PNG screenshot, and an application receipt PDF — then wonder how to submit one unified document. Most portals reject raw ZIP archives or unsorted mixes.",
+        ],
+      },
+      {
+        heading: "Two fast ways to combine mixed files on Webhurry",
+        paragraphs: [
+          "Depending on how many files you have, pick the cleanest path:",
+        ],
+        bullets: [
+          "Single-tool method: Convert phone photos cleanly with Image to PDF (choose A4 Portrait + Small margins), then combine every PDF with Merge PDF and drag-reorder pages.",
+          "1-click Workflow Builder method: Drop all your JPGs, PNGs, and PDFs together into Workflow Builder, tick Normalize Page Size + Add Page Numbers + Compress if needed, and download one ready-to-upload PDF.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "reduce-image-and-photo-size-in-kb-without-blur",
+    title: "How to Reduce JPG & Photo File Size to 20 KB or 50 KB Without Turning Blurry",
+    description:
+      "Understand pixel resolution versus JPEG compression quality so portrait photos and scanned certificates hit tight KB limits while staying crisp.",
+    readTimeMinutes: 5,
+    updatedAt: "2026-12-05",
+    categoryLabel: "Image Optimization",
+    relatedToolSlugs: ["reduce-image-size-kb", "passport-photo-resizer", "compress-image", "resize-image"],
+    sections: [
+      {
+        heading: "Why raw 12 MP phone photos turn blocky at 30 KB",
+        paragraphs: [
+          "Modern phone cameras capture photos around 4000×3000 pixels (4–8 MB). Trying to cram 12 million pixels into a tiny 30 KB file forces heavy artifacts around eyes, text, and edges unless you shrink pixel dimensions first.",
+        ],
+      },
+      {
+        heading: "The right order: crop/resize first, tune target KB second",
+        paragraphs: [
+          "Start by cropping unused desk/wall background with Crop Image, or picking a clean target width (for example 350–600 px for ID photos or 1000–1400 px width for scanned pages). Then let Reduce Image Size to Target KB binary-search the exact JPEG quality needed to fit just under your 20 KB, 50 KB, or 100 KB cap with maximum detail.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "protect-and-sign-pdf-safely-in-browser",
+    title: "How to Password-Protect and Visually Sign a PDF Safely on Your Device",
+    description:
+      "Learn how client-side 256-bit PDF encryption keeps private agreements safe, and understand the difference between visual signatures and government eSign certificates.",
+    readTimeMinutes: 4,
+    updatedAt: "2026-12-05",
+    categoryLabel: "Security & Signing",
+    relatedToolSlugs: ["protect-pdf", "sign-pdf", "flatten-pdf", "unlock-pdf"],
+    sections: [
+      {
+        heading: "Locking salary slips, ID copies, and agreements locally",
+        paragraphs: [
+          "Before sending financial statements or KYC scans over email or messaging apps, open Protect PDF to lock the document with a strong password. On Webhurry, password encryption runs directly in your browser memory — your password and PDF are never sent anywhere.",
+        ],
+      },
+      {
+        heading: "Visual signatures vs. certified digital certificates",
+        paragraphs: [
+          "Webhurry's Sign PDF tool stamps a crisp visual handwriting or uploaded PNG signature neatly onto your chosen page for offer letters, consent forms, and receipts. If a tender, tax filing, or court portal explicitly asks for a cryptographic DSC token or Aadhaar eSign, complete that final step inside the portal's official signing gateway.",
+        ],
+      },
+    ],
+  },
 ];
 
 export function getGuideBySlug(slug: string): GuideArticle | undefined {

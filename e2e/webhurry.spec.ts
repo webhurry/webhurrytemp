@@ -94,6 +94,9 @@ test.describe("Webhurry E2E & Accessibility", () => {
       "/passport-photo-resizer",
       "/workflow",
       "/guides",
+      "/guides/search-and-download-files-from-public-google-drive-folders",
+      "/about",
+      "/contact",
       "/privacy",
     ];
 
