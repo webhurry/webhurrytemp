@@ -167,9 +167,9 @@ function renderCustomToolLogo(key: string): React.ReactNode {
     case "crop-pdf":
       return (
         <>
-          <FoldedDoc fill="#E0E7FF" foldFill="#C7D2FE" x={9} y={6} w={22} h={28} />
-          <path d="M11 5v20h20M7 11h20v20" stroke="#4F46E5" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-          <rect x="14" y="14" width="10" height="8" rx="1.5" fill="#F97316" />
+          <FoldedDoc fill="#E0E7FF" foldFill="#C7D2FE" x={11} y={10} w={18} h={20} />
+          <rect x="14" y="15" width="12" height="10" rx="1.5" fill="#F97316" />
+          <path d="M8.5 4V31.5H36M4 8.5H31.5V36" stroke="#4F46E5" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
         </>
       );
 
@@ -363,8 +363,8 @@ function renderCustomToolLogo(key: string): React.ReactNode {
     case "crop-image":
       return (
         <>
-          <MiniPhotoCard frameFill="#F59E0B" x={8} y={8} w={24} h={24} />
-          <path d="M11 4v21h21M5 11h21v21" stroke="#E11D48" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+          <MiniPhotoCard frameFill="#F59E0B" x={10} y={10} w={20} h={20} />
+          <path d="M8.5 4V31.5H36M4 8.5H31.5V36" stroke="#E11D48" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
         </>
       );
 
