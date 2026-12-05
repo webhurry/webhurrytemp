@@ -76,8 +76,8 @@ const HERO_PHRASES = {
 };
 
 export function HomeHeroCopy() {
-  const { locale } = useI18n();
-  const phrases = HERO_PHRASES[locale];
+  const { locale, t } = useI18n();
+  const phrases = HERO_PHRASES[locale as keyof typeof HERO_PHRASES] ?? HERO_PHRASES.en;
   const [wordIndex, setWordIndex] = useState(0);
   const [paused, setPaused] = useState(false);
 
@@ -98,11 +98,7 @@ export function HomeHeroCopy() {
     <>
       <div className="mb-2 inline-flex max-w-full items-center gap-1.5 rounded-full border border-[var(--color-border-soft)] bg-white px-2.5 sm:px-3 py-1 text-[11px] sm:text-xs font-bold text-[var(--color-navy)] shadow-xs">
         <Zap className="h-3.5 w-3.5 shrink-0 text-[#F59E0B] fill-[#F59E0B]" aria-hidden="true" />
-        <span className="truncate">
-          {locale === "hi"
-            ? "भारत का सबसे तेज़ टूल · 100% मुफ़्त · कोई डेटा सेव नहीं"
-            : "India's Fastest Tool · 100% Free · No Data Saved"}
-        </span>
+        <span className="truncate">{t("hero.badge")}</span>
       </div>
 
       <h1 className="text-[1.5rem] font-bold tracking-[-0.02em] text-[var(--color-navy)] sm:text-[2.5rem] leading-[1.16]">
@@ -119,11 +115,7 @@ export function HomeHeroCopy() {
       </h1>
 
       <div className="mt-1.5 sm:mt-2 flex items-center justify-center gap-2 text-xs sm:text-[15px] font-normal text-[var(--color-text-muted)]">
-        <p className="m-0">
-          {locale === "hi"
-            ? "100% मुफ़्त, सबसे तेज़ और सुरक्षित — कोई फ़ाइल सेव या अपलोड नहीं होती।"
-            : "100% free & fastest — your files stay on your device, zero data saved."}
-        </p>
+        <p className="m-0">{t("hero.subtitle")}</p>
         <button
           type="button"
           onClick={() => setPaused((prev) => !prev)}

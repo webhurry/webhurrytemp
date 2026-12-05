@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, X, Globe, Workflow, ChevronDown, ArrowRight } from "lucide-react";
+import { Menu, X, Workflow, ChevronDown, ArrowRight } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { getToolBySlug, getToolHref } from "@/lib/tool-registry";
@@ -118,7 +118,7 @@ function resolveColumnTools(slugs: string[]): ToolDefinition[] {
 
 export function Header() {
   const pathname = usePathname();
-  const { locale, setLocale, t } = useI18n();
+  const { locale, t } = useI18n();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileExpandedMenu, setMobileExpandedMenu] = useState<"convert" | "all" | null>(null);
   const [activeDesktopMenu, setActiveDesktopMenu] = useState<"convert" | "all" | null>(null);
@@ -308,41 +308,7 @@ export function Header() {
           </Link>
         </nav>
 
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          <div
-            role="group"
-            aria-label="Language switcher"
-            className="inline-flex items-center rounded-[8px] border border-[var(--color-border-soft)] bg-[var(--color-bg-light)] p-0.5"
-          >
-            <Globe className="hidden sm:block ml-2 mr-1 h-4 w-4 text-[var(--color-navy)]/80" aria-hidden="true" />
-            <button
-              type="button"
-              onClick={() => setLocale("en")}
-              aria-pressed={locale === "en"}
-              className={cn(
-                "rounded-[6px] px-2 sm:px-2.5 py-1 text-xs font-bold cursor-pointer wh-transition",
-                locale === "en"
-                  ? "bg-white text-[var(--color-royal-blue)] shadow-xs"
-                  : "text-[var(--color-navy)]/80 hover:text-[var(--color-navy)]"
-              )}
-            >
-              EN
-            </button>
-            <button
-              type="button"
-              onClick={() => setLocale("hi")}
-              aria-pressed={locale === "hi"}
-              className={cn(
-                "rounded-[6px] px-2 sm:px-2.5 py-1 text-xs font-bold cursor-pointer wh-transition",
-                locale === "hi"
-                  ? "bg-white text-[var(--color-royal-blue)] shadow-xs"
-                  : "text-[var(--color-navy)]/80 hover:text-[var(--color-navy)]"
-              )}
-            >
-              हिन्दी
-            </button>
-          </div>
-
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 lg:hidden">
           <IconButton
             aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
             aria-expanded={mobileMenuOpen}
@@ -350,7 +316,6 @@ export function Header() {
             variant="secondary"
             size="sm"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
-            className="lg:hidden"
           >
             {mobileMenuOpen ? (
               <X className="h-5 w-5" aria-hidden="true" />

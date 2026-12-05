@@ -47,6 +47,16 @@ test.describe("Webhurry E2E & Accessibility", () => {
       await expect(page.locator("#desktop-mega-menu")).toBeHidden();
     }
 
+    // Footer hover/click multi-language selector check
+    const footerLangBtn = page.locator("footer button[aria-controls='footer-language-menu']");
+    await expect(footerLangBtn).toBeVisible();
+    await footerLangBtn.hover();
+    await expect(page.locator("#footer-language-menu")).toBeVisible();
+    await expect(page.locator("#footer-language-menu").getByText("हिन्दी")).toBeVisible();
+    await expect(page.locator("#footer-language-menu").getByText("Español")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#footer-language-menu")).toBeHidden();
+
     // Axe-core accessibility gate
     const a11y = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
