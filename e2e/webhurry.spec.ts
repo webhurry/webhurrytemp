@@ -298,6 +298,7 @@ test.describe("Webhurry E2E & Accessibility", () => {
     expect(robotsRes.status()).toBe(200);
     const robotsTxt = await robotsRes.text();
     expect(robotsTxt).toContain("Sitemap:");
+    expect(robotsTxt).not.toContain("/_next/");
 
     const adsRes = await request.get("/ads.txt");
     expect(adsRes.status()).toBe(200);
