@@ -44,7 +44,8 @@ export function UploadDropzone({
     }
   }, [acceptedExtensions]);
 
-  const acceptString = [...acceptedExtensions, ...acceptedMimeTypes].join(",");
+  const acceptsAll = acceptedExtensions.length === 0 || acceptedExtensions.includes("*");
+  const acceptString = acceptsAll ? undefined : [...acceptedExtensions, ...acceptedMimeTypes].join(",");
 
   const handleIncoming = useCallback(
     async (fileList: FileList | File[] | null) => {
@@ -274,7 +275,7 @@ export function UploadDropzone({
 
             <p className="mt-2.5 sm:mt-3 text-xs sm:text-sm font-medium text-[var(--color-navy)]/80">
               {helperText ??
-                `${t("common.dropHint")} from your folder, or press Ctrl+V / Cmd+V to paste (${acceptedExtensions.join(", ")})`}
+                `${t("common.dropHint")} from your folder, or press Ctrl+V / Cmd+V to paste (${acceptsAll ? "any file type — PDF, Office, Image, Media, ZIP, Code" : acceptedExtensions.join(", ")})`}
             </p>
 
             <div className="mt-3 sm:mt-4 flex items-center justify-center gap-1.5 text-[11px] sm:text-xs font-semibold text-[var(--color-navy)]/80">

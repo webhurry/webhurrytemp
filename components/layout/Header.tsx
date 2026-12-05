@@ -23,12 +23,12 @@ const CONVERT_COLUMNS: MegaColumn[] = [
   {
     headingEn: "Convert From PDF",
     headingHi: "PDF से बदलें",
-    slugs: ["pdf-to-jpg", "pdf-to-png", "pdf-to-webp", "pdf-to-text", "pdf-to-html"],
+    slugs: ["pdf-to-word", "pdf-to-excel", "pdf-to-jpg", "pdf-to-png", "pdf-to-webp", "pdf-to-text", "pdf-to-html"],
   },
   {
-    headingEn: "Convert To PDF",
-    headingHi: "PDF में बदलें",
-    slugs: ["image-to-pdf", "text-to-pdf", "certificates-to-pdf", "exam-form-pdf-maker"],
+    headingEn: "Convert To PDF & Open",
+    headingHi: "PDF में बदलें और खोलें",
+    slugs: ["word-to-pdf", "excel-to-pdf", "ppt-to-pdf", "image-to-pdf", "text-to-pdf", "file-opener", "certificates-to-pdf", "exam-form-pdf-maker"],
   },
   {
     headingEn: "Image Formats",
@@ -79,9 +79,15 @@ const ALL_TOOLS_COLUMNS: MegaColumn[] = [
     ],
   },
   {
-    headingEn: "Convert PDF",
-    headingHi: "PDF कन्वर्ज़न",
+    headingEn: "Convert PDF & Office",
+    headingHi: "PDF और ऑफिस कन्वर्ज़न",
     slugs: [
+      "word-to-pdf",
+      "pdf-to-word",
+      "excel-to-pdf",
+      "pdf-to-excel",
+      "ppt-to-pdf",
+      "file-opener",
       "pdf-to-jpg",
       "pdf-to-png",
       "pdf-to-webp",

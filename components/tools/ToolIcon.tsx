@@ -520,6 +520,53 @@ function renderCustomToolLogo(key: string): React.ReactNode {
         </>
       );
 
+    case "word-to-pdf":
+    case "pdf-to-word":
+      return (
+        <>
+          <FoldedDoc fill="#2563EB" foldFill="#DBEAFE" x={7} y={5} w={23} h={28} />
+          <text x="18" y="23.5" textAnchor="middle" fill="#fff" fontSize="12" fontWeight="900" fontFamily="sans-serif">
+            W
+          </text>
+          <circle cx="29" cy="28" r="7" fill="#DC2626" />
+          <path d="M26 28h6M29 25l3 3-3 3" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+        </>
+      );
+
+    case "excel-to-pdf":
+    case "pdf-to-excel":
+      return (
+        <>
+          <FoldedDoc fill="#059669" foldFill="#D1FAE5" x={7} y={5} w={23} h={28} />
+          <text x="18" y="23.5" textAnchor="middle" fill="#fff" fontSize="12" fontWeight="900" fontFamily="sans-serif">
+            X
+          </text>
+          <circle cx="29" cy="28" r="7" fill="#DC2626" />
+          <path d="M26 28h6M29 25l3 3-3 3" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+        </>
+      );
+
+    case "ppt-to-pdf":
+      return (
+        <>
+          <rect x="6" y="7" width="26" height="22" rx="4" fill="#EA580C" />
+          <rect x="10" y="11" width="18" height="3.5" rx="1.5" fill="#FFEDD5" />
+          <rect x="10" y="17" width="12" height="3" rx="1.2" fill="#FED7AA" />
+          <circle cx="29" cy="28" r="7" fill="#073BFA" />
+          <path d="M26 28h6M29 25l3 3-3 3" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+        </>
+      );
+
+    case "file-opener":
+      return (
+        <>
+          <path d="M5 12a3 3 0 0 1 3-3h8l3 3h13a3 3 0 0 1 3 3v16a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V12Z" fill="#087BFA" />
+          <rect x="10" y="15" width="20" height="14" rx="2" fill="#fff" />
+          <circle cx="20" cy="22" r="3.5" fill="#073BFA" />
+          <circle cx="20" cy="22" r="1.4" fill="#fff" />
+        </>
+      );
+
     case "passport-photo-sheet-maker":
       return (
         <>

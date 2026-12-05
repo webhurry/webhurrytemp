@@ -229,5 +229,217 @@ export const CONVERT_TOOLS: ToolDefinition[] = [
     ],
     relatedSlugs: ["pdf-to-text", "image-to-pdf", "add-page-numbers", "merge-pdf"],
     keywords: ["text to pdf", "txt to pdf", "convert notes to pdf"]
+  },
+  {
+    slug: "word-to-pdf",
+    name: "Word to PDF",
+    nameHi: "Word से PDF",
+    category: "convert",
+    shortDescription: "Convert Word (.docx / .doc / .rtf) documents into crisp PDF pages in your browser.",
+    shortDescriptionHi: "Word (.docx / .doc) दस्तावेज़ों को बिना अपलोड किए PDF में बदलें।",
+    seoTitle: "Word to PDF Converter Online Free — DOCX to PDF in Browser | Webhurry",
+    seoDescription: "Convert Microsoft Word (.docx, .doc, .rtf) headings, tables, lists, and embedded images into a clean A4 or US Letter PDF directly on your device.",
+    icon: "FileText",
+    interactionMode: "word-to-pdf",
+    isClientSide: true,
+    popularRank: 6,
+    acceptedMimeTypes: [
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "application/msword",
+      "application/rtf",
+      "text/plain",
+      "text/html",
+    ],
+    acceptedExtensions: [".docx", ".doc", ".rtf", ".txt", ".html"],
+    maxRecommendedMb: 80,
+    multipleFiles: false,
+    privacyNote: "Word parsing and PDF rendering execute 100% locally in browser memory.",
+    limitationNote: "Full headings, tables, lists, and embedded media are preserved for modern .docx files; legacy binary .doc files extract readable text.",
+    howToSteps: [
+      "Upload or drag and drop your .docx (or .doc / .rtf) file.",
+      "Choose A4 or US Letter page size.",
+      "Click Word to PDF and download your converted PDF instantly."
+    ],
+    supportedFormatsSummary: "Word (.docx, .doc), RTF (.rtf), Plain Text (.txt), HTML (.html).",
+    faqs: [
+      {
+        question: "Are my confidential Word documents uploaded to a server?",
+        answer: "Never. All XML unpacking and PDF page generation run offline inside your own browser."
+      }
+    ],
+    relatedSlugs: ["pdf-to-word", "excel-to-pdf", "ppt-to-pdf", "file-opener"],
+    keywords: ["word to pdf", "docx to pdf", "doc to pdf", "convert word to pdf free"]
+  },
+  {
+    slug: "pdf-to-word",
+    name: "PDF to Word",
+    nameHi: "PDF से Word",
+    category: "convert",
+    shortDescription: "Convert PDF documents into editable Microsoft Word (.docx) files locally.",
+    shortDescriptionHi: "PDF दस्तावेज़ को एडिट करने योग्य Word (.docx) फ़ाइल में बदलें।",
+    seoTitle: "PDF to Word (DOCX) Converter Online Free — Editable DOCX | Webhurry",
+    seoDescription: "Turn searchable PDF pages into structured, editable .docx Word documents with headings and paragraphs right in your browser.",
+    icon: "FileText",
+    interactionMode: "pdf-to-word",
+    isClientSide: true,
+    popularRank: 7,
+    acceptedMimeTypes: ["application/pdf"],
+    acceptedExtensions: [".pdf"],
+    maxRecommendedMb: 80,
+    multipleFiles: false,
+    privacyNote: "PDF text extraction and .docx packaging happen completely on your device.",
+    limitationNote: "Works on searchable PDFs containing embedded text; scanned image PDFs should be run through Hindi & English PDF OCR first.",
+    howToSteps: [
+      "Upload any searchable PDF file.",
+      "Click PDF to Word to reconstruct headings and paragraphs.",
+      "Preview the text and download the real .docx document."
+    ],
+    supportedFormatsSummary: "PDF (.pdf) up to 80 MB recommended.",
+    faqs: [
+      {
+        question: "Will the output open in Microsoft Word and Google Docs?",
+        answer: "Yes. Webhurry builds a valid OpenXML .docx package compatible with Microsoft Word, Google Docs, and LibreOffice."
+      }
+    ],
+    relatedSlugs: ["word-to-pdf", "pdf-to-excel", "pdf-to-text", "file-opener"],
+    keywords: ["pdf to word", "pdf to docx", "convert pdf to editable word"]
+  },
+  {
+    slug: "excel-to-pdf",
+    name: "Excel to PDF",
+    nameHi: "Excel से PDF",
+    category: "convert",
+    shortDescription: "Convert Excel (.xlsx / .csv) workbooks into cleanly bordered PDF tables.",
+    shortDescriptionHi: "Excel (.xlsx / .csv) शीट्स को साफ PDF तालिकाओं में बदलें।",
+    seoTitle: "Excel to PDF Converter Online Free — XLSX & CSV to PDF | Webhurry",
+    seoDescription: "Export Excel (.xlsx, .xls, .csv) spreadsheets into neat bordered A4 or Landscape PDF pages locally with multi-sheet support.",
+    icon: "FileSpreadsheet",
+    interactionMode: "excel-to-pdf",
+    isClientSide: true,
+    acceptedMimeTypes: [
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "application/vnd.ms-excel",
+      "text/csv",
+      "text/tab-separated-values",
+    ],
+    acceptedExtensions: [".xlsx", ".xls", ".csv", ".tsv"],
+    maxRecommendedMb: 80,
+    multipleFiles: false,
+    privacyNote: "Financial sheets and tables never leave your browser.",
+    howToSteps: [
+      "Drop your .xlsx or .csv spreadsheet.",
+      "Choose A4/Letter size and Portrait, Landscape, or Auto-Fit orientation.",
+      "Generate and download your multi-page PDF report."
+    ],
+    supportedFormatsSummary: "Excel (.xlsx, .xls), CSV (.csv), TSV (.tsv).",
+    faqs: [
+      {
+        question: "What happens if my spreadsheet has many columns?",
+        answer: "Auto Fit automatically switches wide sheets (6+ columns) to Landscape orientation so columns remain readable without clipping."
+      }
+    ],
+    relatedSlugs: ["pdf-to-excel", "word-to-pdf", "ppt-to-pdf", "file-opener"],
+    keywords: ["excel to pdf", "xlsx to pdf", "csv to pdf", "spreadsheet to pdf"]
+  },
+  {
+    slug: "pdf-to-excel",
+    name: "PDF to Excel",
+    nameHi: "PDF से Excel",
+    category: "convert",
+    shortDescription: "Extract tabular data and columns from PDFs into real Excel (.xlsx) spreadsheets.",
+    shortDescriptionHi: "PDF की तालिकाओं और डेटा को सीधे Excel (.xlsx) फ़ाइल में निकालें।",
+    seoTitle: "PDF to Excel (XLSX) Converter Online Free — Extract Tables | Webhurry",
+    seoDescription: "Detect aligned PDF rows and columns in-browser and export multi-sheet Excel (.xlsx) workbooks plus CSV copies privately.",
+    icon: "FileSpreadsheet",
+    interactionMode: "pdf-to-excel",
+    isClientSide: true,
+    acceptedMimeTypes: ["application/pdf"],
+    acceptedExtensions: [".pdf"],
+    maxRecommendedMb: 80,
+    multipleFiles: false,
+    privacyNote: "Invoices, bank statements, and marksheets are parsed strictly on your device.",
+    limitationNote: "Best for digital PDFs with selectable table text; numeric values are stored cleanly as numbers in Excel cells.",
+    howToSteps: [
+      "Upload your PDF containing tables or reports.",
+      "Click PDF to Excel to group rows and align columns.",
+      "Inspect the live table preview and download the .xlsx workbook or CSV."
+    ],
+    supportedFormatsSummary: "Searchable PDF (.pdf).",
+    faqs: [
+      {
+        question: "Are numbers exported as real Excel numbers?",
+        answer: "Yes — numeric cells (outside header rows) are written as Excel numeric values so SUM/AVERAGE formulas work immediately."
+      }
+    ],
+    relatedSlugs: ["excel-to-pdf", "pdf-to-word", "file-opener", "pdf-to-text"],
+    keywords: ["pdf to excel", "pdf to xlsx", "extract table from pdf", "pdf table to csv"]
+  },
+  {
+    slug: "ppt-to-pdf",
+    name: "PPT to PDF",
+    nameHi: "PPT से PDF",
+    category: "convert",
+    shortDescription: "Convert PowerPoint (.pptx / .ppt) decks into crisp 16:9 widescreen PDF slides.",
+    shortDescriptionHi: "PowerPoint (.pptx) स्लाइड्स को 16:9 वाइडस्क्रीन PDF में बदलें।",
+    seoTitle: "PPT / PPTX to PDF Converter Online Free — Slide Deck to PDF | Webhurry",
+    seoDescription: "Convert PowerPoint (.pptx, .ppt) presentations into crisp 16:9 PDF slides with titles, bullet points, tables, images, and optional notes in your browser.",
+    icon: "Presentation",
+    interactionMode: "ppt-to-pdf",
+    isClientSide: true,
+    acceptedMimeTypes: [
+      "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+      "application/vnd.ms-powerpoint",
+    ],
+    acceptedExtensions: [".pptx", ".ppt"],
+    maxRecommendedMb: 100,
+    multipleFiles: false,
+    privacyNote: "Presentations stay strictly on your device during slide rendering.",
+    howToSteps: [
+      "Upload a PowerPoint (.pptx or .ppt) file.",
+      "Optionally enable speaker notes below each slide.",
+      "Click PPT to PDF and download your printable 16:9 deck."
+    ],
+    supportedFormatsSummary: "PowerPoint (.pptx, .ppt) up to 100 MB recommended.",
+    faqs: [
+      {
+        question: "Does it include tables, images, and speaker notes from slides?",
+        answer: "Yes. Titles, bullets, embedded slide images, tables, and optional speaker notes are rendered cleanly for modern .pptx files."
+      }
+    ],
+    relatedSlugs: ["word-to-pdf", "excel-to-pdf", "file-opener", "compress-pdf"],
+    keywords: ["ppt to pdf", "pptx to pdf", "powerpoint to pdf", "slides to pdf"]
+  },
+  {
+    slug: "file-opener",
+    name: "Universal File Opener",
+    nameHi: "यूनिवर्सल फाइल ओपनर",
+    category: "convert",
+    shortDescription: "Open and preview ANY file right inside your browser—no external apps needed.",
+    shortDescriptionHi: "PDF, Word, Excel, PPT, फ़ोटो, वीडियो, ZIP या कोड—कोई भी फ़ाइल सीधे ब्राउज़र में खोलें।",
+    seoTitle: "Universal File Opener Online Free — Open Any File Type in Browser | Webhurry",
+    seoDescription: "Instantly open and preview PDF, Word (.docx), Excel (.xlsx/.csv), PowerPoint (.pptx), images, audio, video, ZIP archives, JSON, Markdown, code, and unknown binary files without installing apps.",
+    icon: "FolderOpen",
+    interactionMode: "file-opener",
+    isClientSide: true,
+    popularRank: 8,
+    acceptedMimeTypes: [],
+    acceptedExtensions: ["*"],
+    maxRecommendedMb: 120,
+    multipleFiles: true,
+    privacyNote: "Every file is inspected, decoded, and previewed locally on your device. Zero upload.",
+    howToSteps: [
+      "Select, drag from folder, or Ctrl+V / Cmd+V paste one or multiple files of any format.",
+      "Switch tabs to preview PDFs, Office docs, spreadsheets, slides, media, ZIP contents, code, or hex dumps.",
+      "Inspect nested files inside ZIP archives or save copies directly without external software."
+    ],
+    supportedFormatsSummary: "PDF, DOCX/DOC, XLSX/CSV/TSV, PPTX/PPT, JPG/PNG/WebP/SVG, MP4/WebM/MP3/WAV, ZIP (browse & open inner files), JSON/Markdown/HTML/Code, and raw Hex inspector for unknown binaries.",
+    faqs: [
+      {
+        question: "What if I upload a ZIP archive or a file with a missing extension?",
+        answer: "Webhurry inspects true magic-byte signatures to identify disguised files, shows a SHA-256 fingerprint, lets you open files inside ZIPs in new tabs, and falls back to a hex + ASCII inspector for unknown binaries."
+      }
+    ],
+    relatedSlugs: ["word-to-pdf", "pdf-to-word", "excel-to-pdf", "pdf-health-checker"],
+    keywords: ["universal file opener", "open any file online", "view docx online", "xlsx viewer", "pptx viewer", "zip viewer"]
   }
 ];

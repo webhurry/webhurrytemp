@@ -10,6 +10,7 @@ import {
   generatePassportPhotoSheet,
   type PassportPresetId,
   type SheetExportFormat,
+  type SheetPackAlignment,
   type SheetPaperId,
 } from "@/lib/processors/passport-sheet";
 import { loadImageElementFromFile } from "@/lib/processors/image-core";
@@ -37,10 +38,13 @@ export function PassportSheetWorkspace({ tool }: { tool: ToolDefinition }) {
   const [preset, setPreset] = useState<PassportPresetId>("india-35x45");
   const [photoWMm, setPhotoWMm] = useState(35);
   const [photoHMm, setPhotoHMm] = useState(45);
-  const [gapMm, setGapMm] = useState(4);
-  const [pageMarginMm, setPageMarginMm] = useState(8);
-  const [copiesMode, setCopiesMode] = useState<"fill" | "custom">("fill");
+  const [gapMm, setGapMm] = useState(3);
+  const [pageMarginMm, setPageMarginMm] = useState(5);
+  const [copiesMode, setCopiesMode] = useState<"fill" | "custom">("custom");
   const [customCopies, setCustomCopies] = useState(8);
+  const [packAlignment, setPackAlignment] = useState<SheetPackAlignment>("top-left");
+  const [autoRotateTile, setAutoRotateTile] = useState(true);
+  const [fitCountOnSheet, setFitCountOnSheet] = useState(true);
 
   // Optional face detection & background change
   const [autoDetectFace, setAutoDetectFace] = useState(true);
@@ -68,8 +72,11 @@ export function PassportSheetWorkspace({ tool }: { tool: ToolDefinition }) {
         gapMm,
         pageMarginMm,
         copies: copiesMode === "fill" ? "fill" : customCopies,
+        packAlignment,
+        autoRotateTile,
+        fitCountOnSheet,
       }),
-    [paper, photoWMm, photoHMm, gapMm, pageMarginMm, copiesMode, customCopies]
+    [paper, photoWMm, photoHMm, gapMm, pageMarginMm, copiesMode, customCopies, packAlignment, autoRotateTile, fitCountOnSheet]
   );
 
   useEffect(() => {
@@ -87,6 +94,9 @@ export function PassportSheetWorkspace({ tool }: { tool: ToolDefinition }) {
             gapMm,
             pageMarginMm,
             copies: copiesMode === "fill" ? "fill" : customCopies,
+            packAlignment,
+            autoRotateTile,
+            fitCountOnSheet,
             dpi: 140, // Snappy live preview DPI; final download uses crisp 300 DPI
             autoDetectFace,
             changeBackground,
@@ -134,6 +144,9 @@ export function PassportSheetWorkspace({ tool }: { tool: ToolDefinition }) {
     showBorder,
     borderColor,
     showCutGuides,
+    packAlignment,
+    autoRotateTile,
+    fitCountOnSheet,
   ]);
 
   const resetAll = () => {
@@ -186,6 +199,9 @@ export function PassportSheetWorkspace({ tool }: { tool: ToolDefinition }) {
         gapMm,
         pageMarginMm,
         copies: copiesMode === "fill" ? "fill" : customCopies,
+        packAlignment,
+        autoRotateTile,
+        fitCountOnSheet,
         dpi: 300,
         autoDetectFace,
         changeBackground,
@@ -252,8 +268,8 @@ export function PassportSheetWorkspace({ tool }: { tool: ToolDefinition }) {
                 {naturalDim.width > 0 ? ` (${naturalDim.width} × ${naturalDim.height} px)` : ""}
               </h2>
               <p className="text-xs text-[var(--color-text-muted)]">
-                Grid: {layout.cols} columns × {layout.rows} rows · {layout.placedCopies} of{" "}
-                {layout.maxCopies} slots on {paper}
+                Grid: {layout.cols} cols × {layout.rows} rows · {layout.placedCopies} photos on {paper}
+                {layout.rotatedTile ? " (90° paper-saver tile rotation)" : ""}
               </p>
             </div>
             <Button variant="ghost" size="sm" onClick={resetAll}>
@@ -288,6 +304,25 @@ export function PassportSheetWorkspace({ tool }: { tool: ToolDefinition }) {
                     : "Standard centered passport framing"}
                 </p>
               )}
+              <div className="mt-2 w-full rounded-[8px] border border-[var(--color-border-soft)] bg-white px-3 py-2 text-center text-xs text-[var(--color-navy)]">
+                {layout.packAlignment === "left-column" ? (
+                  <span>
+                    Packed along <strong>Left Side</strong> · <strong>{layout.savedAreaPct}%</strong> right-side blank sheet saved ({layout.savedRightMm} mm wide)
+                  </span>
+                ) : layout.packAlignment === "center" ? (
+                  <span>Centered grid · {layout.savedBottomMm} mm margin remaining below</span>
+                ) : (
+                  <span>
+                    Packed from <strong>{layout.packAlignment === "top-right" ? "Top-Right" : "Top-Left"}</strong> ·{" "}
+                    <strong>{layout.savedAreaPct}%</strong> blank {paper} paper saved ({layout.savedBottomMm} mm bottom reusable)
+                  </span>
+                )}
+                {layout.wasCompacted && (
+                  <div className="mt-0.5 text-[11px] text-[var(--color-royal-blue)]">
+                    Auto-compacted to {layout.photoWidthMm} × {layout.photoHeightMm} mm slots to fit all {layout.placedCopies} photos on 1 {paper} sheet.
+                  </div>
+                )}
+              </div>
             </div>
 
             {/* Sheet & Background Options */}
@@ -499,48 +534,114 @@ export function PassportSheetWorkspace({ tool }: { tool: ToolDefinition }) {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 items-center">
-                <div className="space-y-2">
-                  <div className="flex flex-wrap gap-2">
-                    <Button
-                      variant={copiesMode === "fill" ? "primary" : "secondary"}
-                      size="sm"
-                      onClick={() => setCopiesMode("fill")}
-                    >
-                      Fill {paper} ({layout.maxCopies})
-                    </Button>
-                    <Button
-                      variant={copiesMode === "custom" ? "primary" : "secondary"}
-                      size="sm"
-                      onClick={() => setCopiesMode("custom")}
-                    >
-                      Exact Copies
-                    </Button>
-                  </div>
-                  {copiesMode === "custom" && (
-                    <div className="flex items-center gap-2">
-                      <label htmlFor="ps-copies" className="text-xs font-semibold text-[var(--color-navy)]">
-                        Count:
-                      </label>
-                      <input
-                        id="ps-copies"
-                        type="number"
-                        min={1}
-                        max={layout.maxCopies}
-                        value={Math.min(layout.maxCopies, customCopies)}
-                        onChange={(e) =>
-                          setCustomCopies(Math.max(1, Math.min(layout.maxCopies, Number(e.target.value) || 1)))
-                        }
-                        className="min-h-9 w-20 rounded-[6px] border border-[var(--color-border-soft)] bg-white px-2.5 text-sm"
-                      />
-                      <span className="text-xs text-[var(--color-text-muted)]">
-                        (max {layout.maxCopies})
-                      </span>
-                    </div>
-                  )}
+              {/* Number of Photos Selector + Paper-Saving Packing Direction */}
+              <div className="space-y-3 rounded-[10px] border border-[var(--color-border-soft)] bg-white p-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-bold uppercase tracking-wider text-[var(--color-navy)]">
+                    Number of Photos (Fills Sheet Tightly)
+                  </span>
+                  <span className="text-xs font-semibold text-[var(--color-royal-blue)]">
+                    Showing {layout.placedCopies} photos
+                  </span>
                 </div>
 
-                <div className="space-y-2 rounded-[8px] border border-[var(--color-border-soft)] bg-white p-3">
+                <div className="flex flex-wrap gap-1.5">
+                  {[4, 6, 8, 12, 16, 24, 30, 36, 40].map((count) => (
+                    <Button
+                      key={count}
+                      variant={copiesMode === "custom" && customCopies === count ? "primary" : "secondary"}
+                      size="sm"
+                      onClick={() => {
+                        setCopiesMode("custom");
+                        setCustomCopies(count);
+                      }}
+                    >
+                      {count}
+                    </Button>
+                  ))}
+                  <Button
+                    variant={copiesMode === "fill" ? "primary" : "secondary"}
+                    size="sm"
+                    onClick={() => setCopiesMode("fill")}
+                  >
+                    Max Fit ({calculateSheetGridLayout({
+                      paper,
+                      photoWidthMm: photoWMm,
+                      photoHeightMm: photoHMm,
+                      gapMm,
+                      pageMarginMm,
+                      copies: "fill",
+                      autoRotateTile,
+                    }).maxCopies})
+                  </Button>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3">
+                  <div className="flex items-center gap-2">
+                    <label htmlFor="ps-copies" className="text-xs font-semibold text-[var(--color-navy)]">
+                      Custom Count:
+                    </label>
+                    <input
+                      id="ps-copies"
+                      type="number"
+                      min={1}
+                      max={80}
+                      value={copiesMode === "fill" ? layout.maxCopies : customCopies}
+                      onChange={(e) => {
+                        setCopiesMode("custom");
+                        setCustomCopies(Math.max(1, Math.min(80, Number(e.target.value) || 1)));
+                      }}
+                      className="min-h-9 w-20 rounded-[6px] border border-[var(--color-border-soft)] bg-white px-2.5 text-sm font-semibold text-[var(--color-navy)]"
+                    />
+                  </div>
+
+                  <label className="flex items-center gap-1.5 text-xs font-semibold text-[var(--color-navy)] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={autoRotateTile}
+                      onChange={(e) => setAutoRotateTile(e.target.checked)}
+                      className="h-4 w-4 accent-[var(--color-electric-blue)]"
+                    />
+                    <span>Auto-rotate 90° if more fit</span>
+                  </label>
+
+                  <label className="flex items-center gap-1.5 text-xs font-semibold text-[var(--color-navy)] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={fitCountOnSheet}
+                      onChange={(e) => setFitCountOnSheet(e.target.checked)}
+                      className="h-4 w-4 accent-[var(--color-electric-blue)]"
+                    />
+                    <span>Fit requested count on 1 {paper} page</span>
+                  </label>
+                </div>
+
+                <div className="border-t border-[var(--color-border-soft)] pt-2.5">
+                  <div className="mb-1.5 text-xs font-semibold text-[var(--color-navy)]">
+                    Paper-Saving Packing Side (Leave Blank Sheet Reusable)
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {[
+                      { id: "top-left" as const, label: "Top-Left (Save Bottom Paper)" },
+                      { id: "left-column" as const, label: "Left Edge (Save Right Paper)" },
+                      { id: "top-right" as const, label: "Top-Right" },
+                      { id: "center" as const, label: "Centered Grid" },
+                    ].map((opt) => (
+                      <Button
+                        key={opt.id}
+                        variant={packAlignment === opt.id ? "primary" : "secondary"}
+                        size="sm"
+                        onClick={() => setPackAlignment(opt.id)}
+                      >
+                        {opt.label}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 items-center">
+                <div className="space-y-2 rounded-[8px] border border-[var(--color-border-soft)] bg-white p-3 sm:col-span-2">
                   <label className="flex items-center gap-2 text-xs font-semibold text-[var(--color-navy)] cursor-pointer">
                     <input
                       type="checkbox"

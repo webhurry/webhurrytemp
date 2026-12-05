@@ -34,6 +34,8 @@ export const PASSPORT_PHOTO_PRESETS: Record<
   "stamp-25x35": { label: "Stamp / Admit Card (25 × 35 mm)", widthMm: 25, heightMm: 35 },
 };
 
+export type SheetPackAlignment = "top-left" | "left-column" | "top-right" | "center";
+
 export interface SheetLayoutOptions {
   paper: SheetPaperId;
   photoWidthMm: number;
@@ -42,6 +44,9 @@ export interface SheetLayoutOptions {
   pageMarginMm: number;
   copies: number | "fill";
   dpi?: number;
+  packAlignment?: SheetPackAlignment;
+  autoRotateTile?: boolean;
+  fitCountOnSheet?: boolean;
 }
 
 export interface SheetTilePosition {
@@ -70,43 +75,183 @@ export interface SheetLayoutResult {
   maxCopies: number;
   placedCopies: number;
   positions: SheetTilePosition[];
+  packAlignment: SheetPackAlignment;
+  rotatedTile: boolean;
+  wasCompacted: boolean;
+  usedWidthMm: number;
+  usedHeightMm: number;
+  savedBottomMm: number;
+  savedRightMm: number;
+  savedAreaPct: number;
+}
+
+function computeGridCapacity(
+  paperW: number,
+  paperH: number,
+  tileW: number,
+  tileH: number,
+  gap: number,
+  margin: number
+): { cols: number; rows: number; max: number } {
+  const usableW = Math.max(tileW, paperW - margin * 2);
+  const usableH = Math.max(tileH, paperH - margin * 2);
+  const cols = Math.max(1, Math.floor((usableW + gap + 0.01) / (tileW + gap)));
+  const rows = Math.max(1, Math.floor((usableH + gap + 0.01) / (tileH + gap)));
+  return { cols, rows, max: cols * rows };
 }
 
 export function calculateSheetGridLayout(opts: SheetLayoutOptions): SheetLayoutResult {
   const paper = SHEET_PAPERS[opts.paper];
   const dpi = opts.dpi ?? 300;
-  const photoWidthMm = Math.max(10, Math.min(paper.widthMm - 4, opts.photoWidthMm));
-  const photoHeightMm = Math.max(10, Math.min(paper.heightMm - 4, opts.photoHeightMm));
-  const gapMm = Math.max(0, Math.min(25, opts.gapMm));
-  const pageMarginMm = Math.max(2, Math.min(35, opts.pageMarginMm));
+  const packAlignment: SheetPackAlignment = opts.packAlignment ?? "top-left";
+  const basePhotoW = Math.max(10, Math.min(paper.widthMm - 4, opts.photoWidthMm));
+  const basePhotoH = Math.max(10, Math.min(paper.heightMm - 4, opts.photoHeightMm));
+  let gapMm = Math.max(0, Math.min(25, opts.gapMm));
+  let pageMarginMm = Math.max(2, Math.min(35, opts.pageMarginMm));
 
-  const usableW = Math.max(photoWidthMm, paper.widthMm - pageMarginMm * 2);
-  const usableH = Math.max(photoHeightMm, paper.heightMm - pageMarginMm * 2);
+  let tileW = basePhotoW;
+  let tileH = basePhotoH;
+  let rotatedTile = false;
+  let wasCompacted = false;
 
-  const cols = Math.max(
-    1,
-    Math.floor((usableW + gapMm + 0.01) / (photoWidthMm + gapMm))
-  );
-  const rows = Math.max(
-    1,
-    Math.floor((usableH + gapMm + 0.01) / (photoHeightMm + gapMm))
-  );
-  const maxCopies = cols * rows;
+  let grid = computeGridCapacity(paper.widthMm, paper.heightMm, tileW, tileH, gapMm, pageMarginMm);
+
+  const requestedTarget =
+    opts.copies === "fill" ? grid.max : Math.max(1, Math.floor(opts.copies));
+
+  // Optional smart paper-saver rotation when fitting requested/max photos
+  if (opts.autoRotateTile && basePhotoW !== basePhotoH) {
+    const rotGrid = computeGridCapacity(
+      paper.widthMm,
+      paper.heightMm,
+      basePhotoH,
+      basePhotoW,
+      gapMm,
+      pageMarginMm
+    );
+    if (
+      (opts.copies === "fill" && rotGrid.max > grid.max) ||
+      (requestedTarget > grid.max && rotGrid.max >= requestedTarget) ||
+      (requestedTarget > grid.max && rotGrid.max > grid.max)
+    ) {
+      tileW = basePhotoH;
+      tileH = basePhotoW;
+      rotatedTile = true;
+      grid = rotGrid;
+    }
+  }
+
+  // If user requested more copies (e.g. 30, 36, 40) than default spacing allows and fitCountOnSheet is enabled,
+  // first pack margins/gap tightly, then check rotated pack, then scale tile proportionally only if needed.
+  if (opts.fitCountOnSheet && opts.copies !== "fill" && requestedTarget > grid.max) {
+    const tightMargin = Math.min(pageMarginMm, 4);
+    const tightGap = Math.min(gapMm, 1.5);
+    const normalTight = computeGridCapacity(
+      paper.widthMm,
+      paper.heightMm,
+      basePhotoW,
+      basePhotoH,
+      tightGap,
+      tightMargin
+    );
+    const rotTight =
+      basePhotoW !== basePhotoH
+        ? computeGridCapacity(
+            paper.widthMm,
+            paper.heightMm,
+            basePhotoH,
+            basePhotoW,
+            tightGap,
+            tightMargin
+          )
+        : normalTight;
+
+    pageMarginMm = tightMargin;
+    gapMm = tightGap;
+    wasCompacted = true;
+
+    if (rotTight.max >= requestedTarget && rotTight.max > normalTight.max) {
+      tileW = basePhotoH;
+      tileH = basePhotoW;
+      rotatedTile = true;
+      grid = rotTight;
+    } else if (normalTight.max >= requestedTarget) {
+      tileW = basePhotoW;
+      tileH = basePhotoH;
+      rotatedTile = false;
+      grid = normalTight;
+    } else {
+      // Find minimum scale grid that accommodates requestedTarget cleanly on 1 sheet
+      let bestCols = normalTight.cols;
+      let bestRows = normalTight.rows;
+      let bestTileW = basePhotoW;
+      let bestTileH = basePhotoH;
+      let bestScale = 0;
+      let bestRotated = false;
+
+      const orientations: Array<{ w: number; h: number; rot: boolean }> = [
+        { w: basePhotoW, h: basePhotoH, rot: false },
+        ...(basePhotoW !== basePhotoH ? [{ w: basePhotoH, h: basePhotoW, rot: true }] : []),
+      ];
+
+      for (const orient of orientations) {
+        for (let c = 1; c <= 14; c++) {
+          const r = Math.ceil(requestedTarget / c);
+          const availW = paper.widthMm - pageMarginMm * 2 - (c - 1) * gapMm;
+          const availH = paper.heightMm - pageMarginMm * 2 - (r - 1) * gapMm;
+          if (availW <= 10 || availH <= 10) continue;
+          const scale = Math.min(availW / (c * orient.w), availH / (r * orient.h));
+          if (scale > bestScale) {
+            bestScale = scale;
+            bestCols = c;
+            bestRows = r;
+            bestTileW = Number((orient.w * scale).toFixed(2));
+            bestTileH = Number((orient.h * scale).toFixed(2));
+            bestRotated = orient.rot;
+          }
+        }
+      }
+
+      tileW = Math.max(10, bestTileW);
+      tileH = Math.max(10, bestTileH);
+      rotatedTile = bestRotated;
+      grid = { cols: bestCols, rows: bestRows, max: bestCols * bestRows };
+    }
+  }
+
+  const maxCopies = grid.max;
   const placedCopies =
-    opts.copies === "fill"
-      ? maxCopies
-      : Math.max(1, Math.min(maxCopies, Math.floor(opts.copies)));
+    opts.copies === "fill" ? maxCopies : Math.max(1, Math.min(maxCopies, Math.floor(opts.copies)));
 
-  const gridTotalWMm = cols * photoWidthMm + (cols - 1) * gapMm;
-  const startXMm = Math.max(pageMarginMm, (paper.widthMm - gridTotalWMm) / 2);
+  const gridTotalWMm = grid.cols * tileW + (grid.cols - 1) * gapMm;
+  const startXMm =
+    packAlignment === "center"
+      ? Math.max(pageMarginMm, (paper.widthMm - gridTotalWMm) / 2)
+      : packAlignment === "top-right"
+      ? Math.max(pageMarginMm, paper.widthMm - pageMarginMm - gridTotalWMm)
+      : pageMarginMm;
   const startYMm = pageMarginMm;
 
   const positions: SheetTilePosition[] = [];
   for (let i = 0; i < placedCopies; i++) {
-    const row = Math.floor(i / cols);
-    const col = i % cols;
-    const xMm = startXMm + col * (photoWidthMm + gapMm);
-    const yMm = startYMm + row * (photoHeightMm + gapMm);
+    let row: number;
+    let col: number;
+    if (packAlignment === "left-column") {
+      col = Math.floor(i / grid.rows);
+      row = i % grid.rows;
+    } else if (packAlignment === "top-right") {
+      row = Math.floor(i / grid.cols);
+      col = grid.cols - 1 - (i % grid.cols);
+    } else {
+      row = Math.floor(i / grid.cols);
+      col = i % grid.cols;
+    }
+
+    const xMm =
+      packAlignment === "top-right"
+        ? paper.widthMm - pageMarginMm - (grid.cols - col) * tileW - (grid.cols - 1 - col) * gapMm
+        : startXMm + col * (tileW + gapMm);
+    const yMm = startYMm + row * (tileH + gapMm);
     positions.push({
       index: i,
       col,
@@ -118,22 +263,43 @@ export function calculateSheetGridLayout(opts: SheetLayoutOptions): SheetLayoutR
     });
   }
 
+  const maxUsedXMm = positions.reduce((m, p) => Math.max(m, p.xMm + tileW), pageMarginMm);
+  const maxUsedYMm = positions.reduce((m, p) => Math.max(m, p.yMm + tileH), pageMarginMm);
+  const usedWidthMm = Math.min(paper.widthMm, maxUsedXMm);
+  const usedHeightMm = Math.min(paper.heightMm, maxUsedYMm);
+  const savedBottomMm = Math.max(0, Math.round(paper.heightMm - usedHeightMm));
+  const savedRightMm = Math.max(0, Math.round(paper.widthMm - usedWidthMm));
+  const usedArea =
+    packAlignment === "left-column"
+      ? usedWidthMm * paper.heightMm
+      : paper.widthMm * usedHeightMm;
+  const totalArea = paper.widthMm * paper.heightMm;
+  const savedAreaPct = Math.max(0, Math.min(95, Math.round((1 - usedArea / totalArea) * 100)));
+
   return {
     paperWidthMm: paper.widthMm,
     paperHeightMm: paper.heightMm,
     paperWidthPx: mmToPixels(paper.widthMm, dpi),
     paperHeightPx: mmToPixels(paper.heightMm, dpi),
-    photoWidthMm,
-    photoHeightMm,
-    photoWidthPx: mmToPixels(photoWidthMm, dpi),
-    photoHeightPx: mmToPixels(photoHeightMm, dpi),
+    photoWidthMm: tileW,
+    photoHeightMm: tileH,
+    photoWidthPx: mmToPixels(tileW, dpi),
+    photoHeightPx: mmToPixels(tileH, dpi),
     gapMm,
     pageMarginMm,
-    cols,
-    rows,
+    cols: grid.cols,
+    rows: grid.rows,
     maxCopies,
     placedCopies,
     positions,
+    packAlignment,
+    rotatedTile,
+    wasCompacted,
+    usedWidthMm,
+    usedHeightMm,
+    savedBottomMm,
+    savedRightMm,
+    savedAreaPct,
   };
 }
 
@@ -204,24 +370,26 @@ export async function generatePassportPhotoSheet(
 
   const decoded = await decodeImageFast(sourceFile);
   try {
-    // Frame cleanly around detected face & shoulders (or center-cover if no face found)
+    // Frame portrait cleanly inside unrotated tile first, then rotate 90 deg onto slot if paper-saver rotation active
     const tileW = layout.photoWidthPx;
     const tileH = layout.photoHeightPx;
-    const tileSurface = createFastCanvas(tileW, tileH);
-    tileSurface.ctx.fillStyle = "#FFFFFF";
-    tileSurface.ctx.fillRect(0, 0, tileW, tileH);
+    const uprightW = layout.rotatedTile ? tileH : tileW;
+    const uprightH = layout.rotatedTile ? tileW : tileH;
+    const uprightSurface = createFastCanvas(uprightW, uprightH);
+    uprightSurface.ctx.fillStyle = "#FFFFFF";
+    uprightSurface.ctx.fillRect(0, 0, uprightW, uprightH);
 
     const cropRect = computeAutoPassportCropRect(
       decoded.width,
       decoded.height,
-      tileW,
-      tileH,
+      uprightW,
+      uprightH,
       options.autoDetectFace !== false ? detectedFaces : []
     );
 
-    tileSurface.ctx.imageSmoothingEnabled = true;
-    tileSurface.ctx.imageSmoothingQuality = "high";
-    tileSurface.ctx.drawImage(
+    uprightSurface.ctx.imageSmoothingEnabled = true;
+    uprightSurface.ctx.imageSmoothingQuality = "high";
+    uprightSurface.ctx.drawImage(
       decoded.source,
       cropRect.sx,
       cropRect.sy,
@@ -229,9 +397,24 @@ export async function generatePassportPhotoSheet(
       cropRect.sh,
       0,
       0,
-      tileW,
-      tileH
+      uprightW,
+      uprightH
     );
+
+    const tileSurface = layout.rotatedTile ? createFastCanvas(tileW, tileH) : uprightSurface;
+    if (layout.rotatedTile) {
+      tileSurface.ctx.save();
+      tileSurface.ctx.translate(tileW / 2, tileH / 2);
+      tileSurface.ctx.rotate(Math.PI / 2);
+      tileSurface.ctx.drawImage(
+        uprightSurface.canvas as CanvasImageSource,
+        -uprightW / 2,
+        -uprightH / 2,
+        uprightW,
+        uprightH
+      );
+      tileSurface.ctx.restore();
+    }
 
     // Draw full 300 DPI print sheet canvas
     const sheetSurface = createFastCanvas(layout.paperWidthPx, layout.paperHeightPx);
@@ -281,6 +464,34 @@ export async function generatePassportPhotoSheet(
         sCtx.stroke();
         sCtx.restore();
       }
+    }
+
+    // Draw subtle reusable blank paper trim guide when packed from one side
+    if (layout.packAlignment !== "center" && layout.savedAreaPct >= 18) {
+      sCtx.save();
+      sCtx.strokeStyle = "#CBD5E1";
+      sCtx.lineWidth = Math.max(1.5, Math.round(dpi * 0.008));
+      sCtx.setLineDash([Math.round(dpi * 0.04), Math.round(dpi * 0.03)]);
+      if (layout.packAlignment === "left-column") {
+        const cutX = Math.min(
+          layout.paperWidthPx - 4,
+          mmToPixels(layout.usedWidthMm + Math.max(2, layout.gapMm), dpi)
+        );
+        sCtx.beginPath();
+        sCtx.moveTo(cutX, 0);
+        sCtx.lineTo(cutX, layout.paperHeightPx);
+        sCtx.stroke();
+      } else {
+        const cutY = Math.min(
+          layout.paperHeightPx - 4,
+          mmToPixels(layout.usedHeightMm + Math.max(2, layout.gapMm), dpi)
+        );
+        sCtx.beginPath();
+        sCtx.moveTo(0, cutY);
+        sCtx.lineTo(layout.paperWidthPx, cutY);
+        sCtx.stroke();
+      }
+      sCtx.restore();
     }
 
     const previewBlob = await encodeFastCanvas(sheetSurface.canvas, "image/jpeg", 0.9);

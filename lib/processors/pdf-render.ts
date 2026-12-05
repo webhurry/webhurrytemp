@@ -220,6 +220,77 @@ export async function extractPdfTextPages(
   }
 }
 
+export interface PdfStructuredTextItem {
+  str: string;
+  x: number;
+  y: number;
+  width: number;
+  fontSize: number;
+}
+
+export interface PdfStructuredPage {
+  pageNumber: number;
+  widthPt: number;
+  heightPt: number;
+  items: PdfStructuredTextItem[];
+}
+
+export async function extractPdfStructuredPages(
+  buffer: Uint8Array,
+  onProgress?: (percent: number) => void
+): Promise<{ pages: PdfStructuredPage[]; totalCharacters: number }> {
+  const pdfjs = await getPdfJs();
+  const loadingTask = pdfjs.getDocument({ data: buffer.slice() });
+  const doc = await loadingTask.promise;
+  const pageNums = Array.from({ length: doc.numPages }, (_, i) => i + 1);
+
+  try {
+    const pages = await mapWithConcurrency(
+      pageNums,
+      getOptimalConcurrency(4),
+      async (pageNum) => {
+        const page = await doc.getPage(pageNum);
+        const viewport = page.getViewport({ scale: 1 });
+        const textContent = await page.getTextContent();
+        const items: PdfStructuredTextItem[] = [];
+
+        for (const rawItem of textContent.items) {
+          if (!("str" in rawItem)) continue;
+          const str = rawItem.str ?? "";
+          if (!str.trim()) continue;
+          const tr = Array.isArray(rawItem.transform) ? rawItem.transform : [12, 0, 0, 12, 0, 0];
+          const fontSize = Math.max(6, Math.hypot(tr[0] ?? 12, tr[1] ?? 0) || Math.abs(tr[3] ?? 12) || 12);
+          items.push({
+            str,
+            x: Number(tr[4] ?? 0),
+            y: Number(tr[5] ?? 0),
+            width: Number(rawItem.width ?? 0),
+            fontSize,
+          });
+        }
+
+        page.cleanup();
+        return {
+          pageNumber: pageNum,
+          widthPt: Math.round(viewport.width),
+          heightPt: Math.round(viewport.height),
+          items,
+        };
+      },
+      (done, total) => onProgress?.(Math.round((done / total) * 100))
+    );
+
+    const totalCharacters = pages.reduce(
+      (sum, page) =>
+        sum + page.items.reduce((s, item) => s + item.str.replace(/\s+/g, "").length, 0),
+      0
+    );
+    return { pages, totalCharacters };
+  } finally {
+    await loadingTask.destroy();
+  }
+}
+
 export function buildHtmlFromExtractedPages(pages: string[], title = "Converted Document"): string {
   const escapeHtml = (str: string) =>
     str

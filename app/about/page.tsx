@@ -97,7 +97,13 @@ export default function AboutPage() {
               <li className="flex items-start gap-2.5">
                 <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-[var(--color-success)]" aria-hidden="true" />
                 <span>
-                  <strong>Passport Photo A4 Print Sheet Maker &amp; Exam Prep:</strong> Auto-detects faces for smart passport head-and-shoulder framing on 300 DPI A4, 4×6, or Letter sheets with optional AI background change, custom margins between photos, borders, and scissor cut lines — alongside PAN/exam photo resizers and strict KB targets.
+                  <strong>Office Converters &amp; Universal File Opener:</strong> Convert Word (.docx/.doc), Excel (.xlsx/.csv), and PowerPoint (.pptx) files cleanly to or from PDF in-browser, or open any file directly (PDF, DOCX, XLSX, PPTX, Images, Audio, Video, ZIP archives, JSON, Code, or Hex dumps) without external apps.
+                </span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-[var(--color-success)]" aria-hidden="true" />
+                <span>
+                  <strong>Passport Photo A4 Print Sheet Maker &amp; Exam Prep:</strong> Auto-detects faces for smart passport head-and-shoulder framing, pick exact photo counts (4, 8, 12, 30, 40, or Max Fit) packed from one side to save reusable A4 paper space with optional AI background change, custom margins between photos, borders, and scissor cut lines — alongside PAN/exam photo resizers and strict KB targets.
                 </span>
               </li>
               <li className="flex items-start gap-2.5">

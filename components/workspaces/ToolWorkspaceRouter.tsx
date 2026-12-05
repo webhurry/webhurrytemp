@@ -14,6 +14,7 @@ import { AiDetectorWorkspace } from "./AiDetectorWorkspace";
 import { PassportSheetWorkspace } from "./PassportSheetWorkspace";
 import { EmiCalculatorWorkspace } from "./EmiCalculatorWorkspace";
 import { WatermarkRemoveWorkspace } from "./WatermarkRemoveWorkspace";
+import { FileOpenerWorkspace } from "./FileOpenerWorkspace";
 
 const PDF_ORGANIZE_MODES = new Set([
   "merge-pdf",
@@ -47,6 +48,11 @@ const CONVERT_MODES = new Set([
   "pdf-to-html",
   "image-to-pdf",
   "text-to-pdf",
+  "word-to-pdf",
+  "pdf-to-word",
+  "excel-to-pdf",
+  "pdf-to-excel",
+  "ppt-to-pdf",
 ]);
 
 const IMAGE_MODES = new Set([
@@ -90,6 +96,9 @@ export function ToolWorkspaceRouter({ tool }: { tool: ToolDefinition }) {
   }
   if (tool.interactionMode === "watermark-remover") {
     return <WatermarkRemoveWorkspace tool={tool} />;
+  }
+  if (tool.interactionMode === "file-opener") {
+    return <FileOpenerWorkspace tool={tool} />;
   }
   return <IndianDocsWorkspace tool={tool} />;
 }

@@ -75,6 +75,8 @@ test.describe("Full 45-Tool Stress & Error Audit", () => {
       "passport-photo-sheet-maker",
       "emi-calculator",
       "ai-content-detector",
+      "word-to-pdf",
+      "file-opener",
     ]) {
       await page.goto(`/${slug}`);
       const a11yDark = await new AxeBuilder({ page })
@@ -385,6 +387,81 @@ test.describe("Full 45-Tool Stress & Error Audit", () => {
 
     await page.getByRole("button", { name: "Merge PDF" }).click();
     await expect(page.getByText(/Ready to download: webhurry-merged\.pdf/i)).toBeVisible({
+      timeout: 15000,
+    });
+  });
+
+  test("Office converters, Universal File Opener, and Passport A4 count/packing selector work end-to-end", async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    const pdf3 = await createMultiPagePdfBuffer(2, "Report");
+    const pngBuf = Buffer.from(VALID_PNG_BASE64, "base64");
+
+    // 1. PDF to Word (.docx)
+    await page.goto("/pdf-to-word");
+    await page.locator('input[type="file"]').first().setInputFiles({
+      name: "report.pdf",
+      mimeType: "application/pdf",
+      buffer: pdf3,
+    });
+    await page.getByRole("button", { name: /^PDF to Word$/i }).click();
+    await expect(page.getByText(/Ready to download: report\.docx/i)).toBeVisible({ timeout: 15000 });
+
+    // 2. Excel / CSV to PDF
+    await page.goto("/excel-to-pdf");
+    await page.locator('input[type="file"]').first().setInputFiles({
+      name: "marks.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from("Student,Score\nAarav,94\nDiya,98\n", "utf-8"),
+    });
+    await page.getByRole("button", { name: /^Excel to PDF$/i }).click();
+    await expect(page.getByText(/Ready to download: marks\.pdf/i)).toBeVisible({ timeout: 15000 });
+
+    // 3. PDF to Excel (.xlsx)
+    await page.goto("/pdf-to-excel");
+    await page.locator('input[type="file"]').first().setInputFiles({
+      name: "statement.pdf",
+      mimeType: "application/pdf",
+      buffer: pdf3,
+    });
+    await page.getByRole("button", { name: /^PDF to Excel$/i }).click();
+    await expect(page.getByText(/Ready to download: statement\.xlsx/i)).toBeVisible({ timeout: 15000 });
+
+    // 4. Universal File Opener (CSV, JSON, PNG without external apps)
+    await page.goto("/file-opener");
+    await page.locator('input[type="file"]').first().setInputFiles([
+      {
+        name: "config.json",
+        mimeType: "application/json",
+        buffer: Buffer.from('{"app":"webhurry","offline":true}', "utf-8"),
+      },
+      {
+        name: "preview.png",
+        mimeType: "image/png",
+        buffer: pngBuf,
+      },
+    ]);
+    await expect(page.getByText(/"offline": true/)).toBeVisible({ timeout: 10000 });
+    await page.getByRole("button", { name: /preview\.png/i }).click();
+    await expect(page.getByText(/PNG Image/i)).toBeVisible({ timeout: 10000 });
+
+    // 5. Passport Sheet Maker count selector (4, 30, 40) + one-side paper-saving packing
+    await page.goto("/passport-photo-sheet-maker");
+    await page.locator('input[type="file"]').first().setInputFiles({
+      name: "portrait.png",
+      mimeType: "image/png",
+      buffer: pngBuf,
+    });
+    await expect(page.getByRole("button", { name: /^4$/ })).toBeVisible({ timeout: 10000 });
+    await page.getByRole("button", { name: /^30$/ }).click();
+    await expect(page.getByText(/30 photos on A4/i)).toBeVisible();
+    await page.getByRole("button", { name: /^40$/ }).click();
+    await expect(page.getByText(/40 photos on A4/i)).toBeVisible();
+    await page.getByRole("button", { name: /Left Edge \(Save Right Paper\)/i }).click();
+    await expect(page.getByText(/right-side blank sheet saved/i)).toBeVisible();
+    await page.getByRole("button", { name: /Generate Print Sheet \(40 Photos\)/i }).click();
+    await expect(page.getByText(/Ready to download: portrait-passport-sheet-a4\.pdf/i)).toBeVisible({
       timeout: 15000,
     });
   });

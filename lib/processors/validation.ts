@@ -8,6 +8,8 @@ export type DetectedFileType =
   | "bmp"
   | "avif"
   | "text"
+  | "office-zip"
+  | "office-ole2"
   | "unknown";
 
 export interface ValidationResult {
@@ -105,9 +107,38 @@ export function detectFileTypeFromBytes(bytes: Uint8Array, filename = ""): Detec
     }
   }
 
-  // Plain text / markdown check
+  // ZIP / OOXML (.docx, .xlsx, .pptx, .zip): PK\x03\x04 or empty PK\x05\x06
+  if (
+    bytes.length >= 4 &&
+    bytes[0] === 0x50 &&
+    bytes[1] === 0x4b &&
+    (bytes[2] === 0x03 || bytes[2] === 0x05)
+  ) {
+    return "office-zip";
+  }
+
+  // Legacy OLE2 Compound Document (.doc, .xls, .ppt)
+  if (
+    bytes.length >= 8 &&
+    bytes[0] === 0xd0 &&
+    bytes[1] === 0xcf &&
+    bytes[2] === 0x11 &&
+    bytes[3] === 0xe0
+  ) {
+    return "office-ole2";
+  }
+
+  // Plain text / markup / spreadsheet text check
   const lower = filename.toLowerCase();
-  if (lower.endsWith(".txt") || lower.endsWith(".md")) {
+  if (
+    lower.endsWith(".txt") ||
+    lower.endsWith(".md") ||
+    lower.endsWith(".csv") ||
+    lower.endsWith(".tsv") ||
+    lower.endsWith(".rtf") ||
+    lower.endsWith(".html") ||
+    lower.endsWith(".htm")
+  ) {
     const probe = bytes.subarray(0, Math.min(bytes.length, 512));
     const hasNull = probe.some((b) => b === 0x00);
     if (!hasNull) return "text";
@@ -130,7 +161,16 @@ export function mapExtensionsToExpectedTypes(acceptedExtensions: string[]): Dete
         types.add(imgType);
       }
     }
-    if (normalized === ".txt" || normalized === ".md") types.add("text");
+    if ([".txt", ".md", ".csv", ".tsv", ".rtf", ".html", ".htm"].includes(normalized)) {
+      types.add("text");
+    }
+    if ([".docx", ".xlsx", ".pptx", ".ods", ".zip"].includes(normalized)) {
+      types.add("office-zip");
+    }
+    if ([".doc", ".xls", ".ppt"].includes(normalized)) {
+      types.add("office-ole2");
+      types.add("office-zip");
+    }
   }
   return Array.from(types);
 }
@@ -151,9 +191,10 @@ export async function validateUploadedFile(
   const headBuffer = await file.slice(0, 1024).arrayBuffer();
   const headBytes = new Uint8Array(headBuffer);
   const detectedType = detectFileTypeFromBytes(headBytes, file.name);
-  const expectedTypes = mapExtensionsToExpectedTypes(acceptedExtensions);
+  const allowAny = acceptedExtensions.length === 0 || acceptedExtensions.includes("*");
+  const expectedTypes = allowAny ? [] : mapExtensionsToExpectedTypes(acceptedExtensions);
 
-  if (!expectedTypes.includes(detectedType)) {
+  if (!allowAny && !expectedTypes.includes(detectedType)) {
     return {
       valid: false,
       detectedType,

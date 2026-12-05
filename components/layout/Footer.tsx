@@ -71,13 +71,14 @@ const FOOTER_COLUMNS: FooterColumn[] = [
   {
     title: "CONVERT & IMAGE",
     links: [
+      { label: "Universal File Opener", href: "/file-opener" },
+      { label: "Word <-> PDF", href: "/word-to-pdf" },
+      { label: "Excel <-> PDF", href: "/excel-to-pdf" },
+      { label: "PPT to PDF", href: "/ppt-to-pdf" },
       { label: "PDF to JPG", href: "/pdf-to-jpg" },
       { label: "Image to PDF", href: "/image-to-pdf" },
-      { label: "Compress Image", href: "/compress-image" },
       { label: "Remove Background", href: "/remove-background" },
       { label: "Watermark Remover", href: "/watermark-remover" },
-      { label: "Resize & Rotate Image", href: "/rotate-image" },
-      { label: "Convert Image", href: "/convert-image" },
     ],
   },
   {

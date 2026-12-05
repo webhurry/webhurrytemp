@@ -15,6 +15,16 @@ import {
 } from "lucide-react";
 import type { ToolDefinition } from "@/lib/tool-types";
 import { getOptimalConcurrency, mapWithConcurrency } from "@/lib/processors/concurrency";
+import {
+  convertExcelToPdf,
+  convertPdfToDocx,
+  convertPdfToXlsx,
+  convertPptToPdf,
+  convertWordToPdf,
+  type OfficeOrientation,
+  type OfficePageSize,
+  type ParsedSheetData,
+} from "@/lib/processors/office-convert";
 import { createPdfFromImages, createPdfFromText } from "@/lib/processors/pdf-core";
 import {
   buildHtmlFromExtractedPages,
@@ -66,6 +76,13 @@ export function ConvertWorkspace({ tool }: { tool: ToolDefinition }) {
   const [textFont, setTextFont] = useState<"Helvetica" | "TimesRoman" | "Courier">("Helvetica");
   const [textFontSize, setTextFontSize] = useState(12);
 
+  // Office converter options & previews
+  const [officePageSize, setOfficePageSize] = useState<OfficePageSize>("A4");
+  const [officeOrientation, setOfficeOrientation] = useState<OfficeOrientation>("auto");
+  const [pptIncludeNotes, setPptIncludeNotes] = useState(false);
+  const [extractedSheets, setExtractedSheets] = useState<ParsedSheetData[]>([]);
+  const [officeWarning, setOfficeWarning] = useState<string | null>(null);
+
   const primaryFile = files[0]?.file ?? null;
 
   useEffect(() => {
@@ -81,6 +98,8 @@ export function ConvertWorkspace({ tool }: { tool: ToolDefinition }) {
     setRenderedGallery([]);
     setFiles([]);
     setExtractedOutput(null);
+    setExtractedSheets([]);
+    setOfficeWarning(null);
     setResult(null);
     setError(null);
     setProgress(undefined);
@@ -90,6 +109,8 @@ export function ConvertWorkspace({ tool }: { tool: ToolDefinition }) {
     setError(null);
     setResult(null);
     setExtractedOutput(null);
+    setExtractedSheets([]);
+    setOfficeWarning(null);
     clearGalleryUrls(renderedGallery);
     setRenderedGallery([]);
 
@@ -226,6 +247,67 @@ export function ConvertWorkspace({ tool }: { tool: ToolDefinition }) {
           blob: new Blob([new Uint8Array(pdfBytes)], { type: "application/pdf" }),
           filename: primaryFile ? `${stripExtension(primaryFile.name)}.pdf` : "webhurry-text.pdf",
           beforeBytes: Math.max(1, sourceBytes),
+          durationMs: elapsed(),
+        });
+      } else if (mode === "word-to-pdf" && primaryFile) {
+        setProgress(35);
+        const conv = await convertWordToPdf(primaryFile, { pageSize: officePageSize });
+        setOfficeWarning(conv.warning ?? null);
+        setResult({
+          blob: conv.blob,
+          filename: `${stripExtension(primaryFile.name)}.pdf`,
+          beforeBytes: primaryFile.size,
+          pageCount: conv.pageCount,
+          note: conv.warning ?? `Converted Word document into ${conv.pageCount} PDF page(s).`,
+          durationMs: elapsed(),
+        });
+      } else if (mode === "excel-to-pdf" && primaryFile) {
+        setProgress(35);
+        const conv = await convertExcelToPdf(primaryFile, {
+          pageSize: officePageSize,
+          orientation: officeOrientation,
+        });
+        setOfficeWarning(conv.warning ?? null);
+        setResult({
+          blob: conv.blob,
+          filename: `${stripExtension(primaryFile.name)}.pdf`,
+          beforeBytes: primaryFile.size,
+          pageCount: conv.pageCount,
+          note: conv.warning ?? `Rendered ${conv.sheetCount} worksheet(s) across ${conv.pageCount} PDF page(s).`,
+          durationMs: elapsed(),
+        });
+      } else if (mode === "ppt-to-pdf" && primaryFile) {
+        setProgress(35);
+        const conv = await convertPptToPdf(primaryFile, { includeNotes: pptIncludeNotes });
+        setOfficeWarning(conv.warning ?? null);
+        setResult({
+          blob: conv.blob,
+          filename: `${stripExtension(primaryFile.name)}.pdf`,
+          beforeBytes: primaryFile.size,
+          pageCount: conv.slideCount,
+          note: conv.warning ?? `Converted ${conv.slideCount} presentation slide(s) to 16:9 PDF.`,
+          durationMs: elapsed(),
+        });
+      } else if (mode === "pdf-to-word" && primaryFile) {
+        const conv = await convertPdfToDocx(primaryFile, setProgress);
+        setExtractedOutput(conv.previewText);
+        setResult({
+          blob: conv.blob,
+          filename: `${stripExtension(primaryFile.name)}.docx`,
+          beforeBytes: primaryFile.size,
+          pageCount: conv.pageCount,
+          note: `Exported ${conv.pageCount} page(s) to editable Word (.docx).`,
+          durationMs: elapsed(),
+        });
+      } else if (mode === "pdf-to-excel" && primaryFile) {
+        const conv = await convertPdfToXlsx(primaryFile, setProgress);
+        setExtractedSheets(conv.sheets);
+        setResult({
+          blob: conv.blob,
+          filename: `${stripExtension(primaryFile.name)}.xlsx`,
+          beforeBytes: primaryFile.size,
+          pageCount: conv.pageCount,
+          note: `Extracted ${conv.sheets.length} Excel worksheet(s) from ${conv.pageCount} PDF page(s).`,
           durationMs: elapsed(),
         });
       }
@@ -381,6 +463,59 @@ export function ConvertWorkspace({ tool }: { tool: ToolDefinition }) {
           </div>
         )}
 
+        {extractedSheets.length > 0 && (
+          <div className="space-y-3 rounded-[12px] border border-[var(--color-border-soft)] bg-white p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-bold text-[var(--color-navy)]">
+                Extracted Excel Sheet Preview ({extractedSheets[0].name})
+              </h3>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  const csv = extractedSheets[0].rows
+                    .map((r) => r.map((c) => `"${c.replace(/"/g, '""')}"`).join(","))
+                    .join("\n");
+                  downloadBlob(
+                    new Blob([csv], { type: "text/csv;charset=utf-8" }),
+                    `${stripExtension(result.filename)}.csv`
+                  );
+                }}
+              >
+                Download CSV Copy
+              </Button>
+            </div>
+            <div className="max-h-72 overflow-auto rounded-[8px] border border-[var(--color-border-soft)]">
+              <table className="min-w-full border-collapse text-xs">
+                <tbody>
+                  {extractedSheets[0].rows.slice(0, 25).map((row, rIdx) => (
+                    <tr
+                      key={rIdx}
+                      className={
+                        rIdx === 0
+                          ? "bg-[var(--color-bg-light)] font-bold text-[var(--color-navy)]"
+                          : "border-t border-[var(--color-border-soft)]"
+                      }
+                    >
+                      {row.map((cell, cIdx) => (
+                        <td key={cIdx} className="whitespace-nowrap px-2.5 py-1.5 text-[var(--color-navy)]">
+                          {cell}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {officeWarning && (
+          <div className="rounded-[10px] border border-amber-500/40 bg-[var(--color-bg-light)] px-3.5 py-2.5 text-xs text-[var(--color-navy)]">
+            {officeWarning}
+          </div>
+        )}
+
         {renderedGallery.length > 1 && (
           <div className="space-y-3">
             <h3 className="text-sm font-bold text-[var(--color-navy)]">
@@ -511,6 +646,48 @@ export function ConvertWorkspace({ tool }: { tool: ToolDefinition }) {
                 className="h-4 w-4 accent-[var(--color-electric-blue)]"
               />
               <span>Include &ldquo;--- Page N ---&rdquo; markers between pages</span>
+            </label>
+          )}
+
+          {(mode === "word-to-pdf" || mode === "excel-to-pdf") && (
+            <div className="space-y-4 rounded-[16px] border border-[var(--color-border-soft)] bg-[var(--color-bg-light)]/75 p-5 shadow-xs">
+              <OptionCards
+                legend="PDF Page Size"
+                columns={2}
+                mobileColumns={2}
+                value={officePageSize}
+                onChange={(val) => setOfficePageSize(val)}
+                options={[
+                  { value: "A4", label: "A4 Paper", hint: "210 × 297 mm", icon: <FileText className="h-4 w-4" /> },
+                  { value: "Letter", label: "US Letter", hint: "8.5 × 11 in", icon: <FileText className="h-4 w-4" /> },
+                ]}
+              />
+              {mode === "excel-to-pdf" && (
+                <OptionCards
+                  legend="Sheet Orientation"
+                  columns={3}
+                  mobileColumns={3}
+                  value={officeOrientation}
+                  onChange={(val) => setOfficeOrientation(val)}
+                  options={[
+                    { value: "auto", label: "Auto Fit", hint: "Landscape for wide tables", icon: <Sparkles className="h-4 w-4" /> },
+                    { value: "portrait", label: "Portrait", hint: "Tall pages", icon: <RectangleVertical className="h-4 w-4" /> },
+                    { value: "landscape", label: "Landscape", hint: "Wide columns", icon: <RectangleHorizontal className="h-4 w-4" /> },
+                  ]}
+                />
+              )}
+            </div>
+          )}
+
+          {mode === "ppt-to-pdf" && (
+            <label className="flex items-center gap-2 text-sm font-medium text-[var(--color-navy)] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={pptIncludeNotes}
+                onChange={(e) => setPptIncludeNotes(e.target.checked)}
+                className="h-4 w-4 accent-[var(--color-electric-blue)]"
+              />
+              <span>Include speaker notes below slides</span>
             </label>
           )}
 
