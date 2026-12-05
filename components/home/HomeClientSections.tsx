@@ -96,19 +96,19 @@ export function HomeHeroCopy() {
 
   return (
     <>
-      <div className="mb-2.5 inline-flex max-w-full items-center gap-1.5 rounded-full border border-[var(--color-border-soft)] bg-white px-3 py-1 text-[11px] sm:text-xs font-extrabold text-[var(--color-royal-blue)] shadow-xs">
+      <div className="mb-2 inline-flex max-w-full items-center gap-1.5 rounded-full border border-[var(--color-border-soft)] bg-white px-2.5 sm:px-3 py-1 text-[11px] sm:text-xs font-extrabold text-[var(--color-royal-blue)] shadow-xs">
         <Zap className="h-3.5 w-3.5 shrink-0 text-[#F59E0B] fill-[#F59E0B]" aria-hidden="true" />
         <span className="truncate">
           {locale === "hi"
-            ? "भारत का सबसे तेज़ PDF टूल · 100% मुफ़्त"
-            : "India's Fastest PDF & Doc Tool · 100% Free"}
+            ? "भारत का सबसे तेज़ टूल · 100% मुफ़्त · कोई डेटा सेव नहीं"
+            : "India's Fastest Tool · 100% Free · No Data Saved"}
         </span>
       </div>
 
-      <h1 className="text-[1.75rem] font-extrabold tracking-tight text-[var(--color-navy)] sm:text-[2.65rem] leading-[1.15]">
+      <h1 className="text-[1.45rem] font-extrabold tracking-tight text-[var(--color-navy)] sm:text-[2.5rem] leading-[1.15]">
         <span>{locale === "hi" ? "दस्तावेज़ों के लिए:" : "Everything you need to"}</span>
         <span className="visually-hidden"> work with your documents.</span>
-        <span aria-hidden="true" className="mt-1 flex min-h-[1.22em] items-center justify-center">
+        <span aria-hidden="true" className="mt-0.5 flex min-h-[1.2em] items-center justify-center">
           <span
             key={`${locale}-${wordIndex}`}
             className="wh-hero-word-animate inline-block bg-gradient-to-r from-[#073BFA] via-[#087BFA] to-[#0284C7] bg-clip-text text-transparent"
@@ -118,11 +118,11 @@ export function HomeHeroCopy() {
         </span>
       </h1>
 
-      <div className="mt-2 flex items-center justify-center gap-2 text-sm font-medium text-[var(--color-navy)]/80">
+      <div className="mt-1.5 sm:mt-2 flex items-center justify-center gap-2 text-xs sm:text-sm font-medium text-[var(--color-navy)]/80">
         <p className="m-0">
           {locale === "hi"
-            ? "भारत के सबसे तेज़ और सुरक्षित टूल्स — सीधे आपके डिवाइस पर, कोई अपलोड नहीं।"
-            : "India's fastest, free & private tools — works right on your device."}
+            ? "100% मुफ़्त, सबसे तेज़ और सुरक्षित — कोई फ़ाइल सेव या अपलोड नहीं होती।"
+            : "100% free & fastest — your files stay on your device, zero data saved."}
         </p>
         <button
           type="button"

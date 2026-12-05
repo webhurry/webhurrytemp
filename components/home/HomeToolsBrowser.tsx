@@ -90,7 +90,7 @@ export function HomeToolsBrowser() {
       <div
         role="group"
         aria-label="Filter tools by category"
-        className="wh-no-scrollbar -mx-3 flex flex-nowrap items-center justify-start gap-2 overflow-x-auto px-3 pb-1 sm:mx-0 sm:flex-wrap sm:justify-center sm:px-0"
+        className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2"
       >
         {FILTER_PILLS.map((pill) => {
           const isSelected = activeGroup === pill.id;
@@ -101,7 +101,7 @@ export function HomeToolsBrowser() {
               aria-pressed={isSelected}
               onClick={() => setActiveGroup(pill.id)}
               className={cn(
-                "min-h-10 shrink-0 whitespace-nowrap rounded-full border px-3.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-bold cursor-pointer wh-transition",
+                "min-h-9 sm:min-h-10 shrink-0 whitespace-nowrap rounded-full border px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-bold cursor-pointer wh-transition",
                 isSelected
                   ? "border-[var(--color-navy)] bg-[var(--color-navy)] text-white shadow-xs"
                   : "border-[var(--color-border-soft)] bg-white text-[var(--color-navy)] hover:border-[var(--color-electric-blue)] hover:bg-[var(--color-bg-light)]"
@@ -114,7 +114,7 @@ export function HomeToolsBrowser() {
 
         <Link
           href="/workflow"
-          className="min-h-10 shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 rounded-full border border-[var(--color-electric-blue)] bg-[var(--color-bg-light)] px-3.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-bold text-[var(--color-royal-blue)] hover:bg-[#DCEBFF] wh-transition"
+          className="min-h-9 sm:min-h-10 shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 rounded-full border border-[var(--color-electric-blue)] bg-[var(--color-bg-light)] px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-bold text-[var(--color-royal-blue)] hover:bg-[#DCEBFF] wh-transition"
         >
           <Workflow className="h-4 w-4" aria-hidden="true" />
           <span>Workflows</span>

@@ -45,7 +45,7 @@ export function Tabs<T extends string = string>({
       role="tablist"
       aria-label={ariaLabel}
       className={cn(
-        "flex items-center gap-1 overflow-x-auto border-b border-[var(--color-border-soft)] wh-no-scrollbar",
+        "flex flex-wrap items-center gap-1 border-b border-[var(--color-border-soft)]",
         className
       )}
     >
@@ -65,7 +65,7 @@ export function Tabs<T extends string = string>({
             onClick={() => onChange(tab.id)}
             onKeyDown={(e) => handleKeyDown(e, idx)}
             className={cn(
-              "relative shrink-0 px-4 py-2.5 text-sm font-semibold whitespace-nowrap cursor-pointer wh-transition rounded-t-[8px]",
+              "relative shrink-0 px-3 py-2 text-xs sm:px-4 sm:py-2.5 sm:text-sm font-semibold whitespace-nowrap cursor-pointer wh-transition rounded-t-[8px]",
               selected
                 ? "text-[var(--color-royal-blue)] after:content-[''] after:absolute after:inset-x-0 after:bottom-0 after:border-b-[3px] after:border-[var(--color-electric-blue)]"
                 : "text-[var(--color-text-muted)] hover:text-[var(--color-navy)] hover:bg-[var(--color-bg-light)]"

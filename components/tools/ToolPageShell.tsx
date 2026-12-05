@@ -16,7 +16,7 @@ export function ToolPageShell({ tool }: { tool: ToolDefinition }) {
   const related = getRelatedTools(tool, 4);
 
   return (
-    <div className="bg-[var(--color-bg-light)] py-4 sm:py-10">
+    <div className="bg-[var(--color-bg-light)] py-3.5 sm:py-10">
       <div className="mx-auto max-w-5xl px-3 sm:px-6 lg:px-8">
         {/* 1. Breadcrumb */}
         <Breadcrumbs
@@ -34,7 +34,7 @@ export function ToolPageShell({ tool }: { tool: ToolDefinition }) {
               <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
               <span>
                 {tool.isClientSide
-                  ? "Stays on your device · Nothing uploaded"
+                  ? "100% Free · No data saved · Your device only"
                   : "Server-assisted · Deleted immediately"}
               </span>
             </Badge>
@@ -47,13 +47,13 @@ export function ToolPageShell({ tool }: { tool: ToolDefinition }) {
             </Link>
           </div>
           <h1 className="wh-h1">{tool.name}</h1>
-          <p className="text-base sm:text-lg font-medium text-[var(--color-navy)]/80 max-w-2xl">
+          <p className="text-sm sm:text-lg font-medium text-[var(--color-navy)]/80 max-w-2xl">
             {tool.shortDescription}
           </p>
         </header>
 
         {/* 3. Tool-specific interaction zone */}
-        <Card padding="sm" className="mb-6 sm:mb-8 sm:p-8">
+        <Card padding="sm" className="mb-6 sm:mb-8 sm:p-8 p-3.5">
           <ToolWorkspaceRouter tool={tool} />
         </Card>
 

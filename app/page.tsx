@@ -73,7 +73,7 @@ export default function HomePage() {
           <div className="flex items-center gap-3">
             <ShieldCheck className="h-5 w-5 text-[var(--color-sky-cyan)] shrink-0" aria-hidden="true" />
             <h2 id="privacy-band-heading" className="text-sm sm:text-base font-bold text-white">
-              India&apos;s fastest zero-upload document tools · No sign-up · No watermarks
+              100% Free · Zero data saved or uploaded · India&apos;s fastest on-device document tools
             </h2>
           </div>
           <Link

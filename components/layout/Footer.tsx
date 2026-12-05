@@ -23,7 +23,7 @@ export function Footer() {
             </p>
             <div className="inline-flex items-center gap-2 rounded-[8px] border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-medium text-white">
               <ShieldCheck className="h-4 w-4 text-[var(--color-sky-cyan)] shrink-0" aria-hidden="true" />
-              <span>No upload · No sign-up</span>
+              <span>100% Free · No data saved · No sign-up</span>
             </div>
           </div>
 

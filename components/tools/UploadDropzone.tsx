@@ -101,7 +101,7 @@ export function UploadDropzone({
           void handleIncoming(e.dataTransfer.files);
         }}
         className={cn(
-          "wh-transition flex flex-col items-center justify-center rounded-[16px] border-2 border-dashed px-4 py-8 sm:px-6 sm:py-12 text-center",
+          "wh-transition flex flex-col items-center justify-center rounded-[16px] border-2 border-dashed px-3.5 py-6 sm:px-6 sm:py-12 text-center",
           isDragging
             ? "border-[var(--color-electric-blue)] bg-[#E8F2FF]"
             : "border-[var(--color-border-soft)] bg-[var(--color-bg-light)] hover:border-[var(--color-electric-blue)]"
@@ -129,19 +129,19 @@ export function UploadDropzone({
             isLoading={validating}
             loadingLabel="Checking file..."
             onClick={() => inputRef.current?.click()}
-            className="w-full sm:w-auto sm:min-w-[260px] min-h-13 sm:min-h-15 rounded-[12px] px-5 sm:px-10 py-3.5 sm:py-4 text-base sm:text-lg font-extrabold shadow-md"
+            className="w-full sm:w-auto sm:min-w-[260px] min-h-12 sm:min-h-14 rounded-[12px] px-5 sm:px-10 py-3 sm:py-4 text-[0.95rem] sm:text-lg font-extrabold shadow-md"
           >
             {label ?? (multiple ? t("common.chooseFiles") : "Select file")}
           </Button>
         </div>
 
-        <p className="mt-3 text-sm font-medium text-[var(--color-navy)]/80">
+        <p className="mt-2.5 sm:mt-3 text-xs sm:text-sm font-medium text-[var(--color-navy)]/80">
           {helperText ?? `${t("common.dropHint")} (${acceptedExtensions.join(", ")})`}
         </p>
 
-        <div className="mt-4 flex items-center justify-center gap-1.5 text-xs font-medium text-[var(--color-navy)]/75">
+        <div className="mt-3 sm:mt-4 flex items-center justify-center gap-1.5 text-[11px] sm:text-xs font-semibold text-[var(--color-navy)]/80">
           <ShieldCheck className="h-4 w-4 text-[var(--color-success)] shrink-0" aria-hidden="true" />
-          <span>Works right on your device · Up to {maxRecommendedMb} MB recommended</span>
+          <span>100% Free · No data saved or uploaded · Works on your device ({maxRecommendedMb} MB max)</span>
         </div>
       </div>
 

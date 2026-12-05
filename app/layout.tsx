@@ -28,9 +28,12 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const gaId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim();
+  const rawGaId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim();
+  const gaId = rawGaId && /^G-[A-Z0-9]+$/i.test(rawGaId) ? rawGaId : undefined;
   const gscVerification = process.env.NEXT_PUBLIC_GSC_VERIFICATION?.trim();
-  const adsenseClient = process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID?.trim();
+  const rawAdsense = process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID?.trim();
+  const adsenseClient =
+    rawAdsense && /^(ca-)?pub-\d+$/i.test(rawAdsense) ? rawAdsense : undefined;
 
   return (
     <html lang="en" className={`${inter.variable} h-full antialiased`}>
@@ -57,7 +60,7 @@ export default function RootLayout({
               strategy="afterInteractive"
             />
             <Script id="ga4-init" strategy="afterInteractive">
-              {`window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', '${gaId}', { anonymize_ip: true });`}
+              {`window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', ${JSON.stringify(gaId)}, { anonymize_ip: true });`}
             </Script>
           </>
         )}

@@ -662,7 +662,7 @@ export function PdfSecurityWorkspace({ tool }: { tool: ToolDefinition }) {
                     src={pagePreviewUrl}
                     alt={`Page ${activePageIndex + 1} redaction canvas`}
                     draggable={false}
-                    className="max-h-[32rem] w-auto block pointer-events-none"
+                    className="max-h-[20rem] sm:max-h-[32rem] max-w-full w-auto block pointer-events-none"
                   />
                   {(boxesByPage[activePageIndex] ?? []).map((b, idx) => (
                     <div

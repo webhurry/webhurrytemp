@@ -16,13 +16,13 @@ export const metadata: Metadata = buildPageMetadata({
 
 export default function GuidesIndexPage() {
   return (
-    <div className="bg-[var(--color-bg-light)] py-8 sm:py-12">
+    <div className="bg-[var(--color-bg-light)] py-4 sm:py-12">
       <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
         <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Guides" }]} />
-        <header className="mb-8 space-y-2">
+        <header className="mb-6 sm:mb-8 space-y-2">
           <h1 className="wh-h1">Document Guides &amp; Tutorials</h1>
-          <p className="text-base sm:text-lg text-[var(--color-navy)]/80 max-w-3xl">
-            Clear, engineering-accurate walkthroughs for PDF compression, redaction, Hindi OCR, and Indian portal document formatting.
+          <p className="text-sm sm:text-lg text-[var(--color-navy)]/80 max-w-3xl">
+            Clear, practical walkthroughs for PDF compression, redaction, Hindi text recognition, and exam form formatting.
           </p>
         </header>
 
