@@ -1,16 +1,17 @@
 "use client";
 
 import React from "react";
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 
 function WebhurryLogoMark({ className = "h-7 w-auto sm:h-8" }: { className?: string }) {
   return (
-    <img
+    <Image
       src="/logo/logo-mark.webp"
       alt=""
       width={426}
       height={280}
-      decoding="async"
+      priority
       className={cn("block shrink-0 object-contain", className)}
     />
   );

@@ -286,5 +286,10 @@ test.describe("Webhurry E2E & Accessibility", () => {
     expect(iconRes.status()).toBe(200);
     const logoRes = await request.get("/logo/logo-icon.webp");
     expect(logoRes.status()).toBe(200);
+    const healthRes = await request.get("/api/health");
+    expect(healthRes.status()).toBe(200);
+    const healthJson = (await healthRes.json()) as { status: string; tools: number };
+    expect(healthJson.status).toBe("ok");
+    expect(healthJson.tools).toBeGreaterThanOrEqual(41);
   });
 });

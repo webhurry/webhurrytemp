@@ -35,6 +35,8 @@ npm run test:e2e    # Playwright E2E + axe-core accessibility tests (desktop & m
 | `NEXT_PUBLIC_GA_MEASUREMENT_ID` | Optional GA4 measurement ID (anonymous aggregate tool events only) |
 | `NEXT_PUBLIC_GSC_VERIFICATION` | Optional Google Search Console verification meta tag token |
 | `NEXT_PUBLIC_ADSENSE_CLIENT_ID` | Optional Google AdSense publisher ID (`ca-pub-...`) |
+| `NEXT_PUBLIC_ADSENSE_SLOT_ID` | Optional default AdSense ad slot ID |
+| `GOOGLE_DRIVE_API_KEY` | Optional server-side Google Drive v3 key for large 500+ file public Drive folders |
 
 ---
 
