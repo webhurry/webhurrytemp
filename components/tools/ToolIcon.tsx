@@ -521,7 +521,6 @@ function renderCustomToolLogo(key: string): React.ReactNode {
       );
 
     case "word-to-pdf":
-    case "pdf-to-word":
       return (
         <>
           <FoldedDoc fill="#2563EB" foldFill="#DBEAFE" x={7} y={5} w={23} h={28} />
@@ -533,8 +532,21 @@ function renderCustomToolLogo(key: string): React.ReactNode {
         </>
       );
 
+    case "pdf-to-word":
+      return (
+        <>
+          <FoldedDoc fill="#DC2626" foldFill="#FECACA" x={7} y={5} w={23} h={28} />
+          <text x="18" y="22.5" textAnchor="middle" fill="#fff" fontSize="8" fontWeight="900" fontFamily="sans-serif">
+            PDF
+          </text>
+          <circle cx="29" cy="28" r="7" fill="#2563EB" />
+          <text x="29" y="31" textAnchor="middle" fill="#fff" fontSize="8.5" fontWeight="900" fontFamily="sans-serif">
+            W
+          </text>
+        </>
+      );
+
     case "excel-to-pdf":
-    case "pdf-to-excel":
       return (
         <>
           <FoldedDoc fill="#059669" foldFill="#D1FAE5" x={7} y={5} w={23} h={28} />
@@ -543,6 +555,20 @@ function renderCustomToolLogo(key: string): React.ReactNode {
           </text>
           <circle cx="29" cy="28" r="7" fill="#DC2626" />
           <path d="M26 28h6M29 25l3 3-3 3" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+        </>
+      );
+
+    case "pdf-to-excel":
+      return (
+        <>
+          <FoldedDoc fill="#DC2626" foldFill="#FECACA" x={7} y={5} w={23} h={28} />
+          <text x="18" y="22.5" textAnchor="middle" fill="#fff" fontSize="8" fontWeight="900" fontFamily="sans-serif">
+            PDF
+          </text>
+          <circle cx="29" cy="28" r="7" fill="#059669" />
+          <text x="29" y="31" textAnchor="middle" fill="#fff" fontSize="8.5" fontWeight="900" fontFamily="sans-serif">
+            X
+          </text>
         </>
       );
 

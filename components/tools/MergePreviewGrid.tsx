@@ -57,6 +57,7 @@ export function MergePreviewGrid({
   const startedIdsRef = useRef<Set<string>>(new Set());
   const dialogRef = useRef<HTMLDialogElement>(null);
   const holdTimerRef = useRef<number | null>(null);
+  const lastSwapAtRef = useRef<number>(0);
   const touchStateRef = useRef<{
     pointerId: number;
     startX: number;
@@ -67,7 +68,7 @@ export function MergePreviewGrid({
   } | null>(null);
 
   const moveItem = (fromIndex: number, toIndex: number) => {
-    if (toIndex < 0 || toIndex >= items.length) return;
+    if (toIndex < 0 || toIndex >= items.length || fromIndex === toIndex) return;
     const copy = [...items];
     const [moved] = copy.splice(fromIndex, 1);
     copy.splice(toIndex, 0, moved);
@@ -79,7 +80,7 @@ export function MergePreviewGrid({
     moveItemRef.current = moveItem;
   });
 
-  // Phone touch-and-hold (200ms) drag reordering across cards
+  // Phone touch-and-hold (190ms) smooth live drag reordering across cards
   useEffect(() => {
     const clearHoldTimer = () => {
       if (holdTimerRef.current !== null) {
@@ -88,15 +89,34 @@ export function MergePreviewGrid({
       }
     };
 
+    const resolveCardIndexAt = (x: number, y: number): number | null => {
+      if (typeof document.elementsFromPoint === "function") {
+        const stack = document.elementsFromPoint(x, y);
+        for (const el of stack) {
+          const card = (el as HTMLElement).closest?.("[data-merge-card-index]") as HTMLElement | null;
+          if (card) {
+            const val = Number(card.getAttribute("data-merge-card-index"));
+            if (!Number.isNaN(val)) return val;
+          }
+        }
+      }
+      const single = document
+        .elementFromPoint(x, y)
+        ?.closest("[data-merge-card-index]") as HTMLElement | null;
+      if (!single) return null;
+      const val = Number(single.getAttribute("data-merge-card-index"));
+      return Number.isNaN(val) ? null : val;
+    };
+
     const handlePointerMove = (e: PointerEvent) => {
       const ts = touchStateRef.current;
       if (!ts || ts.pointerId !== e.pointerId) return;
 
       if (!ts.active) {
-        // Cancel hold if user started scrolling before 200ms hold completed
+        // Allow small thumb micro-drift (18px) during the 190ms hold window before treating as scroll
         const dx = Math.abs(e.clientX - ts.startX);
         const dy = Math.abs(e.clientY - ts.startY);
-        if (dx > 10 || dy > 10) {
+        if (dx > 18 || dy > 18) {
           clearHoldTimer();
           touchStateRef.current = null;
         }
@@ -104,14 +124,15 @@ export function MergePreviewGrid({
       }
 
       e.preventDefault();
-      const target = document
-        .elementFromPoint(e.clientX, e.clientY)
-        ?.closest("[data-merge-card-index]") as HTMLElement | null;
-      if (target) {
-        const idxStr = target.getAttribute("data-merge-card-index");
-        const nextHover = idxStr !== null ? Number(idxStr) : null;
-        if (nextHover !== null && !Number.isNaN(nextHover)) {
-          setHoverIndex(nextHover);
+      const nextHover = resolveCardIndexAt(e.clientX, e.clientY);
+      if (nextHover !== null) {
+        setHoverIndex(nextHover);
+        const now = performance.now();
+        if (nextHover !== ts.fromIndex && now - lastSwapAtRef.current > 70) {
+          lastSwapAtRef.current = now;
+          moveItemRef.current(ts.fromIndex, nextHover);
+          ts.fromIndex = nextHover;
+          setDragIndex(nextHover);
         }
       }
     };
@@ -122,18 +143,14 @@ export function MergePreviewGrid({
       clearHoldTimer();
 
       if (ts.active) {
-        const target = document
-          .elementFromPoint(e.clientX, e.clientY)
-          ?.closest("[data-merge-card-index]") as HTMLElement | null;
-        const idxStr = target?.getAttribute("data-merge-card-index");
-        const toIdx = idxStr ? Number(idxStr) : null;
-        if (toIdx !== null && !Number.isNaN(toIdx) && toIdx !== ts.fromIndex) {
+        const toIdx = resolveCardIndexAt(e.clientX, e.clientY);
+        if (toIdx !== null && toIdx !== ts.fromIndex) {
           moveItemRef.current(ts.fromIndex, toIdx);
         }
         ts.justDragged = true;
         window.setTimeout(() => {
           if (touchStateRef.current === ts) touchStateRef.current = null;
-        }, 120);
+        }, 160);
         setDragIndex(null);
         setHoverIndex(null);
       } else {
@@ -155,7 +172,7 @@ export function MergePreviewGrid({
   const handleCardPointerDown = (e: React.PointerEvent, idx: number) => {
     // Only engage long-press reorder on touch/pen; desktop uses native drag + hover
     if (e.pointerType !== "touch" && e.pointerType !== "pen") return;
-    // Ignore taps directly on small action buttons so Remove / Rotate / Earlier stay instant
+    // Ignore taps directly on small action buttons so Remove / Rotate / Inspect stay instant
     if ((e.target as HTMLElement).closest("button[data-no-hold='true']")) return;
 
     if (holdTimerRef.current !== null) {
@@ -180,7 +197,7 @@ export function MergePreviewGrid({
       if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
         navigator.vibrate(18);
       }
-    }, 200);
+    }, 190);
   };
 
   // Render Page 1 preview thumbnails lazily for newly added PDFs
@@ -339,7 +356,7 @@ export function MergePreviewGrid({
       ) : (
         <ul
           aria-label="PDF preview cards in merge order"
-          className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 sm:gap-4"
+          className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 sm:gap-4"
         >
           {items.map((item, idx) => {
             const preview = previews[item.id];
@@ -352,16 +369,34 @@ export function MergePreviewGrid({
                 key={item.id}
                 data-merge-card-index={idx}
                 draggable
+                style={{ WebkitTouchCallout: "none" }}
+                onContextMenu={(e) => e.preventDefault()}
                 onPointerDown={(e) => handleCardPointerDown(e, idx)}
-                onDragStart={() => setDragIndex(idx)}
+                onDragStart={(e) => {
+                  if (e.dataTransfer) {
+                    e.dataTransfer.effectAllowed = "move";
+                    e.dataTransfer.setData("text/plain", String(idx));
+                  }
+                  setDragIndex(idx);
+                }}
                 onDragOver={(e) => {
                   e.preventDefault();
+                  if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+                  if (dragIndex !== null && dragIndex !== idx) {
+                    const now = performance.now();
+                    if (now - lastSwapAtRef.current > 80) {
+                      lastSwapAtRef.current = now;
+                      moveItem(dragIndex, idx);
+                      setDragIndex(idx);
+                    }
+                  }
                   if (hoverIndex !== idx) setHoverIndex(idx);
                 }}
                 onDragLeave={() => {
                   if (hoverIndex === idx) setHoverIndex(null);
                 }}
-                onDrop={() => {
+                onDrop={(e) => {
+                  e.preventDefault();
                   if (dragIndex !== null && dragIndex !== idx) {
                     moveItem(dragIndex, idx);
                   }
@@ -377,11 +412,13 @@ export function MergePreviewGrid({
                   isDropTarget
                     ? "border-[var(--color-electric-blue)] ring-2 ring-[var(--color-electric-blue)]/50 -translate-y-0.5"
                     : "border-[var(--color-border-soft)] hover:-translate-y-0.5 hover:border-[var(--color-electric-blue)]/80 hover:shadow-md",
-                  isDragging && "opacity-75 scale-[1.02] ring-2 ring-[var(--color-electric-blue)] touch-none z-10"
+                  isDragging
+                    ? "opacity-80 scale-[1.03] ring-2 ring-[var(--color-electric-blue)] shadow-lg touch-none z-10"
+                    : "touch-pan-y"
                 )}
               >
-                {/* Top Badges & Quick Controls */}
-                <div className="mb-2 flex items-center justify-between gap-1">
+                {/* Top Order Badge & Non-Overlapping Quick Action Buttons */}
+                <div className="mb-2 flex items-center justify-between gap-1.5 min-w-0">
                   <div className="flex items-center gap-1 min-w-0">
                     <span
                       className="hidden sm:inline-flex text-[var(--color-text-muted)] cursor-grab"
@@ -390,24 +427,18 @@ export function MergePreviewGrid({
                     >
                       <GripVertical className="h-4 w-4" />
                     </span>
-                    <span className="inline-flex items-center rounded-full bg-[var(--color-navy)] px-2 py-0.5 text-[11px] font-bold text-white">
+                    <span className="inline-flex shrink-0 items-center rounded-full bg-[var(--color-navy)] px-2 py-0.5 text-[11px] font-bold text-white">
                       #{idx + 1}
                     </span>
-                    {preview && preview.pageCount > 0 && (
-                      <span className="truncate rounded-full bg-[var(--color-bg-light)] px-2 py-0.5 text-[11px] font-semibold text-[var(--color-royal-blue)]">
-                        {preview.pageCount}p
-                      </span>
-                    )}
                   </div>
 
-                  <div className="flex items-center gap-0.5 shrink-0">
+                  <div className="flex items-center gap-1 shrink-0">
                     <IconButton
                       data-no-hold="true"
                       aria-label={`Preview pages in ${item.file.name}`}
                       title="Inspect all pages"
-                      size="sm"
+                      size="xs"
                       variant="ghost"
-                      className="h-7 w-7 min-h-7 min-w-7 p-0"
                       onClick={() => openInspector(item)}
                     >
                       <Eye className="h-3.5 w-3.5" aria-hidden="true" />
@@ -416,9 +447,8 @@ export function MergePreviewGrid({
                       data-no-hold="true"
                       aria-label={`Rotate ${item.file.name} 90 degrees`}
                       title="Rotate 90°"
-                      size="sm"
+                      size="xs"
                       variant="ghost"
-                      className="h-7 w-7 min-h-7 min-w-7 p-0"
                       onClick={() => onRotate(item.id)}
                     >
                       <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -427,9 +457,9 @@ export function MergePreviewGrid({
                       data-no-hold="true"
                       aria-label={`Remove ${item.file.name}`}
                       title="Remove PDF"
-                      size="sm"
+                      size="xs"
                       variant="destructive"
-                      className="h-7 w-7 min-h-7 min-w-7 p-0 border-0"
+                      className="border-0"
                       onClick={() => onRemove(item.id)}
                     >
                       <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -478,26 +508,28 @@ export function MergePreviewGrid({
                     </span>
                   )}
                   {!isDragging && !isDropTarget && (
-                    <span className="pointer-events-none absolute bottom-1.5 left-1.5 rounded bg-[#1E1E1E]/75 px-1.5 py-0.5 text-[10px] font-semibold text-white opacity-0 group-hover:opacity-100 wh-transition">
+                    <span className="pointer-events-none hidden sm:inline-block absolute top-1.5 left-1.5 rounded bg-[#1E1E1E]/75 px-1.5 py-0.5 text-[10px] font-semibold text-white opacity-0 group-hover:opacity-100 wh-transition">
                       Click to zoom
                     </span>
                   )}
                 </button>
 
-                {/* Filename, Size & Reorder Buttons */}
+                {/* Filename, Size & Page Count Pill (never overlaps header Eye icon) */}
                 <div className="mt-2.5 flex flex-col gap-2">
-                  <div className="min-w-0">
+                  <div className="min-w-0 space-y-1">
                     <div
                       title={item.file.name}
                       className="truncate text-xs font-bold text-[var(--color-navy)]"
                     >
                       {item.file.name}
                     </div>
-                    <div className="text-[11px] text-[var(--color-text-muted)]">
-                      {formatBytes(item.file.size)}
-                      {preview && preview.pageCount > 0
-                        ? ` · ${preview.pageCount} page${preview.pageCount === 1 ? "" : "s"}`
-                        : ""}
+                    <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-[var(--color-text-muted)]">
+                      <span>{formatBytes(item.file.size)}</span>
+                      {preview && preview.pageCount > 0 && (
+                        <span className="inline-flex shrink-0 items-center rounded-full bg-[var(--color-bg-light)] px-2 py-0.5 text-[10px] font-bold text-[var(--color-royal-blue)]">
+                          {preview.pageCount} page{preview.pageCount === 1 ? "" : "s"}
+                        </span>
+                      )}
                     </div>
                   </div>
 

@@ -18,9 +18,9 @@ const HOME_FAQS = [
     answer: "Never. Every tool is 100% free with zero sign-up and no watermarks.",
   },
   {
-    question: "Does Webhurry support Indian exam forms, A4 passport sheets, EMI schedules, & AI background removal?",
+    question: "Does Webhurry support Office conversion, A4 passport sheets, Universal File Opener & AI tools?",
     answer:
-      "Yes — Webhurry includes neural AI background removal with automatic face lock, an A4 passport photo print sheet maker, editable Passport/PAN resizers, exact KB reducers, EMI calculator with PDF/CSV schedules, and Hindi + English OCR.",
+      "Yes — Webhurry runs Word/Excel/PPT <-> PDF converters, a Universal File Opener (preview PDF, DOCX, XLSX, PPTX, ZIP, video, audio & code without external apps), neural AI background removal with face protection, one-side A4 passport photo print sheets (4 to 40+ copies), EMI schedules, and Hindi + English OCR right on your device.",
   },
   {
     question: "Do Merge PDF or Image to PDF reduce image quality automatically?",

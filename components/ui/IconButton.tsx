@@ -6,8 +6,14 @@ import { cn } from "@/lib/utils";
 export interface IconButtonProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "aria-label"> {
   "aria-label": string;
   variant?: "ghost" | "secondary" | "destructive";
-  size?: "sm" | "md";
+  size?: "xs" | "sm" | "md";
 }
+
+const SIZE_CLASSES: Record<NonNullable<IconButtonProps["size"]>, string> = {
+  xs: "h-7 w-7 p-0",
+  sm: "min-h-10 min-w-10 p-2",
+  md: "min-h-11 min-w-11 p-2.5",
+};
 
 const VARIANT_CLASSES: Record<NonNullable<IconButtonProps["variant"]>, string> = {
   ghost:
@@ -26,7 +32,7 @@ export const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
         type={type}
         className={cn(
           "wh-transition inline-flex items-center justify-center rounded-[8px] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed",
-          size === "sm" ? "min-h-10 min-w-10 p-2" : "min-h-11 min-w-11 p-2.5",
+          SIZE_CLASSES[size],
           VARIANT_CLASSES[variant],
           className
         )}

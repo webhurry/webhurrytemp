@@ -465,4 +465,83 @@ test.describe("Full 45-Tool Stress & Error Audit", () => {
       timeout: 15000,
     });
   });
+
+  test("Zero badge/icon overlaps across phone, tablet, and laptop + all tool logos & live sitemap check", async ({
+    page,
+    request,
+  }) => {
+    test.setTimeout(90_000);
+
+    // 1. Live sitemap.xml contains every registered tool + static pages
+    const sitemapRes = await request.get("/sitemap.xml");
+    expect(sitemapRes.status()).toBe(200);
+    const xml = await sitemapRes.text();
+    for (const tool of TOOL_REGISTRY) {
+      expect(xml, `Missing /${tool.slug} in sitemap.xml`).toContain(`/${tool.slug}<`);
+    }
+
+    // 2. Check all 53 tool logos & zero overflow across phone (375), tablet (768), and laptop (1280)
+    const viewports = [
+      { width: 375, height: 812, name: "mobile" },
+      { width: 768, height: 1024, name: "tablet" },
+      { width: 1280, height: 800, name: "laptop" },
+    ];
+
+    for (const vp of viewports) {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await page.goto("/");
+      const homeAudit = await page.evaluate(() => {
+        const overflow = document.documentElement.scrollWidth > window.innerWidth + 2;
+        const svgs = Array.from(document.querySelectorAll("main svg"));
+        const brokenSvgs = svgs.filter((svg) => {
+          const r = svg.getBoundingClientRect();
+          return r.width < 12 || r.height < 12 || svg.children.length === 0;
+        }).length;
+        return { overflow, svgCount: svgs.length, brokenSvgs };
+      });
+      expect(homeAudit.overflow, `Home overflow on ${vp.name}`).toBe(false);
+      expect(homeAudit.svgCount, `Tool logos rendered on ${vp.name}`).toBeGreaterThanOrEqual(TOOL_REGISTRY.length);
+      expect(homeAudit.brokenSvgs, `Broken SVGs on ${vp.name}`).toBe(0);
+    }
+
+    // 3. Check Merge PDF Preview Grid: Eye button, #1 badge, Rotate, Remove, and Page Count badge NEVER overlap at 375/768/1280
+    const pdf1 = await createMultiPagePdfBuffer(3, "DocOne");
+    const pdf2 = await createMultiPagePdfBuffer(2, "DocTwo");
+    await page.goto("/merge-pdf");
+    await page.locator('input[type="file"]').first().setInputFiles([
+      { name: "first-doc.pdf", mimeType: "application/pdf", buffer: pdf1 },
+      { name: "second-doc.pdf", mimeType: "application/pdf", buffer: pdf2 },
+    ]);
+    await expect(page.locator("li[data-merge-card-index]")).toHaveCount(2);
+    await expect(page.getByText("3 pages").first()).toBeVisible({ timeout: 10000 });
+
+    for (const vp of viewports) {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      const overlapCount = await page.evaluate(() => {
+        const card = document.querySelector("li[data-merge-card-index='0']");
+        if (!card) return -1;
+        const targets = [
+          card.querySelector("span.rounded-full"),
+          card.querySelector('button[aria-label^="Preview pages"]'),
+          card.querySelector('button[aria-label^="Rotate "]'),
+          card.querySelector('button[aria-label^="Remove "]'),
+          Array.from(card.querySelectorAll("span")).find((el) => /\d+\s+pages?/i.test(el.textContent ?? "")),
+        ].filter(Boolean) as HTMLElement[];
+
+        const rects = targets.map((el) => el.getBoundingClientRect());
+        let overlaps = 0;
+        for (let i = 0; i < rects.length; i++) {
+          for (let j = i + 1; j < rects.length; j++) {
+            const a = rects[i];
+            const b = rects[j];
+            if (a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1) {
+              overlaps++;
+            }
+          }
+        }
+        return overlaps;
+      });
+      expect(overlapCount, `Merge Preview card element overlap on ${vp.name}`).toBe(0);
+    }
+  });
 });
