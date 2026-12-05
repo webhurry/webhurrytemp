@@ -6,6 +6,7 @@ import { I18nProvider } from "@/lib/i18n";
 import { ToastProvider } from "@/components/ui/Toast";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
+import { AmbientBackgroundShapes } from "@/components/layout/AmbientBackgroundShapes";
 import { SITE_NAME, SITE_TAGLINE, buildPageMetadata, getSiteUrl } from "@/lib/seo/metadata";
 
 const jakarta = Plus_Jakarta_Sans({
@@ -43,12 +44,13 @@ export default function RootLayout({
           <meta name="google-site-verification" content={gscVerification} />
         )}
       </head>
-      <body className="min-h-full flex flex-col bg-white text-[var(--color-navy)]">
+      <body className="min-h-full flex flex-col bg-[var(--color-page-bg)] text-[var(--color-navy)]">
         <I18nProvider>
           <ToastProvider>
             <Header />
-            <main id="main-content" className="flex-1">
-              {children}
+            <main id="main-content" className="relative flex-1 overflow-x-clip">
+              <AmbientBackgroundShapes />
+              <div className="relative z-10">{children}</div>
             </main>
             <Footer />
           </ToastProvider>

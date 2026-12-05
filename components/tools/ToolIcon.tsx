@@ -75,12 +75,12 @@ function renderCustomToolLogo(key: string): React.ReactNode {
     case "split-pdf":
       return (
         <>
-          <rect x="4" y="7" width="13" height="24" rx="2.5" fill="#EF4444" />
-          <rect x="23" y="7" width="13" height="24" rx="2.5" fill="#0EA5E9" />
-          <path d="M20 4v32" stroke="#101C35" strokeWidth="2" strokeDasharray="3 2.5" strokeLinecap="round" />
-          <circle cx="14.5" cy="30" r="3.2" fill="#fff" stroke="#101C35" strokeWidth="2" />
-          <circle cx="25.5" cy="30" r="3.2" fill="#fff" stroke="#101C35" strokeWidth="2" />
-          <path d="M16.5 27.5l6-8.5M23.5 27.5l-6-8.5" stroke="#101C35" strokeWidth="2.2" strokeLinecap="round" />
+          <rect x="4" y="6" width="12" height="25" rx="2.5" fill="#EF4444" />
+          <rect x="24" y="6" width="12" height="25" rx="2.5" fill="#0EA5E9" />
+          <path d="M20 4v32" stroke="#33333B" strokeWidth="2" strokeDasharray="3 2.5" strokeLinecap="round" />
+          <circle cx="15" cy="30" r="2.8" fill="#fff" stroke="#33333B" strokeWidth="2" />
+          <circle cx="25" cy="30" r="2.8" fill="#fff" stroke="#33333B" strokeWidth="2" />
+          <path d="M16.5 27.5l7.5-14M23.5 27.5l-7.5-14" stroke="#33333B" strokeWidth="2.1" strokeLinecap="round" />
         </>
       );
 
@@ -88,15 +88,15 @@ function renderCustomToolLogo(key: string): React.ReactNode {
     case "reduce-pdf-size-kb":
       return (
         <>
-          <FoldedDoc fill="#10B981" foldFill="#A7F3D0" x={9} y={5} w={22} h={29} />
-          <path d="M4 20h10M11 16l3.5 4-3.5 4" stroke="#065F46" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M36 20H26M29 16l-3.5 4 3.5 4" stroke="#065F46" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M20 1v8M16.5 6.5L20 10l3.5-3.5" stroke="#F59E0B" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
+          <FoldedDoc fill="#10B981" foldFill="#A7F3D0" x={11} y={7} w={18} h={27} />
+          <path d="M3 20h6.5M7 16.5l3 3.5-3 3.5" stroke="#065F46" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M37 20h-6.5M33 16.5l-3 3.5 3 3.5" stroke="#065F46" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M20 3v6.5M17 7l3 3 3-3" stroke="#F59E0B" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
           {key === "reduce-pdf-size-kb" && (
-            <rect x="13" y="25" width="14" height="7" rx="2" fill="#101C35" />
+            <rect x="13" y="25" width="14" height="7.5" rx="2" fill="#33333B" />
           )}
           {key === "reduce-pdf-size-kb" && (
-            <text x="20" y="30.5" textAnchor="middle" fill="#fff" fontSize="5.5" fontWeight="800" fontFamily="system-ui">
+            <text x="20" y="30.8" textAnchor="middle" fill="#fff" fontSize="5.5" fontWeight="800" fontFamily="sans-serif">
               KB
             </text>
           )}
@@ -106,9 +106,22 @@ function renderCustomToolLogo(key: string): React.ReactNode {
     case "rotate-pdf":
       return (
         <>
-          <FoldedDoc fill="#8B5CF6" foldFill="#DDD6FE" x={9} y={7} w={20} h={25} />
-          <path d="M32 18a12 12 0 1 1-4.5-9.4" stroke="#087BFA" strokeWidth="2.6" strokeLinecap="round" />
-          <path d="M29 4.5l.5 5-5 .5" stroke="#087BFA" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+          <g transform="rotate(-7 20 20)">
+            <FoldedDoc fill="#8B5CF6" foldFill="#DDD6FE" x={12} y={10} w={16} h={20} />
+          </g>
+          <path
+            d="M31 28.5A14 14 0 1 1 30.8 11.2"
+            stroke="#087BFA"
+            strokeWidth="2.6"
+            strokeLinecap="round"
+          />
+          <path
+            d="M25.8 11.8l5.4-.2-.4-5.4"
+            stroke="#087BFA"
+            strokeWidth="2.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
         </>
       );
 
@@ -118,7 +131,7 @@ function renderCustomToolLogo(key: string): React.ReactNode {
           <rect x="6" y="5" width="18" height="22" rx="3" fill="#6366F1" />
           <rect x="15" y="12" width="18" height="22" rx="3" fill="#38BDF8" />
           <path d="M12 14l4-4 4 4M16 10v10" stroke="#fff" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M21 25l4 4 4-4M25 29V19" stroke="#101C35" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M21 25l4 4 4-4M25 29V19" stroke="#33333B" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
         </>
       );
 
@@ -127,7 +140,7 @@ function renderCustomToolLogo(key: string): React.ReactNode {
         <>
           <FoldedDoc fill="#CBD5E1" foldFill="#F1F5F9" x={7} y={5} w={20} h={26} />
           <FoldedDoc fill="#F43F5E" foldFill="#FFE4E6" x={12} y={8} w={20} h={26} />
-          <circle cx="29" cy="29" r="7" fill="#101C35" />
+          <circle cx="29" cy="29" r="7" fill="#33333B" />
           <path d="M26 26l6 6M32 26l-6 6" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" />
         </>
       );
@@ -135,9 +148,9 @@ function renderCustomToolLogo(key: string): React.ReactNode {
     case "extract-pdf-pages":
       return (
         <>
-          <FoldedDoc fill="#7C3AED" foldFill="#DDD6FE" x={6} y={7} w={19} h={25} />
-          <rect x="17" y="5" width="16" height="21" rx="2.5" fill="#10B981" />
-          <path d="M21 15h8M26 11l4 4-4 4" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          <FoldedDoc fill="#7C3AED" foldFill="#DDD6FE" x={5} y={8} w={18} h={25} />
+          <FoldedDoc fill="#10B981" foldFill="#A7F3D0" x={16} y={5} w={19} h={25} />
+          <path d="M21 19h8M26 15l3.5 4-3.5 4" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
         </>
       );
 
@@ -155,8 +168,8 @@ function renderCustomToolLogo(key: string): React.ReactNode {
       return (
         <>
           <FoldedDoc fill="#E0E7FF" foldFill="#C7D2FE" x={9} y={6} w={22} h={28} />
-          <path d="M12 4v22h22M6 12h22v22" stroke="#4F46E5" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-          <rect x="14" y="14" width="12" height="10" rx="1.5" fill="#F97316" />
+          <path d="M11 5v20h20M7 11h20v20" stroke="#4F46E5" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+          <rect x="14" y="14" width="10" height="8" rx="1.5" fill="#F97316" />
         </>
       );
 
@@ -174,7 +187,7 @@ function renderCustomToolLogo(key: string): React.ReactNode {
           <FoldedDoc fill="#0D9488" foldFill="#99F6E4" x={7} y={5} w={22} h={28} />
           <path d="M12 14h10M12 19h7" stroke="#fff" strokeWidth="2" strokeLinecap="round" />
           <rect x="21" y="23" width="14" height="12" rx="4" fill="#F97316" />
-          <text x="28" y="31.5" textAnchor="middle" fill="#fff" fontSize="8" fontWeight="800" fontFamily="system-ui">
+          <text x="28" y="31.5" textAnchor="middle" fill="#fff" fontSize="8" fontWeight="800" fontFamily="sans-serif">
             #1
           </text>
         </>
@@ -183,9 +196,13 @@ function renderCustomToolLogo(key: string): React.ReactNode {
     case "add-watermark":
       return (
         <>
-          <FoldedDoc fill="#7C3AED" foldFill="#DDD6FE" x={8} y={5} w={23} h={29} />
-          <path d="M5 27L34 11" stroke="#38BDF8" strokeWidth="5.5" strokeLinecap="round" />
-          <circle cx="28" cy="28" r="5" fill="#F59E0B" />
+          <FoldedDoc fill="#7C3AED" foldFill="#DDD6FE" x={8} y={5} w={22} h={29} />
+          <path d="M13 21.5h12M13 26h8" stroke="#C4B5FD" strokeWidth="2" strokeLinecap="round" />
+          <circle cx="28" cy="27" r="7" fill="#38BDF8" />
+          <path
+            d="M28 22.8l1.2 2.8 3 .4-2.2 2 .5 3-2.5-1.5-2.5 1.5.5-3-2.2-2 3-.4Z"
+            fill="#FDE047"
+          />
         </>
       );
 
@@ -213,10 +230,11 @@ function renderCustomToolLogo(key: string): React.ReactNode {
         <>
           <FoldedDoc fill="#0284C7" foldFill="#BAE6FD" x={7} y={5} w={22} h={29} />
           <circle cx="28" cy="27" r="8" fill="#F59E0B" />
-          <path
-            d="M30.5 23.5a3.2 3.2 0 0 0-4 4l-2.5 2.5 1.8 1.8 2.5-2.5a3.2 3.2 0 0 0 4-4l-1.8 1.8-1.5-1.5 1.5-2.1Z"
-            fill="#101C35"
-          />
+          <g transform="translate(28 27) rotate(-45)">
+            <rect x="-5.5" y="-1.4" width="7.2" height="2.8" rx="1.4" fill="#33333B" />
+            <circle cx="3" cy="0" r="2.7" fill="#33333B" />
+            <rect x="2.6" y="-1.1" width="3.5" height="2.2" fill="#F59E0B" />
+          </g>
         </>
       );
 
@@ -225,8 +243,8 @@ function renderCustomToolLogo(key: string): React.ReactNode {
         <>
           <FoldedDoc fill="#1D4ED8" foldFill="#BFDBFE" x={7} y={5} w={21} h={28} />
           <rect x="19" y="21" width="15" height="13" rx="3" fill="#F59E0B" />
-          <path d="M22.5 21v-3a4 4 0 0 1 8 0v3" stroke="#101C35" strokeWidth="2.4" strokeLinecap="round" />
-          <circle cx="26.5" cy="27.5" r="1.8" fill="#101C35" />
+          <path d="M22.5 21v-3a4 4 0 0 1 8 0v3" stroke="#33333B" strokeWidth="2.4" strokeLinecap="round" />
+          <circle cx="26.5" cy="27.5" r="1.8" fill="#33333B" />
         </>
       );
 
@@ -235,8 +253,8 @@ function renderCustomToolLogo(key: string): React.ReactNode {
         <>
           <FoldedDoc fill="#059669" foldFill="#A7F3D0" x={7} y={5} w={21} h={28} />
           <rect x="19" y="21" width="15" height="13" rx="3" fill="#FBBF24" />
-          <path d="M22.5 21v-3.5a4 4 0 0 1 7.8-1.3" stroke="#101C35" strokeWidth="2.4" strokeLinecap="round" />
-          <circle cx="26.5" cy="27.5" r="1.8" fill="#101C35" />
+          <path d="M22.5 21v-4a4 4 0 0 1 8 0" stroke="#33333B" strokeWidth="2.4" strokeLinecap="round" />
+          <circle cx="26.5" cy="27.5" r="1.8" fill="#33333B" />
         </>
       );
 
@@ -252,9 +270,9 @@ function renderCustomToolLogo(key: string): React.ReactNode {
       return (
         <>
           <FoldedDoc fill="#E2E8F0" foldFill="#CBD5E1" x={8} y={5} w={23} h={29} />
-          <rect x="12" y="13" width="15" height="4" rx="1" fill="#101C35" />
-          <rect x="12" y="20" width="11" height="4" rx="1" fill="#101C35" />
-          <rect x="21" y="24" width="12" height="8" rx="2" transform="rotate(-18 27 28)" fill="#F43F5E" />
+          <rect x="12" y="13" width="15" height="4" rx="1" fill="#33333B" />
+          <rect x="12" y="20" width="11" height="4" rx="1" fill="#33333B" />
+          <rect x="12" y="27" width="14" height="3.5" rx="1" fill="#F43F5E" />
         </>
       );
 
@@ -306,7 +324,7 @@ function renderCustomToolLogo(key: string): React.ReactNode {
         <>
           <MiniPhotoCard frameFill="#F59E0B" x={5} y={5} w={21} h={18} />
           <FoldedDoc fill="#EF4444" foldFill="#FECACA" x={16} y={13} w={19} h={23} />
-          <text x="25.5" y="28" textAnchor="middle" fill="#fff" fontSize="6.5" fontWeight="800" fontFamily="system-ui">
+          <text x="25.5" y="28" textAnchor="middle" fill="#fff" fontSize="6.5" fontWeight="800" fontFamily="sans-serif">
             PDF
           </text>
         </>
@@ -320,7 +338,7 @@ function renderCustomToolLogo(key: string): React.ReactNode {
             T
           </text>
           <rect x="20" y="24" width="14" height="9" rx="2.5" fill="#EF4444" />
-          <text x="27" y="30.5" textAnchor="middle" fill="#fff" fontSize="5.5" fontWeight="800" fontFamily="system-ui">
+          <text x="27" y="30.5" textAnchor="middle" fill="#fff" fontSize="5.5" fontWeight="800" fontFamily="sans-serif">
             PDF
           </text>
         </>
@@ -338,7 +356,7 @@ function renderCustomToolLogo(key: string): React.ReactNode {
       return (
         <>
           <MiniPhotoCard frameFill="#087BFA" x={6} y={8} w={28} h={24} />
-          <path d="M14 26L26 14M21 14h5v5M19 26h-5v-5" stroke="#101C35" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M14 26L26 14M21 14h5v5M19 26h-5v-5" stroke="#33333B" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
         </>
       );
 
@@ -346,7 +364,7 @@ function renderCustomToolLogo(key: string): React.ReactNode {
       return (
         <>
           <MiniPhotoCard frameFill="#F59E0B" x={8} y={8} w={24} h={24} />
-          <path d="M12 4v24h24M4 12h24v24" stroke="#E11D48" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M11 4v21h21M5 11h21v21" stroke="#E11D48" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
         </>
       );
 
@@ -364,7 +382,7 @@ function renderCustomToolLogo(key: string): React.ReactNode {
         <>
           <MiniPhotoCard frameFill="#059669" x={7} y={6} w={26} h={21} />
           <rect x="12" y="24" width="16" height="10" rx="3" fill="#073BFA" />
-          <text x="20" y="31.5" textAnchor="middle" fill="#fff" fontSize="6.5" fontWeight="800" fontFamily="system-ui">
+          <text x="20" y="31.5" textAnchor="middle" fill="#fff" fontSize="6.5" fontWeight="800" fontFamily="sans-serif">
             KB ↓
           </text>
         </>
@@ -409,7 +427,7 @@ function renderCustomToolLogo(key: string): React.ReactNode {
         <>
           <rect x="5" y="7" width="30" height="23" rx="4" fill="#F59E0B" />
           <rect x="8" y="10" width="24" height="17" rx="2" fill="#FFFBEB" />
-          <path d="M12 15h10M12 19h8" stroke="#101C35" strokeWidth="2" strokeLinecap="round" />
+          <path d="M12 15h10M12 19h8" stroke="#33333B" strokeWidth="2" strokeLinecap="round" />
           <circle cx="27" cy="23" r="6" fill="#EF4444" />
           <path d="M24.5 28l-1.5 6 4-2 4 2-1.5-6" fill="#F97316" />
         </>
@@ -430,10 +448,10 @@ function renderCustomToolLogo(key: string): React.ReactNode {
         <>
           <rect x="5" y="5" width="30" height="30" rx="5" fill="#0EA5E9" />
           <rect x="8" y="8" width="24" height="24" rx="3" fill="#F0F9FF" />
-          <text x="20" y="25" textAnchor="middle" fill="#073BFA" fontSize="16" fontWeight="800" fontFamily="sans-serif">
+          <text x="20" y="23.5" textAnchor="middle" fill="#073BFA" fontSize="15" fontWeight="800" fontFamily="sans-serif">
             अ
           </text>
-          <path d="M4 20h32" stroke="#F59E0B" strokeWidth="2.2" strokeLinecap="round" />
+          <path d="M10 27.5h20" stroke="#F59E0B" strokeWidth="2.4" strokeLinecap="round" />
         </>
       );
 

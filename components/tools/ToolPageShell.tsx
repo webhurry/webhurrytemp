@@ -16,7 +16,7 @@ export function ToolPageShell({ tool }: { tool: ToolDefinition }) {
   const related = getRelatedTools(tool, 4);
 
   return (
-    <div className="bg-[var(--color-bg-light)] py-3.5 sm:py-10">
+    <div className="py-3.5 sm:py-10">
       <div className="mx-auto max-w-5xl px-3 sm:px-6 lg:px-8">
         {/* 1. Breadcrumb */}
         <Breadcrumbs
@@ -47,7 +47,7 @@ export function ToolPageShell({ tool }: { tool: ToolDefinition }) {
             </Link>
           </div>
           <h1 className="wh-h1">{tool.name}</h1>
-          <p className="text-sm sm:text-lg font-medium text-[var(--color-navy)]/80 max-w-2xl">
+          <p className="text-sm sm:text-lg font-normal text-[var(--color-text-muted)] max-w-2xl">
             {tool.shortDescription}
           </p>
         </header>

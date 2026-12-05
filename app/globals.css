@@ -7,8 +7,9 @@
   --color-royal-blue: #073BFA;
   --color-white: #FFFFFF;
   --color-navy: #33333B;
-  --color-bg-light: #F3F8FF;
-  --color-border-soft: #DCEBFF;
+  --color-page-bg: #F5F7FB;
+  --color-bg-light: #EFF5FF;
+  --color-border-soft: #DCE6F7;
   --color-text-muted: #52525B;
   --color-success: #16A34A;
   --color-error: #DC2626;
@@ -57,7 +58,7 @@ html {
 }
 
 body {
-  background-color: var(--color-white);
+  background-color: var(--color-page-bg);
   color: var(--color-navy);
   font-family: var(--font-sans);
   font-size: 1rem;

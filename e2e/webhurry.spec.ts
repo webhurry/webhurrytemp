@@ -35,6 +35,18 @@ test.describe("Webhurry E2E & Accessibility", () => {
       page.getByRole("option", { name: /Passport & Exam Photo Resizer/i })
     ).toBeVisible();
 
+    // Desktop mega-menu dropdown test (if wide viewport)
+    const allToolsTrigger = page
+      .getByRole("navigation", { name: "Primary" })
+      .getByRole("button", { name: /All Tools/i });
+    if (await allToolsTrigger.isVisible()) {
+      await allToolsTrigger.click();
+      await expect(page.locator("#desktop-mega-menu")).toBeVisible();
+      await expect(page.locator("#desktop-mega-menu").getByText("Organize PDF")).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(page.locator("#desktop-mega-menu")).toBeHidden();
+    }
+
     // Axe-core accessibility gate
     const a11y = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21aa"])

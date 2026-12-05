@@ -46,7 +46,7 @@ export default function HomePage() {
       />
 
       {/* Clean Minimal Hero + Immediate Tool Grid */}
-      <section className="bg-gradient-to-b from-[#F3F8FF] to-white pt-4 pb-10 sm:pt-8 sm:pb-14">
+      <section className="pt-4 pb-10 sm:pt-8 sm:pb-14">
         <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8">
           <div className="flex flex-col items-center text-center">
             <HomeHeroCopy />
@@ -86,7 +86,7 @@ export default function HomePage() {
       </section>
 
       {/* Compact Guides Strip */}
-      <section aria-labelledby="guides-teaser-heading" className="bg-white py-9">
+      <section aria-labelledby="guides-teaser-heading" className="border-t border-[var(--color-border-soft)] bg-white/80 py-9">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mb-4 flex items-center justify-between gap-4">
             <h2 id="guides-teaser-heading" className="wh-h3">
