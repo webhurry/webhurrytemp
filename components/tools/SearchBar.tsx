@@ -128,8 +128,8 @@ export function SearchBar({ className }: { className?: string }) {
                     )}
                   >
                     <div className="flex min-w-0 items-center gap-3">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-[var(--color-bg-light)] text-[var(--color-royal-blue)]">
-                        <ToolIcon name={tool.icon} className="h-4 w-4" />
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center">
+                        <ToolIcon name={tool.icon} slug={tool.slug} className="h-8 w-8" />
                       </span>
                       <div className="min-w-0">
                         <div className="truncate text-sm font-semibold">
