@@ -178,13 +178,19 @@ export function PdfOrganizeWorkspace({ tool }: { tool: ToolDefinition }) {
           const info = await getPdfInfoAndThumbnails(bytes, 1, 0.2);
           setPageCount(info.pageCount);
         } else {
-          const info = await getPdfInfoAndThumbnails(bytes, 36, 0.38);
+          const maxThumbs = mode === "split-pdf" ? 1 : 36;
+          const thumbScale = mode === "split-pdf" ? 0.15 : 0.38;
+          const info = await getPdfInfoAndThumbnails(bytes, maxThumbs, thumbScale);
           setPageCount(info.pageCount);
           setThumbnails(info.thumbnails);
           setPageOrder(Array.from({ length: info.pageCount }, (_, i) => i));
-          if (mode === "split-pdf" && info.pageCount >= 2) {
-            const mid = Math.ceil(info.pageCount / 2);
-            setSplitRanges(`1-${mid}, ${mid + 1}-${info.pageCount}`);
+          if (mode === "split-pdf") {
+            if (info.pageCount <= 1) {
+              setSplitRanges("1");
+            } else {
+              const mid = Math.ceil(info.pageCount / 2);
+              setSplitRanges(`1-${mid}, ${mid + 1}-${info.pageCount}`);
+            }
           }
         }
       } catch (err) {
@@ -1367,7 +1373,7 @@ export function PdfOrganizeWorkspace({ tool }: { tool: ToolDefinition }) {
               <Button
                 variant="destructive"
                 size="lg"
-                disabled={selectedPages.length === 0 || busy}
+                disabled={selectedPages.length === 0 || busy || loadingPreview}
                 isLoading={busy}
                 onClick={() => setConfirmDeleteOpen(true)}
                 className="w-full sm:w-auto"
@@ -1382,6 +1388,7 @@ export function PdfOrganizeWorkspace({ tool }: { tool: ToolDefinition }) {
                 loadingLabel="Processing..."
                 disabled={
                   busy ||
+                  loadingPreview ||
                   (mode === "merge-pdf" && files.length < 2) ||
                   ((mode === "extract-pdf-pages" || mode === "duplicate-pdf-pages") &&
                     selectedPages.length === 0)

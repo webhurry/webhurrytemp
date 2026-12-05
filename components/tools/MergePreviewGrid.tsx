@@ -56,6 +56,132 @@ export function MergePreviewGrid({
 
   const startedIdsRef = useRef<Set<string>>(new Set());
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const holdTimerRef = useRef<number | null>(null);
+  const touchStateRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    fromIndex: number;
+    active: boolean;
+    justDragged: boolean;
+  } | null>(null);
+
+  const moveItem = (fromIndex: number, toIndex: number) => {
+    if (toIndex < 0 || toIndex >= items.length) return;
+    const copy = [...items];
+    const [moved] = copy.splice(fromIndex, 1);
+    copy.splice(toIndex, 0, moved);
+    onReorder(copy);
+  };
+
+  const moveItemRef = useRef(moveItem);
+  useEffect(() => {
+    moveItemRef.current = moveItem;
+  });
+
+  // Phone touch-and-hold (200ms) drag reordering across cards
+  useEffect(() => {
+    const clearHoldTimer = () => {
+      if (holdTimerRef.current !== null) {
+        window.clearTimeout(holdTimerRef.current);
+        holdTimerRef.current = null;
+      }
+    };
+
+    const handlePointerMove = (e: PointerEvent) => {
+      const ts = touchStateRef.current;
+      if (!ts || ts.pointerId !== e.pointerId) return;
+
+      if (!ts.active) {
+        // Cancel hold if user started scrolling before 200ms hold completed
+        const dx = Math.abs(e.clientX - ts.startX);
+        const dy = Math.abs(e.clientY - ts.startY);
+        if (dx > 10 || dy > 10) {
+          clearHoldTimer();
+          touchStateRef.current = null;
+        }
+        return;
+      }
+
+      e.preventDefault();
+      const target = document
+        .elementFromPoint(e.clientX, e.clientY)
+        ?.closest("[data-merge-card-index]") as HTMLElement | null;
+      if (target) {
+        const idxStr = target.getAttribute("data-merge-card-index");
+        const nextHover = idxStr !== null ? Number(idxStr) : null;
+        if (nextHover !== null && !Number.isNaN(nextHover)) {
+          setHoverIndex(nextHover);
+        }
+      }
+    };
+
+    const handlePointerEnd = (e: PointerEvent) => {
+      const ts = touchStateRef.current;
+      if (!ts || ts.pointerId !== e.pointerId) return;
+      clearHoldTimer();
+
+      if (ts.active) {
+        const target = document
+          .elementFromPoint(e.clientX, e.clientY)
+          ?.closest("[data-merge-card-index]") as HTMLElement | null;
+        const idxStr = target?.getAttribute("data-merge-card-index");
+        const toIdx = idxStr ? Number(idxStr) : null;
+        if (toIdx !== null && !Number.isNaN(toIdx) && toIdx !== ts.fromIndex) {
+          moveItemRef.current(ts.fromIndex, toIdx);
+        }
+        ts.justDragged = true;
+        window.setTimeout(() => {
+          if (touchStateRef.current === ts) touchStateRef.current = null;
+        }, 120);
+        setDragIndex(null);
+        setHoverIndex(null);
+      } else {
+        touchStateRef.current = null;
+      }
+    };
+
+    window.addEventListener("pointermove", handlePointerMove, { passive: false });
+    window.addEventListener("pointerup", handlePointerEnd);
+    window.addEventListener("pointercancel", handlePointerEnd);
+    return () => {
+      clearHoldTimer();
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerup", handlePointerEnd);
+      window.removeEventListener("pointercancel", handlePointerEnd);
+    };
+  }, []);
+
+  const handleCardPointerDown = (e: React.PointerEvent, idx: number) => {
+    // Only engage long-press reorder on touch/pen; desktop uses native drag + hover
+    if (e.pointerType !== "touch" && e.pointerType !== "pen") return;
+    // Ignore taps directly on small action buttons so Remove / Rotate / Earlier stay instant
+    if ((e.target as HTMLElement).closest("button[data-no-hold='true']")) return;
+
+    if (holdTimerRef.current !== null) {
+      window.clearTimeout(holdTimerRef.current);
+    }
+
+    const state = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      fromIndex: idx,
+      active: false,
+      justDragged: false,
+    };
+    touchStateRef.current = state;
+
+    holdTimerRef.current = window.setTimeout(() => {
+      if (touchStateRef.current !== state) return;
+      state.active = true;
+      setDragIndex(idx);
+      setHoverIndex(idx);
+      if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+        navigator.vibrate(18);
+      }
+    }, 200);
+  };
 
   // Render Page 1 preview thumbnails lazily for newly added PDFs
   useEffect(() => {
@@ -150,14 +276,6 @@ export function MergePreviewGrid({
     };
   }, [inspectItem, inspectPageIndex]);
 
-  const moveItem = (fromIndex: number, toIndex: number) => {
-    if (toIndex < 0 || toIndex >= items.length) return;
-    const copy = [...items];
-    const [moved] = copy.splice(fromIndex, 1);
-    copy.splice(toIndex, 0, moved);
-    onReorder(copy);
-  };
-
   const openInspector = (item: ManagedFileItem) => {
     setInspectPageIndex(0);
     setInspectPageCount(Math.max(1, previews[item.id]?.pageCount ?? 1));
@@ -176,7 +294,7 @@ export function MergePreviewGrid({
       {/* Toolbar Header: View toggle & order hint */}
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <span className="text-[var(--color-text-muted)]">
-          Drag cards or use arrows to set the merge order
+          Drag, touch &amp; hold on mobile, or use arrows to reorder
           {totalPagesKnown > 0 ? ` · ${totalPagesKnown} total pages` : ""}
         </span>
 
@@ -232,7 +350,9 @@ export function MergePreviewGrid({
             return (
               <li
                 key={item.id}
+                data-merge-card-index={idx}
                 draggable
+                onPointerDown={(e) => handleCardPointerDown(e, idx)}
                 onDragStart={() => setDragIndex(idx)}
                 onDragOver={(e) => {
                   e.preventDefault();
@@ -255,9 +375,9 @@ export function MergePreviewGrid({
                 className={cn(
                   "group relative flex flex-col rounded-[14px] border bg-white p-2.5 sm:p-3 wh-shadow wh-transition select-none",
                   isDropTarget
-                    ? "border-[var(--color-electric-blue)] ring-2 ring-[var(--color-electric-blue)]/40"
-                    : "border-[var(--color-border-soft)] hover:border-[var(--color-electric-blue)]/70",
-                  isDragging && "opacity-55 scale-[0.98]"
+                    ? "border-[var(--color-electric-blue)] ring-2 ring-[var(--color-electric-blue)]/50 -translate-y-0.5"
+                    : "border-[var(--color-border-soft)] hover:-translate-y-0.5 hover:border-[var(--color-electric-blue)]/80 hover:shadow-md",
+                  isDragging && "opacity-75 scale-[1.02] ring-2 ring-[var(--color-electric-blue)] touch-none z-10"
                 )}
               >
                 {/* Top Badges & Quick Controls */}
@@ -282,6 +402,7 @@ export function MergePreviewGrid({
 
                   <div className="flex items-center gap-0.5 shrink-0">
                     <IconButton
+                      data-no-hold="true"
                       aria-label={`Preview pages in ${item.file.name}`}
                       title="Inspect all pages"
                       size="sm"
@@ -292,6 +413,7 @@ export function MergePreviewGrid({
                       <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                     </IconButton>
                     <IconButton
+                      data-no-hold="true"
                       aria-label={`Rotate ${item.file.name} 90 degrees`}
                       title="Rotate 90°"
                       size="sm"
@@ -302,6 +424,7 @@ export function MergePreviewGrid({
                       <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
                     </IconButton>
                     <IconButton
+                      data-no-hold="true"
                       aria-label={`Remove ${item.file.name}`}
                       title="Remove PDF"
                       size="sm"
@@ -317,7 +440,10 @@ export function MergePreviewGrid({
                 {/* Clickable First-Page Visual Preview Canvas */}
                 <button
                   type="button"
-                  onClick={() => openInspector(item)}
+                  onClick={() => {
+                    if (touchStateRef.current?.justDragged) return;
+                    openInspector(item);
+                  }}
                   aria-label={`Inspect preview of ${item.file.name}`}
                   className="relative flex aspect-[3/4] w-full items-center justify-center overflow-hidden rounded-[8px] border border-[var(--color-border-soft)] bg-[var(--color-bg-light)] p-2 cursor-pointer group/thumb"
                 >
@@ -346,6 +472,16 @@ export function MergePreviewGrid({
                       {rot}°
                     </span>
                   )}
+                  {isDropTarget && (
+                    <span className="absolute inset-x-2 bottom-2 rounded-md bg-[#073BFA]/90 py-1 text-center text-[11px] font-bold text-white shadow-sm">
+                      Drop here (#{idx + 1})
+                    </span>
+                  )}
+                  {!isDragging && !isDropTarget && (
+                    <span className="pointer-events-none absolute bottom-1.5 left-1.5 rounded bg-[#1E1E1E]/75 px-1.5 py-0.5 text-[10px] font-semibold text-white opacity-0 group-hover:opacity-100 wh-transition">
+                      Click to zoom
+                    </span>
+                  )}
                 </button>
 
                 {/* Filename, Size & Reorder Buttons */}
@@ -367,6 +503,7 @@ export function MergePreviewGrid({
 
                   <div className="flex items-center justify-between gap-1.5 border-t border-[var(--color-border-soft)]/70 pt-2">
                     <button
+                      data-no-hold="true"
                       type="button"
                       aria-label={`Move ${item.file.name} earlier`}
                       disabled={idx === 0}
@@ -377,6 +514,7 @@ export function MergePreviewGrid({
                       <span>Earlier</span>
                     </button>
                     <button
+                      data-no-hold="true"
                       type="button"
                       aria-label={`Move ${item.file.name} later`}
                       disabled={idx === items.length - 1}
