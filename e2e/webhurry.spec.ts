@@ -429,4 +429,58 @@ test.describe("Webhurry E2E & Accessibility", () => {
       .analyze();
     expect(a11y.violations).toEqual([]);
   });
+
+  test("Passport Photo A4 Print Sheet Maker renders A4 layout with border/margin/bg options & passes axe-core", async ({
+    page,
+  }) => {
+    const pngBuffer = Buffer.from(VALID_PNG_BASE64, "base64");
+    await page.goto("/passport-photo-sheet-maker");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(
+      "Passport Photo A4 Print Sheet Maker"
+    );
+
+    await page.locator('input[type="file"]').first().setInputFiles({
+      name: "me.png",
+      mimeType: "image/png",
+      buffer: pngBuffer,
+    });
+
+    await expect(page.getByAltText(/Live A4 passport print sheet preview/i)).toBeVisible({
+      timeout: 15000,
+    });
+    await expect(page.getByLabel("Margin Between Photos")).toBeVisible();
+    await expect(page.getByText("Change Photo Background (Optional)", { exact: true })).toBeVisible();
+    await expect(page.getByText("Show photo border", { exact: true })).toBeVisible();
+
+    await page.getByRole("button", { name: /Generate Print Sheet/i }).click();
+    await expect(page.getByText(/Ready to download: me-passport-sheet-a4\.pdf/i)).toBeVisible({
+      timeout: 20000,
+    });
+
+    const a11y = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+      .analyze();
+    expect(a11y.violations).toEqual([]);
+  });
+
+  test("EMI Calculator computes monthly EMI, prepayment savings & passes axe-core", async ({
+    page,
+  }) => {
+    await page.goto("/emi-calculator");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(
+      "EMI Calculator & Loan Schedule"
+    );
+
+    await expect(page.getByTestId("emi-monthly-output")).toContainText("12,399");
+    await page.getByRole("button", { name: "Home Loan" }).click();
+    await expect(page.getByTestId("emi-monthly-output")).toContainText("34,713");
+
+    await page.getByLabel(/Optional Extra Monthly Prepayment/i).fill("10000");
+    await expect(page.getByText(/Prepayment saves/i)).toBeVisible();
+
+    const a11y = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+      .analyze();
+    expect(a11y.violations).toEqual([]);
+  });
 });

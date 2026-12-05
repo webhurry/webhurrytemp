@@ -11,6 +11,8 @@ import { ImageWorkspace } from "./ImageWorkspace";
 import { IndianDocsWorkspace } from "./IndianDocsWorkspace";
 import { DriveSearchWorkspace } from "./DriveSearchWorkspace";
 import { AiDetectorWorkspace } from "./AiDetectorWorkspace";
+import { PassportSheetWorkspace } from "./PassportSheetWorkspace";
+import { EmiCalculatorWorkspace } from "./EmiCalculatorWorkspace";
 
 const PDF_ORGANIZE_MODES = new Set([
   "merge-pdf",
@@ -77,6 +79,12 @@ export function ToolWorkspaceRouter({ tool }: { tool: ToolDefinition }) {
   }
   if (tool.interactionMode === "ai-content-detector") {
     return <AiDetectorWorkspace tool={tool} />;
+  }
+  if (tool.interactionMode === "passport-photo-sheet") {
+    return <PassportSheetWorkspace tool={tool} />;
+  }
+  if (tool.interactionMode === "emi-calculator") {
+    return <EmiCalculatorWorkspace tool={tool} />;
   }
   return <IndianDocsWorkspace tool={tool} />;
 }

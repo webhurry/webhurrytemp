@@ -503,6 +503,34 @@ function renderCustomToolLogo(key: string): React.ReactNode {
         </>
       );
 
+    case "passport-photo-sheet-maker":
+      return (
+        <>
+          <rect x="6" y="4" width="28" height="32" rx="3" fill="#fff" stroke="#087BFA" strokeWidth="2.2" />
+          <rect x="10" y="9" width="8.5" height="10" rx="1.5" fill="#073BFA" />
+          <rect x="21.5" y="9" width="8.5" height="10" rx="1.5" fill="#087BFA" />
+          <rect x="10" y="21.5" width="8.5" height="10" rx="1.5" fill="#38BDF8" />
+          <rect x="21.5" y="21.5" width="8.5" height="10" rx="1.5" fill="#073BFA" />
+        </>
+      );
+
+    case "emi-calculator":
+      return (
+        <>
+          <rect x="7" y="4" width="26" height="32" rx="4" fill="#059669" />
+          <rect x="11" y="8.5" width="18" height="6" rx="1.5" fill="#ECFDF5" />
+          <text x="20" y="13.3" textAnchor="middle" fill="#065F46" fontSize="6" fontWeight="800" fontFamily="sans-serif">
+            ₹ EMI
+          </text>
+          <circle cx="13.5" cy="20" r="2" fill="#fff" />
+          <circle cx="20" cy="20" r="2" fill="#fff" />
+          <circle cx="26.5" cy="20" r="2" fill="#fff" />
+          <circle cx="13.5" cy="27" r="2" fill="#fff" />
+          <circle cx="20" cy="27" r="2" fill="#fff" />
+          <rect x="24.5" y="25" width="4" height="6" rx="1.5" fill="#FDE047" />
+        </>
+      );
+
     default:
       return (
         <>

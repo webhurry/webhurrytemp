@@ -41,7 +41,9 @@ export type ToolInteractionMode =
   | "hindi-ocr"
   | "hindi-pdf-text"
   | "drive-search"
-  | "ai-content-detector";
+  | "ai-content-detector"
+  | "passport-photo-sheet"
+  | "emi-calculator";
 
 export interface ToolFaq {
   question: string;

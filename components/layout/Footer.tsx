@@ -84,9 +84,11 @@ const FOOTER_COLUMNS: FooterColumn[] = [
     links: [
       { label: "Drive Search", href: "/drive-search" },
       { label: "Passport Photo Resizer", href: "/passport-photo-resizer" },
+      { label: "Passport Photo A4 Sheet", href: "/passport-photo-sheet-maker" },
       { label: "Signature Resizer", href: "/signature-resizer" },
       { label: "Reduce Image KB", href: "/reduce-image-size-kb" },
       { label: "Hindi OCR", href: "/hindi-ocr" },
+      { label: "EMI Calculator", href: "/emi-calculator" },
     ],
   },
   {

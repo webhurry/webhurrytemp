@@ -332,5 +332,107 @@ export const INDIAN_TOOLS: ToolDefinition[] = [
     ],
     relatedSlugs: ["exam-form-pdf-maker", "certificates-to-pdf", "merge-pdf", "compress-pdf"],
     keywords: ["google drive search", "search public drive folder by name", "drive link finder download", "student result drive search"]
+  },
+  {
+    slug: "passport-photo-sheet-maker",
+    name: "Passport Photo A4 Print Sheet Maker",
+    nameHi: "पासपोर्ट फ़ोटो A4 प्रिंट शीट मेकर",
+    category: "indian-docs",
+    shortDescription:
+      "Auto-arrange passport photos neatly on A4 paper for printing — with optional background change, borders, spacing, and cut lines.",
+    shortDescriptionHi:
+      "पासपोर्ट साइज फ़ोटो को प्रिंट के लिए A4 पेज पर बॉर्डर, मार्जिन और बैकग्राउंड बदलाव के साथ ऑटो-सेट करें।",
+    seoTitle:
+      "Passport Photo Print Sheet on A4 Paper Free — Auto Grid, Background & Borders | Webhurry",
+    seoDescription:
+      "Create printable A4, 4x6, or Letter passport size photo sheets online right in your browser. Optionally change photo background to white or blue, control margins, borders, and download 300 DPI PDF or JPG.",
+    icon: "Grid",
+    interactionMode: "passport-photo-sheet",
+    isClientSide: true,
+    acceptedMimeTypes: ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"],
+    acceptedExtensions: [".jpg", ".jpeg", ".png", ".webp", ".heic"],
+    maxRecommendedMb: 40,
+    multipleFiles: false,
+    privacyNote:
+      "Background adjustment and 300 DPI A4 sheet rendering run 100% locally on your device.",
+    limitationNote:
+      "When printing the downloaded PDF at home or a print shop, select Actual Size / 100% Scale so each photo matches exact millimeter dimensions.",
+    howToSteps: [
+      "Upload one clear front-facing portrait photo.",
+      "Optionally turn on Change Photo Background to swap to White, Passport Blue, or a custom color.",
+      "Adjust passport dimensions (35×45 mm default), margin between photos, borders, and copies to fit A4.",
+      "Download your 300 DPI print-ready PDF or JPG sheet."
+    ],
+    supportedFormatsSummary: "Input: JPG, PNG, WebP, HEIC. Output: 300 DPI A4 / 4×6 / Letter PDF, JPG, or PNG.",
+    faqs: [
+      {
+        question: "How many 35×45 mm passport photos fit on one A4 sheet?",
+        answer: "With 4 mm spacing and 8 mm margins, 25 to 30 crisp 35×45 mm passport photos fit neatly onto a single A4 page."
+      },
+      {
+        question: "Can I print directly without changing my photo's background?",
+        answer: "Yes. Leave Change Photo Background switched off to keep your original background untouched, or turn it on anytime to swap it to pure white or blue."
+      }
+    ],
+    relatedSlugs: [
+      "passport-photo-resizer",
+      "remove-background",
+      "signature-resizer",
+      "exam-form-pdf-maker"
+    ],
+    keywords: [
+      "passport photo print sheet",
+      "passport size photo a4 paper",
+      "passport photo maker a4",
+      "multi passport photo sheet",
+      "passport photo border margin"
+    ]
+  },
+  {
+    slug: "emi-calculator",
+    name: "EMI Calculator & Loan Schedule",
+    nameHi: "EMI कैलकुलेटर और लोन शेड्यूल",
+    category: "indian-docs",
+    shortDescription:
+      "Calculate monthly loan EMI, total interest, prepayment savings, and download year-wise amortization schedules as PDF or CSV.",
+    shortDescriptionHi:
+      "होम, कार या पर्सनल लोन की मासिक EMI, कुल ब्याज और PDF/CSV शेड्यूल तुरंत देखें।",
+    seoTitle:
+      "EMI Calculator Online India — Home, Car & Personal Loan Schedule PDF | Webhurry",
+    seoDescription:
+      "Free instant Indian Rupee (₹) EMI Calculator with Home, Car, Personal & Education loan presets, extra monthly prepayment savings, interactive chart, and downloadable PDF/CSV amortization table.",
+    icon: "Calculator",
+    interactionMode: "emi-calculator",
+    isClientSide: true,
+    acceptedMimeTypes: [],
+    acceptedExtensions: [],
+    maxRecommendedMb: 1,
+    multipleFiles: false,
+    privacyNote:
+      "All loan numbers, prepayment simulations, and PDF exports are computed privately in your browser.",
+    howToSteps: [
+      "Pick a quick loan preset or enter your Loan Amount (₹), Interest Rate (% p.a.), and Tenure in Years or Months.",
+      "Optionally add an extra monthly prepayment to see interest and months saved.",
+      "Inspect the live Principal vs Interest breakdown and year-by-year schedule, or export PDF/CSV."
+    ],
+    supportedFormatsSummary: "Interactive instant calculator with printable A4 PDF & CSV export.",
+    faqs: [
+      {
+        question: "How is monthly EMI calculated?",
+        answer: "Webhurry uses the standard reducing-balance EMI formula P × r × (1+r)^n / ((1+r)^n − 1) used across Indian banks and NBFCs."
+      },
+      {
+        question: "Can I see how extra monthly prepayments reduce my loan?",
+        answer: "Yes. Enter any amount under Optional Extra Monthly Prepayment to instantly see total interest saved and how many months early the loan closes."
+      }
+    ],
+    relatedSlugs: ["merge-pdf", "compress-pdf", "sign-pdf", "pdf-to-text"],
+    keywords: [
+      "emi calculator",
+      "home loan emi calculator",
+      "car loan emi india",
+      "loan amortization schedule pdf",
+      "emi prepayment calculator"
+    ]
   }
 ];

@@ -101,6 +101,7 @@ const ALL_TOOLS_COLUMNS: MegaColumn[] = [
     slugs: [
       "drive-search",
       "passport-photo-resizer",
+      "passport-photo-sheet-maker",
       "signature-resizer",
       "reduce-image-size-kb",
       "reduce-pdf-size-kb",
@@ -109,6 +110,7 @@ const ALL_TOOLS_COLUMNS: MegaColumn[] = [
       "exam-form-pdf-maker",
       "hindi-ocr",
       "hindi-pdf-text-extractor",
+      "emi-calculator",
     ],
   },
 ];
