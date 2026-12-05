@@ -38,8 +38,14 @@ export default function RootLayout({
     rawAdsense && /^(ca-)?pub-\d+$/i.test(rawAdsense) ? rawAdsense : undefined;
 
   return (
-    <html lang="en" className={`${jakarta.variable} h-full antialiased`}>
+    <html lang="en" suppressHydrationWarning className={`${jakarta.variable} h-full antialiased`}>
       <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{var t=localStorage.getItem('webhurry_theme');if(t==='dark'){document.documentElement.classList.add('dark');document.documentElement.style.colorScheme='dark';}}catch(e){}",
+          }}
+        />
         {gscVerification && (
           <meta name="google-site-verification" content={gscVerification} />
         )}

@@ -53,6 +53,20 @@ export default function TermsPage() {
               You agree not to automate abusive scraping, disrupt service availability, or present Webhurry visual signatures as legally certified digital signatures where official certification is required.
             </p>
           </section>
+
+          <section className="space-y-2">
+            <h2 className="wh-h3">4. Contact Us</h2>
+            <p>
+              For support, bug reports, or general inquiries, email us at{" "}
+              <a
+                href="mailto:contact@webhurry.com"
+                className="font-semibold text-[var(--color-royal-blue)] underline"
+              >
+                contact@webhurry.com
+              </a>
+              .
+            </p>
+          </section>
         </Card>
       </div>
     </div>

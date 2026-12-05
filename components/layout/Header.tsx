@@ -11,6 +11,7 @@ import type { ToolDefinition } from "@/lib/tool-types";
 import { IconButton } from "@/components/ui/IconButton";
 import { ToolIcon } from "@/components/tools/ToolIcon";
 import { BrandLogo } from "./BrandLogo";
+import { ThemeToggle } from "./ThemeToggle";
 
 interface MegaColumn {
   headingEn: string;
@@ -301,7 +302,7 @@ export function Header() {
               "wh-transition inline-flex items-center gap-1.5 rounded-[8px] px-3 py-2 text-[13px] font-bold uppercase tracking-wide whitespace-nowrap",
               pathname === "/workflow"
                 ? "bg-[var(--color-bg-light)] text-[var(--color-royal-blue)] underline decoration-2 underline-offset-4"
-                : "text-[var(--color-royal-blue)] bg-[var(--color-bg-light)] hover:bg-[#E1EEFF]"
+                : "text-[var(--color-royal-blue)] bg-[var(--color-bg-light)] hover:bg-[var(--color-border-soft)]"
             )}
           >
             <Workflow className="h-4 w-4" aria-hidden="true" />
@@ -309,7 +310,9 @@ export function Header() {
           </Link>
         </nav>
 
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 lg:hidden">
+        <div className="flex items-center gap-2 shrink-0">
+          <ThemeToggle />
+
           <IconButton
             aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
             aria-expanded={mobileMenuOpen}
@@ -317,6 +320,7 @@ export function Header() {
             variant="secondary"
             size="sm"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
+            className="lg:hidden"
           >
             {mobileMenuOpen ? (
               <X className="h-5 w-5" aria-hidden="true" />

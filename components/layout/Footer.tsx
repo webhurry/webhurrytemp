@@ -215,12 +215,20 @@ export function Footer() {
               </div>
             ))}
 
-            {/* Clean Developer Column */}
+            {/* Clean Support & Developer Column */}
             <div className="space-y-3">
               <h2 className="text-xs font-bold uppercase tracking-wider text-white">
-                DEVELOPER
+                CONTACT &amp; DEVELOPER
               </h2>
               <ul className="space-y-2 text-xs sm:text-sm text-[#D1D5DB]">
+                <li>
+                  <a
+                    href="mailto:contact@webhurry.com"
+                    className="inline-flex items-center gap-1.5 font-medium text-[#42ADFB] hover:underline whitespace-nowrap wh-transition"
+                  >
+                    contact@webhurry.com
+                  </a>
+                </li>
                 <li>
                   <a
                     href="https://www.linkedin.com/in/kishannishad"

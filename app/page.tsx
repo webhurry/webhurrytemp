@@ -67,7 +67,7 @@ export default function HomePage() {
       {/* Slim 1-Line Privacy Strip */}
       <section
         aria-labelledby="privacy-band-heading"
-        className="border-t border-[var(--color-border-soft)] bg-[var(--color-navy)] py-6 text-white"
+        className="border-t border-[var(--color-border-soft)] bg-[#1B2335] py-6 text-white"
       >
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">

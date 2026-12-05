@@ -6,6 +6,7 @@
   --color-sky-cyan: #24B5F4;
   --color-royal-blue: #073BFA;
   --color-white: #FFFFFF;
+  --color-surface: #FFFFFF;
   --color-navy: #33333B;
   --color-page-bg: #F5F7FB;
   --color-bg-light: #EFF5FF;
@@ -147,13 +148,15 @@ body {
 }
 
 .wh-cta-gradient {
-  background-color: var(--color-royal-blue);
-  background-image: linear-gradient(135deg, var(--color-royal-blue) 0%, var(--color-electric-blue) 100%);
+  background-color: #073BFA;
+  background-image: linear-gradient(135deg, #073BFA 0%, #087BFA 100%);
+  color: #FFFFFF;
 }
 
 .wh-cta-gradient:hover:not(:disabled) {
-  background-color: var(--color-royal-blue);
-  background-image: linear-gradient(135deg, var(--color-royal-blue) 0%, var(--color-sky-cyan) 100%);
+  background-color: #073BFA;
+  background-image: linear-gradient(135deg, #0632D6 0%, #24B5F4 100%);
+  color: #FFFFFF;
 }
 
 /* Subtle ease-out transitions */
@@ -174,7 +177,7 @@ dialog.wh-dialog:modal {
   border: 1px solid var(--color-border-soft);
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-soft);
-  background: var(--color-white);
+  background: var(--color-surface);
   color: var(--color-navy);
   max-width: min(92vw, 34rem);
   width: 100%;
@@ -290,7 +293,7 @@ input[type="range"].wh-range::-moz-range-thumb {
 /* Modern branded select styling with native fallback */
 select.wh-select {
   color: var(--color-navy);
-  background-color: var(--color-white);
+  background-color: var(--color-surface);
   border: 1px solid var(--color-border-soft);
   border-radius: 0.625rem;
   cursor: pointer;
@@ -311,7 +314,7 @@ select.wh-select {
   }
 
   select.wh-select::picker(select) {
-    background-color: var(--color-white);
+    background-color: var(--color-surface);
     color: var(--color-navy);
     border: 1px solid var(--color-border-soft);
     border-radius: 0.75rem;
@@ -343,4 +346,99 @@ select.wh-select {
   select.wh-select option::checkmark {
     color: var(--color-royal-blue);
   }
+}
+
+/* ===========================
+   Premium Dark Theme System
+   =========================== */
+html.dark {
+  color-scheme: dark;
+  --color-electric-blue: #3B82F6;
+  --color-sky-cyan: #38BDF8;
+  --color-royal-blue: #60A5FA;
+  --color-surface: #161B26;
+  --color-navy: #F1F5F9;
+  --color-page-bg: #0D111A;
+  --color-bg-light: #1C2333;
+  --color-border-soft: #2A3449;
+  --color-text-muted: #A3B0C5;
+  --color-success: #4ADE80;
+  --color-error: #F87171;
+  --color-warning: #FBBF24;
+  --color-success-dark: #4ADE80;
+  --color-success-bg: rgba(22, 163, 74, 0.16);
+  --color-error-bg: rgba(220, 38, 38, 0.16);
+  --color-warning-dark: #FCD34D;
+  --color-warning-bg: rgba(217, 119, 6, 0.16);
+  --shadow-soft: 0 2px 6px rgba(0, 0, 0, 0.35), 0 10px 26px rgba(0, 0, 0, 0.45);
+}
+
+/* Adapt white / tinted surfaces cleanly in dark mode while preserving contrast */
+html.dark .bg-white {
+  background-color: #161B26;
+}
+
+html.dark .bg-white\/95 {
+  background-color: rgba(15, 19, 28, 0.92);
+}
+
+html.dark .bg-white\/80 {
+  background-color: rgba(22, 27, 38, 0.85);
+}
+
+html.dark .bg-\[\#EFF6FF\],
+html.dark .bg-\[\#F8FAFC\] {
+  background-color: #1C2333;
+}
+
+html.dark .bg-\[\#2D2E36\] {
+  background-color: #10141D;
+  border-top: 1px solid #2A3449;
+}
+
+/* Keep solid selected pills high-contrast white on vibrant blue */
+html.dark .bg-\[var\(--color-navy\)\].text-white,
+html.dark .bg-\[var\(--color-royal-blue\)\].text-white {
+  background-color: #2563EB;
+  border-color: #3B82F6;
+  color: #FFFFFF;
+}
+
+/* Keep semantic status & match badges legible in dark mode */
+html.dark .bg-\[\#F0FDF4\] {
+  background-color: rgba(22, 163, 74, 0.16);
+  border-color: rgba(74, 222, 128, 0.3);
+  color: #4ADE80;
+}
+
+html.dark .bg-\[\#FEF2F2\] {
+  background-color: rgba(220, 38, 38, 0.18);
+  border-color: rgba(248, 113, 113, 0.35);
+  color: #FCA5A5;
+}
+
+html.dark .bg-\[\#FFFBEB\] {
+  background-color: rgba(217, 119, 6, 0.16);
+  border-color: rgba(251, 191, 36, 0.32);
+  color: #FCD34D;
+}
+
+html.dark .text-\[\#1D4ED8\] {
+  color: #93C5FD;
+}
+
+html.dark .text-\[\#15803D\] {
+  color: #4ADE80;
+}
+
+html.dark .text-\[\#B45309\] {
+  color: #FCD34D;
+}
+
+html.dark .text-\[\#B91C1C\] {
+  color: #FCA5A5;
+}
+
+html.dark dialog.wh-dialog::backdrop {
+  background: rgba(5, 8, 15, 0.72);
 }

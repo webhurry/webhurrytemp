@@ -69,6 +69,20 @@ export default function PrivacyPolicyPage() {
               Because Webhurry does not ingest or retain user files or account profiles, we apply data minimization by architecture. Visitors under the Digital Personal Data Protection (DPDP) Act (India) and the General Data Protection Regulation (GDPR, EU/EEA) retain the right to clear local browser storage at any time and manage ad personalization via browser controls or Google Ad Settings.
             </p>
           </section>
+
+          <section className="space-y-2">
+            <h2 className="wh-h3">6. Contact &amp; Support</h2>
+            <p>
+              For privacy questions, support queries, or feedback, contact us at{" "}
+              <a
+                href="mailto:contact@webhurry.com"
+                className="font-semibold text-[var(--color-royal-blue)] underline"
+              >
+                contact@webhurry.com
+              </a>
+              .
+            </p>
+          </section>
         </Card>
       </div>
     </div>

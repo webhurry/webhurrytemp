@@ -57,11 +57,26 @@ test.describe("Webhurry E2E & Accessibility", () => {
     await page.keyboard.press("Escape");
     await expect(page.locator("#footer-language-menu")).toBeHidden();
 
-    // Axe-core accessibility gate
+    // Axe-core accessibility gate (Light Mode)
     const a11y = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
       .analyze();
     expect(a11y.violations).toEqual([]);
+
+    // Switch to Dark Mode and re-verify WCAG 2.1 AA contrast & support email visibility
+    const themeToggle = page.getByRole("button", { name: /Switch to dark mode/i });
+    await expect(themeToggle).toBeVisible();
+    await themeToggle.click();
+    await expect(page.locator("html")).toHaveClass(/dark/);
+    await expect(page.getByRole("link", { name: "contact@webhurry.com" })).toBeVisible();
+
+    const darkA11y = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+      .analyze();
+    expect(darkA11y.violations).toEqual([]);
+
+    await page.getByRole("button", { name: /Switch to light mode/i }).click();
+    await expect(page.locator("html")).not.toHaveClass(/dark/);
   });
 
   test("key pages pass axe-core WCAG 2.1 AA checks", async ({ page }) => {

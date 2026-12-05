@@ -42,6 +42,20 @@ export default function CookiePolicyPage() {
               When Google AdSense is active, Google uses cookies to serve relevant ads and measure ad performance. Users in the EEA/UK/India can manage personalized ad preferences through Google&apos;s Ad Settings or block third-party cookies in their browser settings without losing access to any Webhurry document tool.
             </p>
           </section>
+
+          <section className="space-y-2">
+            <h2 className="wh-h3">4. Support &amp; Queries</h2>
+            <p>
+              Questions about preferences or cookies? Write to us at{" "}
+              <a
+                href="mailto:contact@webhurry.com"
+                className="font-semibold text-[var(--color-royal-blue)] underline"
+              >
+                contact@webhurry.com
+              </a>
+              .
+            </p>
+          </section>
         </Card>
       </div>
     </div>
