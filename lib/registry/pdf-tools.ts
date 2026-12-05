@@ -676,5 +676,43 @@ export const PDF_TOOLS: ToolDefinition[] = [
     ],
     relatedSlugs: ["flatten-pdf", "signature-resizer", "add-watermark", "protect-pdf"],
     keywords: ["sign pdf", "visual signature pdf", "add signature image to pdf"]
+  },
+  {
+    slug: "ai-content-detector",
+    name: "AI Content Detector",
+    nameHi: "AI कंटेंट डिटेक्टर",
+    category: "pdf",
+    shortDescription: "Estimate AI writing pattern likelihood locally across pasted text, PDFs, or images — zero API.",
+    shortDescriptionHi: "टेक्स्ट, PDF या इमेज में AI लेखन पैटर्न की संभावना जांचें — बिना किसी API या अपलोड के।",
+    seoTitle: "Free AI Content Detector (Text, PDF & Image OCR) — Zero API | Webhurry",
+    seoDescription: "Check pasted text, uploaded PDFs, or screenshots for AI writing patterns right in your browser with sentence-by-sentence breakdown, zero API calls, and zero uploads.",
+    icon: "Sparkles",
+    interactionMode: "ai-content-detector",
+    isClientSide: true,
+    popularRank: 7,
+    acceptedMimeTypes: ["application/pdf", "image/jpeg", "image/png", "image/webp"],
+    acceptedExtensions: [".pdf", ".jpg", ".jpeg", ".png", ".webp"],
+    maxRecommendedMb: 60,
+    multipleFiles: false,
+    privacyNote: "100% private on your device — your pasted text, PDFs, and screenshots never leave your browser and no external AI API is called.",
+    limitationNote: "Uses fast local stylometric & statistical pattern analysis (sentence burstiness, repetition, phrase markers, and human voice signals) rather than an external LLM API. Best treated as a helpful pattern indicator (~70–80% on 100+ word passages), not 100% forensic proof.",
+    howToSteps: [
+      "Choose Paste Text, Upload PDF, or Upload Image / Screenshot.",
+      "Click Analyze AI Patterns (or let Webhurry extract PDF/image text automatically on your device).",
+      "Review the overall pattern percentage, 5-signal breakdown, and sentence highlights."
+    ],
+    supportedFormatsSummary: "Direct text, searchable/scanned PDF (.pdf), JPG, PNG, and WebP images.",
+    faqs: [
+      {
+        question: "Is this AI detector 100% accurate?",
+        answer: "No AI detector — even paid cloud tools — is 100% accurate. Webhurry runs a fast, zero-API stylometric analyzer that spots common AI phrasing, uniform sentence rhythm, and repetition while highlighting specific sentences honestly."
+      },
+      {
+        question: "Are my PDFs, essays, or screenshots uploaded anywhere?",
+        answer: "Never. Text extraction, OCR scanning, and pattern scoring all happen inside your browser on your own device."
+      }
+    ],
+    relatedSlugs: ["pdf-to-text", "hindi-ocr", "pdf-health-checker", "redact-pdf"],
+    keywords: ["ai content detector", "ai text checker pdf image", "no api ai detector", "chatgpt pattern detector"]
   }
 ];

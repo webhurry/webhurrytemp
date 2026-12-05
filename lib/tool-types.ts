@@ -39,7 +39,8 @@ export type ToolInteractionMode =
   | "exam-form-pdf-maker"
   | "hindi-ocr"
   | "hindi-pdf-text"
-  | "drive-search";
+  | "drive-search"
+  | "ai-content-detector";
 
 export interface ToolFaq {
   question: string;

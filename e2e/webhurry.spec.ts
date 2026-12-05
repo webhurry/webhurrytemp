@@ -258,6 +258,34 @@ test.describe("Webhurry E2E & Accessibility", () => {
     expect(a11y.violations).toEqual([]);
   });
 
+  test("AI Content Detector E2E flow: Analyze pasted text, PDF text, and check accessibility", async ({
+    page,
+  }) => {
+    await page.goto("/ai-content-detector");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("AI Content Detector");
+
+    await page.getByRole("button", { name: "Try AI Sample" }).click();
+    await expect(page.getByText(/High AI-Style Patterns/i)).toBeVisible();
+    await expect(page.getByText(/5-Signal Stylometric Breakdown/i)).toBeVisible();
+
+    const pdfBuffer = await createValidPdfBuffer(
+      "Honestly, I didn't expect the deadline to change today. Quick PDF check!"
+    );
+    await page.getByRole("tab", { name: "Upload PDF" }).click();
+    await page.locator('input[type="file"]').first().setInputFiles({
+      name: "essay.pdf",
+      mimeType: "application/pdf",
+      buffer: pdfBuffer,
+    });
+
+    await expect(page.getByText(/Source: essay\.pdf/i)).toBeVisible({ timeout: 10000 });
+
+    const a11y = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+      .analyze();
+    expect(a11y.violations).toEqual([]);
+  });
+
   test("Workflow Builder E2E flow: Chain image/PDF normalization, numbering, and compression", async ({
     page,
   }) => {

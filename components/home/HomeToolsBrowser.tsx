@@ -50,6 +50,7 @@ function matchesFilter(tool: ToolDefinition, group: FilterGroupId): boolean {
       "flatten-pdf",
       "pdf-metadata-editor",
       "pdf-health-checker",
+      "ai-content-detector",
     ].includes(tool.slug);
   }
   if (group === "organize") {

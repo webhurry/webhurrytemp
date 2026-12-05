@@ -74,6 +74,7 @@ const ALL_TOOLS_COLUMNS: MegaColumn[] = [
       "sign-pdf",
       "pdf-metadata-editor",
       "pdf-health-checker",
+      "ai-content-detector",
     ],
   },
   {

@@ -10,6 +10,7 @@ import { ConvertWorkspace } from "./ConvertWorkspace";
 import { ImageWorkspace } from "./ImageWorkspace";
 import { IndianDocsWorkspace } from "./IndianDocsWorkspace";
 import { DriveSearchWorkspace } from "./DriveSearchWorkspace";
+import { AiDetectorWorkspace } from "./AiDetectorWorkspace";
 
 const PDF_ORGANIZE_MODES = new Set([
   "merge-pdf",
@@ -72,6 +73,9 @@ export function ToolWorkspaceRouter({ tool }: { tool: ToolDefinition }) {
   }
   if (tool.interactionMode === "drive-search") {
     return <DriveSearchWorkspace tool={tool} />;
+  }
+  if (tool.interactionMode === "ai-content-detector") {
+    return <AiDetectorWorkspace tool={tool} />;
   }
   return <IndianDocsWorkspace tool={tool} />;
 }

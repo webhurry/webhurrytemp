@@ -480,6 +480,19 @@ function renderCustomToolLogo(key: string): React.ReactNode {
         </>
       );
 
+    case "ai-content-detector":
+      return (
+        <>
+          <FoldedDoc fill="#6366F1" foldFill="#C7D2FE" x={6} y={5} w={22} h={29} />
+          <path d="M11 16h12M11 21h9" stroke="#fff" strokeWidth="2.1" strokeLinecap="round" />
+          <circle cx="28" cy="27" r="7.5" fill="#087BFA" />
+          <path
+            d="M28 21.8l1.2 3.2 3.2 1.2-3.2 1.2-1.2 3.2-1.2-3.2-3.2-1.2 3.2-1.2Z"
+            fill="#FDE047"
+          />
+        </>
+      );
+
     default:
       return (
         <>
