@@ -468,6 +468,18 @@ function renderCustomToolLogo(key: string): React.ReactNode {
         </>
       );
 
+    case "drive-search":
+      return (
+        <>
+          <path d="M14.5 6h10l9 15.5-5 8.5h-10l9-15.5Z" fill="#FBBF24" />
+          <path d="M14.5 6L5.5 21.5l5 8.5 9-15.5Z" fill="#22C55E" />
+          <path d="M10.5 30h18l5-8.5H15.5Z" fill="#087BFA" />
+          <circle cx="27.5" cy="27.5" r="7" fill="#fff" stroke="#33333B" strokeWidth="2.4" />
+          <circle cx="27.5" cy="27.5" r="3.2" fill="#E0F2FE" />
+          <path d="M32.5 32.5L36.5 36.5" stroke="#33333B" strokeWidth="2.8" strokeLinecap="round" />
+        </>
+      );
+
     default:
       return (
         <>

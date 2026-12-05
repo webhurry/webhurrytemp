@@ -294,5 +294,43 @@ export const INDIAN_TOOLS: ToolDefinition[] = [
     ],
     relatedSlugs: ["hindi-ocr", "pdf-to-text", "pdf-health-checker", "text-to-pdf"],
     keywords: ["hindi pdf text extractor", "scanned hindi pdf ocr", "kruti dev pdf to unicode"]
+  },
+  {
+    slug: "drive-search",
+    name: "Drive Search",
+    nameHi: "ड्राइव फ़ाइल खोज",
+    category: "indian-docs",
+    shortDescription: "Paste a public Google Drive folder link, search your name or ID for the closest match, and download.",
+    shortDescriptionHi: "पब्लिक गूगल ड्राइव लिंक पेस्ट करें, अपना नाम या रोल नंबर खोजें और फ़ाइल डाउनलोड करें।",
+    seoTitle: "Public Google Drive Folder Search by Name & Direct Download | Webhurry",
+    seoDescription: "Paste any public Google Drive folder link, search filenames by name, roll number, or keyword with instant closest-match ranking, and download the matching file free.",
+    icon: "Search",
+    interactionMode: "drive-search",
+    isClientSide: false,
+    popularRank: 6,
+    acceptedMimeTypes: [],
+    acceptedExtensions: [],
+    maxRecommendedMb: 0,
+    multipleFiles: false,
+    privacyNote: "Webhurry only reads public 'Anyone with the link' Google Drive listings on demand — zero login required, and neither your pasted link nor your search queries are saved.",
+    limitationNote: "Only works on folders and files shared publicly ('Anyone with the link can view'). Private folders require the owner to enable public link access.",
+    howToSteps: [
+      "Paste any public Google Drive folder or file link (drive.google.com/drive/folders/...).",
+      "Click Load Drive Files to fetch all visible files and subfolders safely.",
+      "Type your name, roll number, or keyword to find the closest match and click Download."
+    ],
+    supportedFormatsSummary: "Public Google Drive folder, file, Docs, Sheets & Slides URLs.",
+    faqs: [
+      {
+        question: "Do I need to sign in to my Google account to search a public Drive link?",
+        answer: "No. Webhurry reads public 'Anyone with the link' Drive listings directly with zero Google login or account permissions."
+      },
+      {
+        question: "What if my spelling is slightly different from the filename?",
+        answer: "Drive Search ranks exact, out-of-order word matches (for example 'First Last' matching 'Last_First.pdf'), partial prefixes, and small spelling typos so your closest matches always appear first."
+      }
+    ],
+    relatedSlugs: ["exam-form-pdf-maker", "certificates-to-pdf", "merge-pdf", "compress-pdf"],
+    keywords: ["google drive search", "search public drive folder by name", "drive link finder download", "student result drive search"]
   }
 ];

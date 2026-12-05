@@ -9,6 +9,7 @@ import { PdfSecurityWorkspace } from "./PdfSecurityWorkspace";
 import { ConvertWorkspace } from "./ConvertWorkspace";
 import { ImageWorkspace } from "./ImageWorkspace";
 import { IndianDocsWorkspace } from "./IndianDocsWorkspace";
+import { DriveSearchWorkspace } from "./DriveSearchWorkspace";
 
 const PDF_ORGANIZE_MODES = new Set([
   "merge-pdf",
@@ -68,6 +69,9 @@ export function ToolWorkspaceRouter({ tool }: { tool: ToolDefinition }) {
   }
   if (IMAGE_MODES.has(tool.interactionMode)) {
     return <ImageWorkspace tool={tool} />;
+  }
+  if (tool.interactionMode === "drive-search") {
+    return <DriveSearchWorkspace tool={tool} />;
   }
   return <IndianDocsWorkspace tool={tool} />;
 }

@@ -12,6 +12,7 @@ import {
   Zap,
 } from "lucide-react";
 import { SUPPORTED_LANGUAGES, useI18n } from "@/lib/i18n";
+import { TOOL_REGISTRY } from "@/lib/tool-registry";
 import { cn } from "@/lib/utils";
 
 function LinkedInIcon({ className = "h-4 w-4" }: { className?: string }) {
@@ -51,7 +52,7 @@ const FOOTER_COLUMNS: FooterColumn[] = [
     title: "PRODUCT",
     links: [
       { label: "Home", href: "/" },
-      { label: "All 40 Tools", href: "/tools" },
+      { label: `All ${TOOL_REGISTRY.length} Tools`, href: "/tools" },
       { label: "Workflow Builder", href: "/workflow" },
       { label: "Practical Guides", href: "/guides" },
     ],
@@ -79,10 +80,10 @@ const FOOTER_COLUMNS: FooterColumn[] = [
   {
     title: "INDIAN DOCS",
     links: [
+      { label: "Drive Search", href: "/drive-search" },
       { label: "Passport Photo Resizer", href: "/passport-photo-resizer" },
       { label: "Signature Resizer", href: "/signature-resizer" },
       { label: "Reduce Image KB", href: "/reduce-image-size-kb" },
-      { label: "Reduce PDF KB", href: "/reduce-pdf-size-kb" },
       { label: "Hindi OCR", href: "/hindi-ocr" },
     ],
   },

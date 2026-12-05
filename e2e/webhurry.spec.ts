@@ -173,6 +173,67 @@ test.describe("Webhurry E2E & Accessibility", () => {
     await expect(page.getByText(/Ready to download:/i)).toBeVisible({ timeout: 10000 });
   });
 
+  test("Drive Search E2E flow: Load public Drive listing, rank closest name match, expose download link", async ({
+    page,
+  }) => {
+    await page.route("**/api/drive-search", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          folderId: "1SamplePublicFolderId001",
+          kind: "folder",
+          scannedSubfolders: 1,
+          entries: [
+            {
+              id: "file-aman-01",
+              title: "Aman_Sharma_Roll101_Result.pdf",
+              kind: "file",
+              viewUrl: "https://drive.google.com/file/d/file-aman-01/view",
+              downloadUrl: "https://drive.google.com/uc?export=download&id=file-aman-01",
+              folderPath: "Semester 4",
+            },
+            {
+              id: "file-kishan-02",
+              title: "Nishad_Kishan_Roll102_Certificate.pdf",
+              kind: "file",
+              viewUrl: "https://drive.google.com/file/d/file-kishan-02/view",
+              downloadUrl: "https://drive.google.com/uc?export=download&id=file-kishan-02",
+              folderPath: "Semester 4",
+            },
+          ],
+        }),
+      });
+    });
+
+    await page.goto("/drive-search");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Drive Search");
+
+    await page
+      .getByLabel(/Paste Public Google Drive Link/i)
+      .fill("https://drive.google.com/drive/folders/1SamplePublicFolderId001");
+    await page.getByRole("button", { name: "Load Drive Files" }).click();
+
+    const searchBox = page.getByRole("searchbox");
+    await expect(searchBox).toBeVisible();
+    await searchBox.fill("Kishan Nishad");
+
+    await expect(page.getByText("Nishad_Kishan_Roll102_Certificate.pdf")).toBeVisible();
+    await expect(page.getByText("Exact Match")).toBeVisible().catch(async () => {
+      await expect(page.getByText("Close Match")).toBeVisible();
+    });
+    const downloadLink = page.getByRole("link", { name: "Download" }).first();
+    await expect(downloadLink).toHaveAttribute(
+      "href",
+      "https://drive.google.com/uc?export=download&id=file-kishan-02"
+    );
+
+    const a11y = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+      .analyze();
+    expect(a11y.violations).toEqual([]);
+  });
+
   test("Workflow Builder E2E flow: Chain image/PDF normalization, numbering, and compression", async ({
     page,
   }) => {

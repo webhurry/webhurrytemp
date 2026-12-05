@@ -38,7 +38,8 @@ export type ToolInteractionMode =
   | "certificates-to-pdf"
   | "exam-form-pdf-maker"
   | "hindi-ocr"
-  | "hindi-pdf-text";
+  | "hindi-pdf-text"
+  | "drive-search";
 
 export interface ToolFaq {
   question: string;

@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { Menu, X, Workflow, ChevronDown, ArrowRight } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { getToolBySlug, getToolHref } from "@/lib/tool-registry";
+import { TOOL_REGISTRY, getToolBySlug, getToolHref } from "@/lib/tool-registry";
 import type { ToolDefinition } from "@/lib/tool-types";
 import { IconButton } from "@/components/ui/IconButton";
 import { ToolIcon } from "@/components/tools/ToolIcon";
@@ -97,6 +97,7 @@ const ALL_TOOLS_COLUMNS: MegaColumn[] = [
     headingEn: "Exam & India Docs",
     headingHi: "परीक्षा और दस्तावेज़",
     slugs: [
+      "drive-search",
       "passport-photo-resizer",
       "signature-resizer",
       "reduce-image-size-kb",
@@ -384,7 +385,11 @@ export function Header() {
                 onClick={() => setActiveDesktopMenu(null)}
                 className="inline-flex items-center gap-1.5 text-[var(--color-royal-blue)] hover:underline"
               >
-                <span>{locale === "hi" ? "सभी 40 टूल्स देखें" : "Browse all 40 tools"}</span>
+                <span>
+                  {locale === "hi"
+                    ? `सभी ${TOOL_REGISTRY.length} टूल्स देखें`
+                    : `Browse all ${TOOL_REGISTRY.length} tools`}
+                </span>
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
               <Link
