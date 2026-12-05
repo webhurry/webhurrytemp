@@ -32,7 +32,7 @@ export default function PrivacyPolicyPage() {
               <strong>We do not upload, transfer, log, or store your PDFs, photos, signatures, or passwords on any Webhurry server.</strong> Your files stay on your device only while you work with them and clear automatically when you start over or close/refresh the browser tab.
             </p>
             <p>
-              <em>Language packs for text recognition (OCR):</em> When using Hindi or English OCR tools, your browser downloads free public language files once if not already saved on your device; your document image itself never leaves your device.
+              <em>On-device OCR &amp; AI vision packs:</em> When using Hindi/English OCR, neural background removal, or face detection tools, your browser fetches open client-side WASM/model files if not yet cached; your personal photos, faces, and documents themselves never leave your device.
             </p>
             <p>
               <em>Future online tools:</em> If Webhurry adds any tool in the future that needs a server to run (such as Office conversions), it will be clearly marked before you choose a file and will delete files right after completion. Right now, every active file tool runs 100% on your device.

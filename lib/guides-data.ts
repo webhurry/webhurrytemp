@@ -279,6 +279,64 @@ export const GUIDES: GuideArticle[] = [
       },
     ],
   },
+  {
+    slug: "remove-and-change-photo-background-with-ai-face-lock",
+    title: "How to Remove & Change Photo Backgrounds Online With AI Face Protection",
+    description:
+      "Learn how on-device neural segmentation and automatic face detection isolate portraits cleanly without erasing hair, glasses, or facial features — and swap to white, blue, or custom photos.",
+    readTimeMinutes: 4,
+    updatedAt: "2026-12-05",
+    categoryLabel: "Image Editing & AI",
+    relatedToolSlugs: [
+      "remove-background",
+      "passport-photo-sheet-maker",
+      "passport-photo-resizer",
+      "compress-image",
+    ],
+    sections: [
+      {
+        heading: "Why ordinary color-eraser tools ruin portrait photos",
+        paragraphs: [
+          "Simple flood-fill background removers only compare pixel color brightness. Whenever hair strands, eyeglasses, white shirts, or skin shadows sit near the backdrop color, basic erasers cut holes straight through faces or leave jagged fringes.",
+        ],
+      },
+      {
+        heading: "How neural segmentation + automatic face lock fixes cutout errors",
+        paragraphs: [
+          "Open Remove & Change Background on Webhurry to run browser-side neural subject segmentation paired with automatic face detection. Facial features are locked against accidental erasure, while hair and shoulders separate cleanly from busy rooms or outdoor scenes. Once extracted, click Pure White, Passport Blue, Transparent PNG, or upload any custom backdrop photo in real time.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "create-a4-passport-size-photo-print-sheet",
+    title: "How to Arrange & Print Passport Size Photos on A4 Paper at Home",
+    description:
+      "Create true-to-millimeter 35×45 mm A4 printable passport photo sheets with optional white/blue background change, custom margins, cut borders, and 300 DPI PDF export.",
+    readTimeMinutes: 4,
+    updatedAt: "2026-12-05",
+    categoryLabel: "Indian Document Prep",
+    relatedToolSlugs: [
+      "passport-photo-sheet-maker",
+      "remove-background",
+      "passport-photo-resizer",
+      "signature-resizer",
+    ],
+    sections: [
+      {
+        heading: "Formatting exact millimeter dimensions without cropping heads",
+        paragraphs: [
+          "Indian passport, visa, and job forms generally use 35×45 mm photos (or 2×2 inch / 51×51 mm for US/overseas visas). Webhurry's Passport Photo A4 Print Sheet Maker automatically locates faces and eyes inside your portrait so every copy leaves natural headroom and centered shoulders before tiling 25 to 30 crisp copies onto one A4 sheet.",
+        ],
+      },
+      {
+        heading: "Printing at exact 100% scale cleanly",
+        paragraphs: [
+          "Turn on Change Photo Background if you want an instant pure white or passport blue backdrop, adjust margins between photos and scissor cut guides, and download the 300 DPI Print PDF. In your printer dialog, select Actual Size / 100% Scale (disable Fit to Page) so every photo measures an exact 35×45 mm after trimming.",
+        ],
+      },
+    ],
+  },
 ];
 
 export function getGuideBySlug(slug: string): GuideArticle | undefined {

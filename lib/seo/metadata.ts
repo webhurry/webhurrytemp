@@ -3,7 +3,8 @@ import type { ToolDefinition } from "@/lib/tool-types";
 import { CATEGORIES, getToolHref } from "@/lib/tool-registry";
 
 export const SITE_NAME = "Webhurry";
-export const SITE_TAGLINE = "India's fastest free, private PDF, image, OCR, and exam document tools — right on your device.";
+export const SITE_TAGLINE =
+  "India's fastest free, private PDF, AI background remover, A4 passport photo sheet, EMI calculator, OCR, and exam document tools — right on your device.";
 
 export function getSiteUrl(): string {
   const envUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();

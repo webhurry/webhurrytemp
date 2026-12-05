@@ -92,12 +92,14 @@ const FOOTER_COLUMNS: FooterColumn[] = [
     ],
   },
   {
-    title: "LEGAL",
+    title: "LEGAL & SITE",
     links: [
+      { label: "About Webhurry", href: "/about" },
       { label: "Contact Us", href: "/contact" },
       { label: "Privacy Policy", href: "/privacy" },
       { label: "Cookie Policy", href: "/cookies" },
       { label: "Terms & Conditions", href: "/terms" },
+      { label: "Sitemap (XML)", href: "/sitemap.xml" },
     ],
   },
 ];

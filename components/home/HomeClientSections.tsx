@@ -63,15 +63,15 @@ export function RecentToolsBand() {
 const HERO_PHRASES = {
   en: [
     "work with PDFs.",
-    "resize exam docs.",
-    "compress fast.",
-    "run Hindi OCR.",
+    "remove backgrounds cleanly.",
+    "print A4 passport sheets.",
+    "calculate EMI & OCR.",
   ],
   hi: [
     "PDF एडिट करें।",
-    "परीक्षा फ़ॉर्म तैयार करें।",
-    "तेज़ कंप्रेस करें।",
-    "हिंदी OCR चलाएं।",
+    "बैकग्राउंड हटाएं।",
+    "A4 पासपोर्ट शीट बनाएं।",
+    "EMI व हिंदी OCR चलाएं।",
   ],
 };
 

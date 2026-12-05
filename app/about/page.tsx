@@ -8,9 +8,9 @@ import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Card } from "@/components/ui/Card";
 
 export const metadata: Metadata = buildPageMetadata({
-  title: "About Webhurry — Privacy-First On-Device Document Tools",
+  title: "About Webhurry — Privacy-First AI, PDF, Image & Exam Document Tools",
   description:
-    "Learn about Webhurry, founded by Kishan Nishad to deliver free, fast, zero-login PDF, image, OCR, exam form, and public Drive search utilities directly in your browser.",
+    "Learn about Webhurry, founded by Kishan Nishad to deliver free, zero-login PDF tools, neural AI background removal with face protection, A4 passport photo sheets, EMI schedules, OCR, and Drive search right on your device.",
   path: "/about",
 });
 
@@ -23,7 +23,7 @@ export default function AboutPage() {
         <header className="mb-8 space-y-3">
           <h1 className="wh-h1">About Webhurry</h1>
           <p className="text-base sm:text-lg leading-relaxed text-[var(--color-text-muted)] max-w-3xl">
-            Webhurry builds fast, clean, zero-login PDF, image, OCR, exam preparation, and public Drive search utilities that run right on your own device.
+            Webhurry builds {TOOL_REGISTRY.length} fast, zero-login PDF, neural AI image editing, A4 passport printing, financial calculation, OCR, exam preparation, and Drive search tools that run directly inside your browser.
           </p>
         </header>
 
@@ -31,7 +31,7 @@ export default function AboutPage() {
           <Card padding="lg" className="space-y-4">
             <h2 className="wh-h3">Why Webhurry Exists</h2>
             <p className="text-sm sm:text-base leading-relaxed text-[var(--color-navy)]">
-              Students, job applicants, and working professionals run into the same frustrating hurdle every week: online portals demand specific KB limits, cropped signatures, combined PDF certificates, or searching a single name inside a giant public Google Drive link — and most random websites force sign-ups, plaster watermarks, or upload private identity documents to unknown servers.
+              Students, job applicants, and working professionals run into the same frustrating hurdles every week: strict KB upload limits, formatting passport photo sheets for printing, changing messy photo backgrounds cleanly without erasing hair or faces, merging PDFs in the exact right order, or locating one document inside a giant public Google Drive link — while most websites demand sign-ups, slap on watermarks, downgrade file quality, or upload sensitive IDs to unknown servers.
             </p>
             <p className="text-sm sm:text-base leading-relaxed text-[var(--color-navy)]">
               Webhurry was created by{" "}
@@ -43,16 +43,16 @@ export default function AboutPage() {
               >
                 Kishan Nishad
               </a>{" "}
-              so all {TOOL_REGISTRY.length} essential utilities stay 100% free, instant, watermark-free, and engineered for on-device privacy.
+              so all {TOOL_REGISTRY.length} utilities stay 100% free, instant, watermark-free, lossless where clarity matters, and engineered for on-device privacy.
             </p>
           </Card>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <Card className="space-y-2">
               <ShieldCheck className="h-6 w-6 text-[var(--color-electric-blue)]" aria-hidden="true" />
-              <h2 className="text-base font-bold text-[var(--color-navy)]">On-Device First</h2>
+              <h2 className="text-base font-bold text-[var(--color-navy)]">On-Device AI &amp; Workers</h2>
               <p className="text-xs sm:text-sm leading-relaxed text-[var(--color-text-muted)]">
-                PDFs, photos, signatures, and OCR run directly inside your browser using local processing without uploading personal files to Webhurry servers.
+                PDF workers, neural background segmentation, MediaPipe face detection, OCR, and EMI math all execute inside your browser without uploading personal files.
               </p>
             </Card>
 
@@ -60,38 +60,50 @@ export default function AboutPage() {
               <Lock className="h-6 w-6 text-[var(--color-success)]" aria-hidden="true" />
               <h2 className="text-base font-bold text-[var(--color-navy)]">Zero Data Retained</h2>
               <p className="text-xs sm:text-sm leading-relaxed text-[var(--color-text-muted)]">
-                No accounts, no profiles, and no file storage. Temporary object links clear cleanly when you reset or close the tab.
+                No accounts, no profiles, and no server storage. Files stay strictly in local browser memory and clear when you reset or close the tab.
               </p>
             </Card>
 
             <Card className="space-y-2">
               <Zap className="h-6 w-6 text-[#D97706]" aria-hidden="true" />
-              <h2 className="text-base font-bold text-[var(--color-navy)]">Honest Disclaimers</h2>
+              <h2 className="text-base font-bold text-[var(--color-navy)]">Lossless &amp; Transparent</h2>
               <p className="text-xs sm:text-sm leading-relaxed text-[var(--color-text-muted)]">
-                Every limitation is documented transparently — from visual-only signatures vs Aadhaar eSign to public-only sharing requirements in Drive Search.
+                Merge PDF and Image-to-PDF preserve original quality with zero auto-compression, and every tool documents honest technical boundaries clearly.
               </p>
             </Card>
           </div>
 
           <Card padding="lg" className="space-y-4">
             <h2 className="wh-h3">What You Can Do on Webhurry</h2>
-            <ul className="space-y-2.5 text-sm sm:text-base text-[var(--color-navy)]">
+            <ul className="space-y-3 text-sm sm:text-base text-[var(--color-navy)]">
               <li className="flex items-start gap-2.5">
                 <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-[var(--color-success)]" aria-hidden="true" />
                 <span>
-                  <strong>Organize, Optimize &amp; Secure PDFs:</strong> Merge, split, reorder, rotate, crop, add page numbers, watermark, flatten, protect with passwords, and permanently redact sensitive areas.
+                  <strong>Visual PDF Merge, Organization &amp; Security:</strong> Reorder PDFs with live Page 1 visual preview cards (desktop drag-and-drop plus mobile touch-and-hold), inspect every page in a zoom lightbox, rotate per file, split, crop, resize, watermark, flatten, encrypt with passwords, or permanently redact sensitive boxes — with zero unwanted auto-compression when merging.
                 </span>
               </li>
               <li className="flex items-start gap-2.5">
                 <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-[var(--color-success)]" aria-hidden="true" />
                 <span>
-                  <strong>Convert &amp; Edit Images:</strong> Convert between PDF, JPG, PNG, WebP, Text, and HTML; compress, crop, resize, or hit strict KB size limits cleanly.
+                  <strong>3-Level PDF Compression &amp; Exact KB Leveler:</strong> Pick Extreme, Recommended, or Less compression, or dial in an exact KB ceiling for strict portal uploads.
                 </span>
               </li>
               <li className="flex items-start gap-2.5">
                 <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-[var(--color-success)]" aria-hidden="true" />
                 <span>
-                  <strong>Indian Exam Docs &amp; Drive Search:</strong> Editable Passport/PAN photo &amp; signature formatters, Hindi + English OCR, Workflow pipelines, and fast name search across public Google Drive folders.
+                  <strong>Neural AI Background Remover &amp; Backdrop Changer:</strong> Automatically detects faces to lock eyes and skin from accidental erasure, isolates portraits or objects cleanly with neural WASM segmentation, and swaps backgrounds to Transparent PNG, Pure White, Passport Blue, studio colors, or custom photos.
+                </span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-[var(--color-success)]" aria-hidden="true" />
+                <span>
+                  <strong>Passport Photo A4 Print Sheet Maker &amp; Exam Prep:</strong> Auto-detects faces for smart passport head-and-shoulder framing on 300 DPI A4, 4×6, or Letter sheets with optional AI background change, custom margins between photos, borders, and scissor cut lines — alongside PAN/exam photo resizers and strict KB targets.
+                </span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-[var(--color-success)]" aria-hidden="true" />
+                <span>
+                  <strong>EMI Loan Calculator, Hindi/English OCR, AI Content Detector &amp; Drive Search:</strong> Compute monthly EMI &amp; prepayment savings with downloadable PDF/CSV schedules, extract Hindi/English text via OCR, run local statistical AI writing analysis, search public Google Drive links, and chain multi-step PDF workflows.
                 </span>
               </li>
             </ul>

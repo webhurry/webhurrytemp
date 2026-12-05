@@ -18,9 +18,14 @@ const HOME_FAQS = [
     answer: "Never. Every tool is 100% free with zero sign-up and no watermarks.",
   },
   {
-    question: "Does Webhurry support Indian exam forms & Hindi OCR?",
+    question: "Does Webhurry support Indian exam forms, A4 passport sheets, EMI schedules, & AI background removal?",
     answer:
-      "Yes — editable Passport and PAN photo/signature resizers, exact KB size reducers, and Hindi + English text extraction (OCR) are all built in.",
+      "Yes — Webhurry includes neural AI background removal with automatic face lock, an A4 passport photo print sheet maker, editable Passport/PAN resizers, exact KB reducers, EMI calculator with PDF/CSV schedules, and Hindi + English OCR.",
+  },
+  {
+    question: "Do Merge PDF or Image to PDF reduce image quality automatically?",
+    answer:
+      "Never. Merge PDF and Image-to-PDF embed your original files losslessly without unwanted auto-compression. Use Compress PDF or Compress Image only when you explicitly want to shrink file size.",
   },
 ];
 
