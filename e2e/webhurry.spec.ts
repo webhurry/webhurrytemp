@@ -68,6 +68,12 @@ test.describe("Webhurry E2E & Accessibility", () => {
     await expect(themeToggle).toBeVisible();
     await themeToggle.click();
     await expect(page.locator("html")).toHaveClass(/dark/);
+    await expect(page.locator("body")).toHaveCSS("background-color", "rgb(30, 30, 30)");
+    await expect(page.getByRole("combobox")).toHaveCSS("background-color", "rgb(37, 37, 38)");
+    await expect(page.getByRole("link", { name: "Workflows" })).toHaveCSS(
+      "background-color",
+      "rgb(45, 45, 48)"
+    );
     await expect(page.getByRole("link", { name: "contact@webhurry.com" })).toBeVisible();
 
     const darkA11y = await new AxeBuilder({ page })

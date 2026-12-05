@@ -22,7 +22,7 @@ export function ThemeToggle({ className }: { className?: string }) {
       className={cn(
         "group relative inline-flex h-9 items-center gap-1.5 rounded-full border p-1 text-xs font-bold cursor-pointer wh-transition shrink-0 select-none",
         isDark
-          ? "border-[#334155] bg-[#161B26] text-[#F1F5F9] hover:border-[#60A5FA]"
+          ? "border-[#3E3E42] bg-[#2D2D30] text-[#F4F4F5] hover:border-[#5CA8FF]"
           : "border-[var(--color-border-soft)] bg-[var(--color-bg-light)] text-[var(--color-navy)] hover:border-[var(--color-electric-blue)]",
         className
       )}
@@ -33,7 +33,7 @@ export function ThemeToggle({ className }: { className?: string }) {
           "flex h-6 w-6 items-center justify-center rounded-full wh-transition",
           !isDark
             ? "bg-white text-[#D97706] shadow-xs"
-            : "text-[#94A3B8]"
+            : "text-[#A1A1AA]"
         )}
       >
         <Sun className="h-3.5 w-3.5" />
@@ -44,7 +44,7 @@ export function ThemeToggle({ className }: { className?: string }) {
         className={cn(
           "flex h-6 w-6 items-center justify-center rounded-full wh-transition",
           isDark
-            ? "bg-[#2563EB] text-white shadow-xs"
+            ? "bg-[#3E3E42] text-[#5CA8FF] shadow-xs"
             : "text-[#64748B]"
         )}
       >
