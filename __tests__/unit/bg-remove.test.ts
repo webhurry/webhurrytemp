@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { removeBackgroundFromRgba } from "@/lib/processors/bg-remove";
 import { normalizeImageFileForPdf } from "@/lib/processors/image-core";
+import {
+  applyFaceProtectionToAlpha,
+  computeAutoPassportCropRect,
+} from "@/lib/processors/vision-ai";
 
 describe("Background remover & lossless Image-to-PDF preservation", () => {
   it("removes uniform perimeter background while keeping solid center subject intact", () => {
@@ -65,5 +69,24 @@ describe("Background remover & lossless Image-to-PDF preservation", () => {
     const normalized = await normalizeImageFileForPdf(bigPng);
     expect(normalized.mime).toBe("image/png");
     expect(normalized.bytes.length).toBe(bigPngBytes.length);
+  });
+
+  it("frames off-center faces cleanly for passport proportions and locks face alpha", () => {
+    // 1000x800 landscape photo where face sits at left-of-center x=200..320, y=140..260
+    const rect = computeAutoPassportCropRect(1000, 800, 35, 45, [
+      { originX: 200, originY: 140, width: 120, height: 120, score: 0.95 },
+    ]);
+    expect(rect.usedFaceDetection).toBe(true);
+    // Face center (x=260) should fall near the horizontal center of the cropped box
+    const cropCenterX = rect.sx + rect.sw / 2;
+    expect(Math.abs(cropCenterX - 260)).toBeLessThan(15);
+
+    // Ensure face protection restores full 255 alpha inside detected face oval
+    const alpha = new Uint8Array(100 * 100); // all 0 initially
+    applyFaceProtectionToAlpha(alpha, 100, 100, [
+      { originX: 30, originY: 20, width: 40, height: 50, score: 0.9 },
+    ]);
+    expect(alpha[45 * 100 + 50]).toBe(255); // face center locked at 255
+    expect(alpha[0]).toBe(0); // outer corner stays 0
   });
 });

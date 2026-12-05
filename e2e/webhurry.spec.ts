@@ -406,7 +406,9 @@ test.describe("Webhurry E2E & Accessibility", () => {
   }) => {
     const pngBuffer = Buffer.from(VALID_PNG_BASE64, "base64");
     await page.goto("/remove-background");
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("Remove Background");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(
+      "Remove & Change Background"
+    );
 
     await page.locator('input[type="file"]').first().setInputFiles({
       name: "portrait.png",
@@ -414,14 +416,14 @@ test.describe("Webhurry E2E & Accessibility", () => {
       buffer: pngBuffer,
     });
 
-    await expect(page.getByText("Cutout Mode", { exact: true })).toBeVisible();
-    await expect(page.getByLabel("Sensitivity")).toBeVisible();
+    await expect(page.getByText("AI Cutout Engine", { exact: true })).toBeVisible();
+    await expect(page.getByText("Upload Background Photo", { exact: true })).toBeVisible();
     await expect(page.getByLabel("Edge Smoothness")).toBeVisible();
-    await expect(page.getByAltText("Background removed preview")).toBeVisible({ timeout: 10000 });
+    await expect(page.getByAltText("Background removed preview")).toBeVisible({ timeout: 15000 });
 
-    await page.getByRole("button", { name: "Remove Background", exact: true }).click();
+    await page.getByRole("button", { name: "Remove & Change Background", exact: true }).click();
     await expect(page.getByText(/Ready to download: portrait-no-bg\.png/i)).toBeVisible({
-      timeout: 15000,
+      timeout: 20000,
     });
 
     const a11y = await new AxeBuilder({ page })
@@ -449,6 +451,7 @@ test.describe("Webhurry E2E & Accessibility", () => {
       timeout: 15000,
     });
     await expect(page.getByLabel("Margin Between Photos")).toBeVisible();
+    await expect(page.getByText("Auto-Detect Face & Smart Passport Crop", { exact: true })).toBeVisible();
     await expect(page.getByText("Change Photo Background (Optional)", { exact: true })).toBeVisible();
     await expect(page.getByText("Show photo border", { exact: true })).toBeVisible();
 

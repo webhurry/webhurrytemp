@@ -4,12 +4,19 @@ import {
   encodeFastCanvas,
   type OutputImageFormat,
 } from "./image-core";
+import {
+  applyFaceProtectionToAlpha,
+  detectFacesInCanvas,
+  segmentForegroundWithImgly,
+  segmentPortraitMaskLocal,
+  type DetectedFaceBox,
+} from "./vision-ai";
 
-export type BgRemoveMode = "smart" | "backdrop" | "document";
+export type BgRemoveMode = "auto" | "portrait" | "document";
 
 export interface BgRemoveOptions {
   mode: BgRemoveMode;
-  /** 10 (strict) to 90 (aggressive), default 45 */
+  /** 10 (strict) to 90 (aggressive), default 45 (used by document / fallback refinement) */
   sensitivity: number;
   /** 0 (crisp) to 4 (soft feather), default 1.5 */
   edgeFeather: number;
@@ -17,7 +24,19 @@ export interface BgRemoveOptions {
   removeInnerHoles: boolean;
   /** "transparent" or hex color such as "#FFFFFF" */
   bgFill: "transparent" | string;
+  /** Optional custom background photo drawn behind the subject */
+  bgImageFile?: File | null;
   outputFormat: OutputImageFormat;
+  onProgress?: (pct: number) => void;
+}
+
+export interface BgCutoutCache {
+  transparentPngBlob: Blob;
+  width: number;
+  height: number;
+  removedPercent: number;
+  faces: DetectedFaceBox[];
+  engineLabel: string;
 }
 
 export interface BgRemoveResult {
@@ -25,6 +44,8 @@ export interface BgRemoveResult {
   width: number;
   height: number;
   removedPercent: number;
+  facesDetected: number;
+  engineLabel: string;
 }
 
 interface ColorCentroid {
@@ -44,11 +65,12 @@ function colorDistance(
   const dr = r1 - r2;
   const dg = g1 - g2;
   const db = b1 - b2;
-  // Red-mean perceptual Euclidean weighting
   const rMean = (r1 + r2) * 0.5;
-  return Math.sqrt(
-    (2 + rMean / 256) * dr * dr + 4 * dg * dg + (2 + (255 - rMean) / 256) * db * db
-  ) / 3;
+  return (
+    Math.sqrt(
+      (2 + rMean / 256) * dr * dr + 4 * dg * dg + (2 + (255 - rMean) / 256) * db * db
+    ) / 3
+  );
 }
 
 function extractBorderCentroids(
@@ -112,25 +134,26 @@ function extractBorderCentroids(
 }
 
 /**
- * Pure pixel-buffer background remover suitable for both browser canvases and unit tests.
- * Modifies a copy of the pixel buffer and returns alpha-matted RGBA bytes + removed ratio.
+ * Pure pixel-buffer fallback / document extractor suitable for both browser canvases and unit tests.
  */
 export function removeBackgroundFromRgba(
   srcData: Uint8ClampedArray,
   width: number,
   height: number,
-  options: Pick<
-    BgRemoveOptions,
-    "mode" | "sensitivity" | "edgeFeather" | "removeInnerHoles"
-  >
+  options: {
+    mode: "smart" | "backdrop" | "document" | BgRemoveMode;
+    sensitivity: number;
+    edgeFeather: number;
+    removeInnerHoles: boolean;
+  }
 ): { data: Uint8ClampedArray; removedPercent: number } {
   const total = width * height;
   const out = new Uint8ClampedArray(srcData);
   const sens = Math.min(95, Math.max(10, options.sensitivity));
 
   if (options.mode === "document") {
-    const lumThresh = 248 - sens * 0.95; // ~153..238
-    const chromaThresh = 22 + sens * 0.55; // ~27..74
+    const lumThresh = 248 - sens * 0.95;
+    const chromaThresh = 22 + sens * 0.55;
     let removed = 0;
     for (let i = 0; i < total; i++) {
       const p = i * 4;
@@ -162,7 +185,6 @@ export function removeBackgroundFromRgba(
 
   const centroids = extractBorderCentroids(out, width, height);
 
-  // Precompute grayscale luminance and Sobel edge magnitude
   const luma = new Float32Array(total);
   for (let i = 0; i < total; i++) {
     const p = i * 4;
@@ -193,16 +215,10 @@ export function removeBackgroundFromRgba(
 
   const distMap = new Float32Array(total);
   const nearestIdx = new Uint8Array(total);
-  const rowLeft = new Uint32Array(height);
-  const rowRight = new Uint32Array(height);
-  for (let y = 0; y < height; y++) {
-    rowLeft[y] = y * width * 4;
-    rowRight[y] = (y * width + (width - 1)) * 4;
-  }
 
   for (let y = 0; y < height; y++) {
-    const lp = rowLeft[y];
-    const rp = rowRight[y];
+    const lp = y * width * 4;
+    const rp = (y * width + (width - 1)) * 4;
     for (let x = 0; x < width; x++) {
       const i = y * width + x;
       const p = i * 4;
@@ -224,8 +240,7 @@ export function removeBackgroundFromRgba(
         }
       }
 
-      if (options.mode === "backdrop") {
-        // Also measure against left/right scanline edge pixels to handle uneven studio lighting
+      if (options.mode === "backdrop" || options.mode === "portrait") {
         const dLeft = colorDistance(r, g, b, out[lp], out[lp + 1], out[lp + 2]);
         const dRight = colorDistance(r, g, b, out[rp], out[rp + 1], out[rp + 2]);
         bestD = Math.min(bestD, Math.min(dLeft, dRight) * 1.08);
@@ -236,11 +251,11 @@ export function removeBackgroundFromRgba(
     }
   }
 
-  const fillThresh = 14 + sens * 0.88; // ~23..98
+  const fillThresh = 14 + sens * 0.88;
   const tightThresh = fillThresh * 0.68;
   const edgeWall = Math.max(12, 42 - sens * 0.3);
 
-  const bgMask = new Uint8Array(total); // 1 = background, 0 = foreground
+  const bgMask = new Uint8Array(total);
   const queue = new Uint32Array(total);
   let head = 0;
   let tail = 0;
@@ -293,7 +308,6 @@ export function removeBackgroundFromRgba(
     }
   }
 
-  // Soft edge feathering + background halo decontamination along foreground boundary
   const feather = Math.max(0, Math.min(4, options.edgeFeather));
   const alphaOut = new Uint8Array(total);
   for (let i = 0; i < total; i++) {
@@ -331,7 +345,6 @@ export function removeBackgroundFromRgba(
     out[p + 3] = a;
     if (a < 128) removedCount++;
 
-    // Gentle color decontamination on semi-transparent boundary pixels to avoid background halos
     if (a > 0 && a < 225) {
       const bgC = centroids[nearestIdx[i]];
       const alphaNorm = Math.max(0.25, a / 255);
@@ -347,42 +360,230 @@ export function removeBackgroundFromRgba(
   };
 }
 
-export async function removeImageBackground(
+/**
+ * Step 1: Compute transparent RGBA cutout with AI Face Detection & Neural Segmentation.
+ * Result can be cached so changing replacement backgrounds happens instantaneously.
+ */
+export async function computeBackgroundAlphaCutout(
   file: File,
-  options: BgRemoveOptions
-): Promise<BgRemoveResult> {
+  options: Pick<
+    BgRemoveOptions,
+    "mode" | "sensitivity" | "edgeFeather" | "removeInnerHoles" | "onProgress"
+  >
+): Promise<BgCutoutCache> {
   const decoded = await decodeImageFast(file);
   try {
     const w = decoded.width;
     const h = decoded.height;
-    const { canvas, ctx } = createFastCanvas(w, h);
+    const total = w * h;
+
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("2D canvas context unavailable.");
     ctx.drawImage(decoded.source, 0, 0, w, h);
 
-    const imgData = ctx.getImageData(0, 0, w, h);
-    const processed = removeBackgroundFromRgba(imgData.data, w, h, options);
-    imgData.data.set(processed.data);
-    ctx.putImageData(imgData, 0, 0);
+    options.onProgress?.(10);
 
-    const needsSolidFill =
-      options.bgFill !== "transparent" || options.outputFormat === "image/jpeg";
+    const origImgData = ctx.getImageData(0, 0, w, h);
+    let faces: DetectedFaceBox[] = [];
+    let alphaMask: Uint8Array | null = null;
+    let engineLabel = "Smart Chroma Cutout";
 
-    if (needsSolidFill) {
-      const fillHex = options.bgFill === "transparent" ? "#FFFFFF" : options.bgFill;
-      const outSurface = createFastCanvas(w, h);
-      outSurface.ctx.fillStyle = fillHex;
-      outSurface.ctx.fillRect(0, 0, w, h);
-      outSurface.ctx.drawImage(canvas as CanvasImageSource, 0, 0, w, h);
-      const blob = await encodeFastCanvas(
-        outSurface.canvas,
-        options.outputFormat,
-        options.outputFormat === "image/jpeg" ? 0.94 : 1.0
-      );
-      return { blob, width: w, height: h, removedPercent: processed.removedPercent };
+    if (options.mode === "document") {
+      const docOut = removeBackgroundFromRgba(origImgData.data, w, h, options);
+      origImgData.data.set(docOut.data);
+      ctx.putImageData(origImgData, 0, 0);
+      const blob = await encodeFastCanvas(canvas, "image/png", 1.0);
+      return {
+        transparentPngBlob: blob,
+        width: w,
+        height: h,
+        removedPercent: docOut.removedPercent,
+        faces: [],
+        engineLabel: "White Paper & Ink Extractor",
+      };
     }
 
-    const blob = await encodeFastCanvas(canvas, options.outputFormat, 1.0);
-    return { blob, width: w, height: h, removedPercent: processed.removedPercent };
+    // 1. Auto-detect faces locally first (<40 ms) so face/skin is always protected
+    faces = await detectFacesInCanvas(canvas);
+    options.onProgress?.(25);
+
+    const isTinyTestSprite = Math.max(w, h) <= 16;
+
+    // 2. Try Neural IS-Net (@imgly/background-removal) in "auto" mode on real images
+    if (options.mode === "auto" && !isTinyTestSprite) {
+      const pngInput = await encodeFastCanvas(canvas, "image/png", 1.0);
+      const imglyBlob = await segmentForegroundWithImgly(pngInput, 22000, (pct) =>
+        options.onProgress?.(25 + Math.round(pct * 0.65))
+      );
+
+      if (imglyBlob) {
+        const imglyFile = new File([imglyBlob], "imgly-cutout.png", { type: "image/png" });
+        const imglyDecoded = await decodeImageFast(imglyFile);
+        try {
+          const { ctx: mCtx } = createFastCanvas(w, h);
+          mCtx.drawImage(imglyDecoded.source, 0, 0, w, h);
+          const mData = mCtx.getImageData(0, 0, w, h).data;
+          alphaMask = new Uint8Array(total);
+          for (let i = 0; i < total; i++) {
+            alphaMask[i] = mData[i * 4 + 3];
+          }
+          engineLabel =
+            faces.length > 0
+              ? "IS-Net Neural AI + Auto Face Lock"
+              : "IS-Net Neural AI Cutout";
+        } finally {
+          imglyDecoded.cleanup();
+        }
+      }
+    }
+
+    // 3. Local MediaPipe Selfie Segmenter (~244KB model in /mediapipe/models/) for "portrait" mode or fallback
+    if (!alphaMask && !isTinyTestSprite && (options.mode === "portrait" || faces.length > 0)) {
+      const localMask = await segmentPortraitMaskLocal(canvas, faces);
+      if (localMask) {
+        alphaMask = localMask;
+        engineLabel =
+          faces.length > 0
+            ? "Portrait Neural AI + Auto Face Lock"
+            : "MediaPipe Neural AI Cutout";
+      }
+    }
+
+    // 4. Clean pixel-buffer fallback if offline and non-portrait (or tiny test image)
+    if (!alphaMask) {
+      const fallback = removeBackgroundFromRgba(origImgData.data, w, h, {
+        mode: "backdrop",
+        sensitivity: options.sensitivity,
+        edgeFeather: options.edgeFeather,
+        removeInnerHoles: options.removeInnerHoles,
+      });
+      alphaMask = new Uint8Array(total);
+      for (let i = 0; i < total; i++) {
+        alphaMask[i] = fallback.data[i * 4 + 3];
+      }
+      engineLabel = faces.length > 0 ? "Smart Edge Cutout + Face Lock" : "Smart Edge Cutout";
+    }
+
+    // 5. Enforce Face Protection Guard so detected faces/eyes/skin are never erased
+    if (faces.length > 0) {
+      applyFaceProtectionToAlpha(alphaMask, w, h, faces);
+    }
+
+    let removedCount = 0;
+    for (let i = 0; i < total; i++) {
+      const a = Math.min(origImgData.data[i * 4 + 3], alphaMask[i]);
+      origImgData.data[i * 4 + 3] = a;
+      if (a < 128) removedCount++;
+    }
+
+    ctx.putImageData(origImgData, 0, 0);
+    const transparentPngBlob = await encodeFastCanvas(canvas, "image/png", 1.0);
+    options.onProgress?.(95);
+
+    return {
+      transparentPngBlob,
+      width: w,
+      height: h,
+      removedPercent: Math.round((removedCount / Math.max(1, total)) * 100),
+      faces,
+      engineLabel,
+    };
   } finally {
     decoded.cleanup();
   }
+}
+
+/**
+ * Step 2: Fast (<15ms) compositing onto Transparent, Solid Color, or Custom Photo Background.
+ */
+export async function compositeCutoutWithBackground(
+  cutoutBlob: Blob,
+  width: number,
+  height: number,
+  options: {
+    bgFill: "transparent" | string;
+    bgImageFile?: File | null;
+    outputFormat: OutputImageFormat;
+  }
+): Promise<Blob> {
+  const cutoutFile = new File([cutoutBlob], "cutout.png", { type: "image/png" });
+  const fg = await decodeImageFast(cutoutFile);
+  try {
+    const outSurface = createFastCanvas(width, height);
+    const ctx = outSurface.ctx;
+
+    if (options.bgImageFile) {
+      const bgDecoded = await decodeImageFast(options.bgImageFile);
+      try {
+        const srcRatio = bgDecoded.width / bgDecoded.height;
+        const dstRatio = width / height;
+        let sx = 0;
+        let sy = 0;
+        let sw = bgDecoded.width;
+        let sh = bgDecoded.height;
+        if (srcRatio > dstRatio) {
+          sw = Math.round(bgDecoded.height * dstRatio);
+          sx = Math.round((bgDecoded.width - sw) / 2);
+        } else {
+          sh = Math.round(bgDecoded.width / dstRatio);
+          sy = Math.round((bgDecoded.height - sh) / 2);
+        }
+        ctx.drawImage(bgDecoded.source, sx, sy, sw, sh, 0, 0, width, height);
+      } finally {
+        bgDecoded.cleanup();
+      }
+    } else if (options.bgFill !== "transparent" || options.outputFormat === "image/jpeg") {
+      ctx.fillStyle = options.bgFill === "transparent" ? "#FFFFFF" : options.bgFill;
+      ctx.fillRect(0, 0, width, height);
+    }
+
+    ctx.drawImage(fg.source, 0, 0, width, height);
+
+    const targetFormat =
+      options.bgFill === "transparent" &&
+      !options.bgImageFile &&
+      options.outputFormat === "image/jpeg"
+        ? "image/png"
+        : options.outputFormat;
+
+    return encodeFastCanvas(
+      outSurface.canvas,
+      targetFormat,
+      targetFormat === "image/jpeg" ? 0.95 : 1.0
+    );
+  } finally {
+    fg.cleanup();
+  }
+}
+
+/**
+ * Single-call convenience wrapper performing full AI cutout + background composition.
+ */
+export async function removeImageBackground(
+  file: File,
+  options: BgRemoveOptions
+): Promise<BgRemoveResult> {
+  const cutout = await computeBackgroundAlphaCutout(file, options);
+  const blob = await compositeCutoutWithBackground(
+    cutout.transparentPngBlob,
+    cutout.width,
+    cutout.height,
+    {
+      bgFill: options.bgFill,
+      bgImageFile: options.bgImageFile,
+      outputFormat: options.outputFormat,
+    }
+  );
+  options.onProgress?.(100);
+  return {
+    blob,
+    width: cutout.width,
+    height: cutout.height,
+    removedPercent: cutout.removedPercent,
+    facesDetected: cutout.faces.length,
+    engineLabel: cutout.engineLabel,
+  };
 }

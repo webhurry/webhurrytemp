@@ -42,10 +42,12 @@ export function PassportSheetWorkspace({ tool }: { tool: ToolDefinition }) {
   const [copiesMode, setCopiesMode] = useState<"fill" | "custom">("fill");
   const [customCopies, setCustomCopies] = useState(8);
 
-  // Optional background change
+  // Optional face detection & background change
+  const [autoDetectFace, setAutoDetectFace] = useState(true);
+  const [facesDetected, setFacesDetected] = useState<number | null>(null);
   const [changeBackground, setChangeBackground] = useState(false);
   const [bgColor, setBgColor] = useState("#FFFFFF");
-  const [bgMode, setBgMode] = useState<BgRemoveMode>("backdrop");
+  const [bgMode, setBgMode] = useState<BgRemoveMode>("auto");
   const [bgSensitivity, setBgSensitivity] = useState(45);
 
   // Border & cut lines & export format
@@ -86,6 +88,7 @@ export function PassportSheetWorkspace({ tool }: { tool: ToolDefinition }) {
             pageMarginMm,
             copies: copiesMode === "fill" ? "fill" : customCopies,
             dpi: 140, // Snappy live preview DPI; final download uses crisp 300 DPI
+            autoDetectFace,
             changeBackground,
             bgColor,
             bgMode,
@@ -102,6 +105,7 @@ export function PassportSheetWorkspace({ tool }: { tool: ToolDefinition }) {
             if (prev) URL.revokeObjectURL(prev);
             return createdUrl;
           });
+          setFacesDetected(out.facesDetected);
         } catch {
           // Non-fatal during interactive preview tuning
         }
@@ -122,6 +126,7 @@ export function PassportSheetWorkspace({ tool }: { tool: ToolDefinition }) {
     pageMarginMm,
     copiesMode,
     customCopies,
+    autoDetectFace,
     changeBackground,
     bgColor,
     bgMode,
@@ -136,6 +141,7 @@ export function PassportSheetWorkspace({ tool }: { tool: ToolDefinition }) {
     setResult(null);
     setError(null);
     setNaturalDim({ width: 0, height: 0 });
+    setFacesDetected(null);
     setPreviewUrl((prev) => {
       if (prev) URL.revokeObjectURL(prev);
       return null;
@@ -181,6 +187,7 @@ export function PassportSheetWorkspace({ tool }: { tool: ToolDefinition }) {
         pageMarginMm,
         copies: copiesMode === "fill" ? "fill" : customCopies,
         dpi: 300,
+        autoDetectFace,
         changeBackground,
         bgColor,
         bgMode,
@@ -274,6 +281,13 @@ export function PassportSheetWorkspace({ tool }: { tool: ToolDefinition }) {
               <p className="mt-2.5 text-center text-xs text-[var(--color-text-muted)]">
                 True-to-mm 300 DPI layout · Print at <strong>100% scale (Actual Size)</strong>
               </p>
+              {facesDetected !== null && (
+                <p className="mt-1 text-center text-xs font-semibold text-[var(--color-royal-blue)]">
+                  {facesDetected > 0 && autoDetectFace
+                    ? `✓ Face auto-detected & centered (${facesDetected})`
+                    : "Standard centered passport framing"}
+                </p>
+              )}
             </div>
 
             {/* Sheet & Background Options */}
@@ -347,9 +361,26 @@ export function PassportSheetWorkspace({ tool }: { tool: ToolDefinition }) {
                 </div>
               </div>
 
-              {/* Background Removal Option */}
+              {/* Face Framing & Background Removal Option */}
               <div className="rounded-[10px] border border-[var(--color-border-soft)] bg-white p-3.5 space-y-3">
                 <label className="flex items-center justify-between gap-3 cursor-pointer">
+                  <div>
+                    <div className="text-sm font-semibold text-[var(--color-navy)]">
+                      Auto-Detect Face &amp; Smart Passport Crop
+                    </div>
+                    <div className="text-xs text-[var(--color-text-muted)]">
+                      Locates your face &amp; eyes automatically to frame head &amp; shoulders accurately.
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={autoDetectFace}
+                    onChange={(e) => setAutoDetectFace(e.target.checked)}
+                    className="h-4 w-4 accent-[var(--color-electric-blue)]"
+                  />
+                </label>
+
+                <label className="flex items-center justify-between gap-3 border-t border-[var(--color-border-soft)] pt-3 cursor-pointer">
                   <div>
                     <div className="text-sm font-semibold text-[var(--color-navy)]">
                       Change Photo Background (Optional)
@@ -407,8 +438,8 @@ export function PassportSheetWorkspace({ tool }: { tool: ToolDefinition }) {
                           onChange={(e) => setBgMode(e.target.value as BgRemoveMode)}
                           className="wh-select mt-1 min-h-9 w-full px-2.5 text-xs"
                         >
-                          <option value="backdrop">Portrait Studio Backdrop</option>
-                          <option value="smart">Smart Cutout (General)</option>
+                          <option value="auto">Auto Neural AI + Face Lock (Best Accuracy)</option>
+                          <option value="portrait">Fast Portrait AI + Face Lock</option>
                         </select>
                       </div>
                       <div>

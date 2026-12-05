@@ -39,6 +39,9 @@ yarn-error.log*
 # vercel
 .vercel
 
+# generated mediapipe wasm (populated by npm postinstall)
+/public/mediapipe/wasm/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

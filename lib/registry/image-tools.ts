@@ -132,17 +132,17 @@ export const IMAGE_TOOLS: ToolDefinition[] = [
   },
   {
     slug: "remove-background",
-    name: "Remove Background",
-    nameHi: "इमेज बैकग्राउंड हटाएं",
+    name: "Remove & Change Background",
+    nameHi: "बैकग्राउंड हटाएं और बदलें",
     category: "image",
     shortDescription:
-      "Remove image backgrounds cleanly right on your device and download transparent PNG or white-backdrop photos.",
+      "Auto-detect faces with AI, remove any messy background cleanly, and replace it with White, Passport Blue, transparent PNG, or a custom photo.",
     shortDescriptionHi:
-      "अपने डिवाइस पर फ़ोटो का बैकग्राउंड हटाएं और ट्रांसपेरेंट PNG या सफ़ेद बैकग्राउंड सेव करें।",
+      "AI फेस-लॉक से फ़ोटो का बैकग्राउंड सटीकता से हटाएं और सफ़ेद, नीला, ट्रांसपेरेंट या कस्टम फ़ोटो बैकग्राउंड लगाएं।",
     seoTitle:
-      "Remove Background from Image Online Free — Instant Cutout in Browser | Webhurry",
+      "Remove & Change Image Background Online Free — Neural AI + Face Lock | Webhurry",
     seoDescription:
-      "Remove photo, ID card, logo, or signature backgrounds locally in your browser with edge feathering, sensitivity control, and transparent PNG or solid backdrop export.",
+      "Accurate browser-only AI background remover with automatic face detection & protection. Download transparent PNGs or swap backgrounds to White, Passport Blue, studio colors, or custom photos.",
     icon: "Eraser",
     interactionMode: "remove-background",
     isClientSide: true,
@@ -152,34 +152,39 @@ export const IMAGE_TOOLS: ToolDefinition[] = [
     maxRecommendedMb: 40,
     multipleFiles: false,
     privacyNote:
-      "Background removal runs completely on your device. Photos are never uploaded to any server.",
+      "Face detection and neural AI background removal run locally on your device. Photos are never uploaded.",
     limitationNote:
-      "Works fastest and cleanest on portraits, studio/wall backdrops, product shots, signatures, and logos.",
+      "Auto AI mode automatically detects faces to protect skin/eyes and uses local neural portrait fallback if offline.",
     howToSteps: [
-      "Upload any JPG, PNG, or WebP photo, portrait, product image, or signature.",
-      "Pick Smart Cutout, Portrait Backdrop, or White Paper / Signature mode and tune sensitivity or edge smoothness on the live preview.",
-      "Keep a transparent PNG background or choose pure white / passport blue backdrop.",
-      "Download your cutout instantly."
+      "Upload any JPG, PNG, or WebP portrait, ID photo, product shot, or logo.",
+      "AI automatically detects faces and isolates the foreground cleanly on the live checkerboard preview.",
+      "Choose Transparent, Pure White, Passport Blue, Custom Color, or Upload Background Photo.",
+      "Download your finished PNG, WebP, or JPG cutout instantly."
     ],
-    supportedFormatsSummary: "Input: JPG, PNG, WebP. Output: Transparent PNG, WebP, or solid-backdrop JPG.",
+    supportedFormatsSummary: "Input: JPG, PNG, WebP. Output: Transparent PNG, WebP, or JPG with solid/photo backdrop.",
     faqs: [
       {
-        question: "Can I make the background pure white for passport or product photos?",
-        answer: "Yes. Under Replacement Background, choose White (#FFFFFF), Passport Blue, or any custom color before downloading."
+        question: "Does it avoid erasing parts of my face or hair?",
+        answer: "Yes. Webhurry runs automatic MediaPipe face detection paired with neural IS-Net / selfie segmentation to lock detected facial features while cutting cleanly around hair and clothes."
+      },
+      {
+        question: "Can I replace the removed background with another photo or white studio backdrop?",
+        answer: "Yes. Under Replacement Background, choose White, Passport Blue, Studio Gray, any custom color, or upload your own background photo."
       },
       {
         question: "Are my personal photos uploaded anywhere for background removal?",
-        answer: "Never. All pixel segmentation, edge smoothing, and transparency masking happen locally inside your browser."
+        answer: "Never. All neural inference, face detection, and compositing happen inside your browser."
       }
     ],
     relatedSlugs: [
+      "passport-photo-sheet-maker",
       "passport-photo-resizer",
       "signature-resizer",
-      "compress-image",
-      "crop-image"
+      "compress-image"
     ],
     keywords: [
       "remove background",
+      "change photo background",
       "bg remove",
       "transparent png",
       "image background remover",

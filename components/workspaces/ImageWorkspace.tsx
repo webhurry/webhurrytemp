@@ -11,7 +11,10 @@ import {
   type OutputImageFormat,
 } from "@/lib/processors/image-core";
 import {
+  compositeCutoutWithBackground,
+  computeBackgroundAlphaCutout,
   removeImageBackground,
+  type BgCutoutCache,
   type BgRemoveMode,
 } from "@/lib/processors/bg-remove";
 import { createZipBlob } from "@/lib/processors/zip-core";
@@ -43,13 +46,17 @@ export function ImageWorkspace({ tool }: { tool: ToolDefinition }) {
   );
 
   // Background Remover state
-  const [bgMode, setBgMode] = useState<BgRemoveMode>("smart");
+  const [bgMode, setBgMode] = useState<BgRemoveMode>("auto");
   const [bgSensitivity, setBgSensitivity] = useState(45);
   const [bgFeather, setBgFeather] = useState(1.5);
   const [bgRemoveHoles, setBgRemoveHoles] = useState(false);
   const [bgFill, setBgFill] = useState<string>("transparent");
+  const [bgImageFile, setBgImageFile] = useState<File | null>(null);
   const [bgPreviewUrl, setBgPreviewUrl] = useState<string | null>(null);
-  const [bgRemovedPct, setBgRemovedPct] = useState<number | null>(null);
+  const [bgCutoutCache, setBgCutoutCache] = useState<{
+    key: string;
+    data: BgCutoutCache;
+  } | null>(null);
 
   // Resize state
   const [naturalDim, setNaturalDim] = useState({ width: 0, height: 0 });
@@ -73,49 +80,82 @@ export function ImageWorkspace({ tool }: { tool: ToolDefinition }) {
     };
   }, [cropPreviewUrl]);
 
+  const bgFileKey = primaryFile
+    ? `${primaryFile.name}-${primaryFile.size}-${primaryFile.lastModified}-${bgMode}-${bgSensitivity}-${bgFeather}-${bgRemoveHoles}`
+    : "";
+
+  // Stage 1: Compute AI cutout with face auto-protection once per photo/mode
   useEffect(() => {
     if (mode !== "remove-background" || !primaryFile) return;
     let cancelled = false;
-    let generatedUrl: string | null = null;
 
     const timer = window.setTimeout(() => {
       void (async () => {
         try {
-          const preview = await removeImageBackground(primaryFile, {
+          const cutout = await computeBackgroundAlphaCutout(primaryFile, {
             mode: bgMode,
             sensitivity: bgSensitivity,
             edgeFeather: bgFeather,
             removeInnerHoles: bgRemoveHoles,
-            bgFill,
-            outputFormat: "image/png",
           });
           if (cancelled) return;
-          generatedUrl = URL.createObjectURL(preview.blob);
-          setBgPreviewUrl((prev) => {
-            if (prev) URL.revokeObjectURL(prev);
-            return generatedUrl;
-          });
-          setBgRemovedPct(preview.removedPercent);
+          setBgCutoutCache({ key: bgFileKey, data: cutout });
         } catch {
-          // Non-fatal during interactive preview tuning; main action reports decode error
+          // Non-fatal during preview; main action reports decode error
         }
       })();
-    }, 120);
+    }, 80);
 
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
-      if (generatedUrl) URL.revokeObjectURL(generatedUrl);
     };
   }, [
     mode,
     primaryFile,
+    bgFileKey,
     bgMode,
     bgSensitivity,
     bgFeather,
     bgRemoveHoles,
-    bgFill,
   ]);
+
+  // Stage 2: Composite cached cutout onto Transparent, Solid Color, or Custom Photo (<15ms)
+  useEffect(() => {
+    if (mode !== "remove-background" || !bgCutoutCache || bgCutoutCache.key !== bgFileKey) {
+      return;
+    }
+    let cancelled = false;
+    let generatedUrl: string | null = null;
+
+    void (async () => {
+      try {
+        const composited = await compositeCutoutWithBackground(
+          bgCutoutCache.data.transparentPngBlob,
+          bgCutoutCache.data.width,
+          bgCutoutCache.data.height,
+          {
+            bgFill,
+            bgImageFile,
+            outputFormat: "image/png",
+          }
+        );
+        if (cancelled) return;
+        generatedUrl = URL.createObjectURL(composited);
+        setBgPreviewUrl((prev) => {
+          if (prev) URL.revokeObjectURL(prev);
+          return generatedUrl;
+        });
+      } catch {
+        // Non-fatal during preview composition
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      if (generatedUrl) URL.revokeObjectURL(generatedUrl);
+    };
+  }, [mode, bgCutoutCache, bgFileKey, bgFill, bgImageFile]);
 
   const resetAll = () => {
     if (cropPreviewUrl) URL.revokeObjectURL(cropPreviewUrl);
@@ -123,7 +163,8 @@ export function ImageWorkspace({ tool }: { tool: ToolDefinition }) {
       if (prev) URL.revokeObjectURL(prev);
       return null;
     });
-    setBgRemovedPct(null);
+    setBgCutoutCache(null);
+    setBgImageFile(null);
     setCropPreviewUrl(null);
     setFiles([]);
     setResult(null);
@@ -283,7 +324,7 @@ export function ImageWorkspace({ tool }: { tool: ToolDefinition }) {
         });
       } else if (mode === "remove-background" && primaryFile) {
         const effectiveFormat: OutputImageFormat =
-          bgFill === "transparent" && outFormat === "image/jpeg"
+          bgFill === "transparent" && !bgImageFile && outFormat === "image/jpeg"
             ? "image/png"
             : outFormat;
         const ext =
@@ -292,21 +333,49 @@ export function ImageWorkspace({ tool }: { tool: ToolDefinition }) {
             : effectiveFormat === "image/webp"
             ? "webp"
             : "jpg";
-        const res = await removeImageBackground(primaryFile, {
-          mode: bgMode,
-          sensitivity: bgSensitivity,
-          edgeFeather: bgFeather,
-          removeInnerHoles: bgRemoveHoles,
-          bgFill,
-          outputFormat: effectiveFormat,
-        });
-        setResult({
-          blob: res.blob,
-          filename: `${stripExtension(primaryFile.name)}-no-bg.${ext}`,
-          beforeBytes,
-          note: `Cut out ~${res.removedPercent}% background pixels cleanly on-device (${res.width} × ${res.height} px).`,
-          durationMs: elapsed(),
-        });
+
+        const activeCutout =
+          bgCutoutCache && bgCutoutCache.key === bgFileKey ? bgCutoutCache.data : null;
+
+        if (activeCutout) {
+          const finalBlob = await compositeCutoutWithBackground(
+            activeCutout.transparentPngBlob,
+            activeCutout.width,
+            activeCutout.height,
+            { bgFill, bgImageFile, outputFormat: effectiveFormat }
+          );
+          setResult({
+            blob: finalBlob,
+            filename: `${stripExtension(primaryFile.name)}-no-bg.${ext}`,
+            beforeBytes,
+            note: `${activeCutout.engineLabel} · Removed ~${activeCutout.removedPercent}% background${
+              activeCutout.faces.length > 0
+                ? ` · ${activeCutout.faces.length} face(s) protected`
+                : ""
+            }.`,
+            durationMs: elapsed(),
+          });
+        } else {
+          const res = await removeImageBackground(primaryFile, {
+            mode: bgMode,
+            sensitivity: bgSensitivity,
+            edgeFeather: bgFeather,
+            removeInnerHoles: bgRemoveHoles,
+            bgFill,
+            bgImageFile,
+            outputFormat: effectiveFormat,
+            onProgress: setProgress,
+          });
+          setResult({
+            blob: res.blob,
+            filename: `${stripExtension(primaryFile.name)}-no-bg.${ext}`,
+            beforeBytes,
+            note: `${res.engineLabel} · Removed ~${res.removedPercent}% background${
+              res.facesDetected > 0 ? ` · ${res.facesDetected} face(s) protected` : ""
+            }.`,
+            durationMs: elapsed(),
+          });
+        }
       }
 
       setProgress(100);
@@ -579,16 +648,23 @@ export function ImageWorkspace({ tool }: { tool: ToolDefinition }) {
                     </span>
                   )}
                 </div>
-                {bgRemovedPct !== null && (
-                  <p className="text-xs text-[var(--color-text-muted)]">
-                    Removed ~{bgRemovedPct}% background pixels
-                  </p>
+                {bgCutoutCache && bgCutoutCache.key === bgFileKey && (
+                  <div className="space-y-0.5 text-center">
+                    <p className="text-xs font-semibold text-[var(--color-royal-blue)]">
+                      {bgCutoutCache.data.faces.length > 0
+                        ? `✓ Face auto-detected & protected (${bgCutoutCache.data.faces.length})`
+                        : bgCutoutCache.data.engineLabel}
+                    </p>
+                    <p className="text-[11px] text-[var(--color-text-muted)]">
+                      {bgCutoutCache.data.engineLabel} · Removed ~{bgCutoutCache.data.removedPercent}%
+                    </p>
+                  </div>
                 )}
               </div>
 
               <div className="space-y-4 rounded-[12px] border border-[var(--color-border-soft)] bg-[var(--color-bg-light)] p-5">
                 <OptionCards
-                  legend="Cutout Mode"
+                  legend="AI Cutout Engine"
                   columns={3}
                   mobileColumns={1}
                   value={bgMode}
@@ -597,8 +673,8 @@ export function ImageWorkspace({ tool }: { tool: ToolDefinition }) {
                     if (val === "document") setBgRemoveHoles(true);
                   }}
                   options={[
-                    { value: "smart", label: "Smart Cutout", hint: "Objects & general photos" },
-                    { value: "backdrop", label: "Portrait Backdrop", hint: "Studio & wall lighting" },
+                    { value: "auto", label: "Auto AI + Face Lock", hint: "Highest accuracy (All photos)" },
+                    { value: "portrait", label: "Portrait AI (Instant)", hint: "Offline face & person cutout" },
                     { value: "document", label: "White Paper / Ink", hint: "Logos & signatures" },
                   ]}
                 />
@@ -658,12 +734,15 @@ export function ImageWorkspace({ tool }: { tool: ToolDefinition }) {
                       { label: "Transparent", val: "transparent" },
                       { label: "White", val: "#FFFFFF" },
                       { label: "Passport Blue", val: "#DBEAFE" },
+                      { label: "Studio Gray", val: "#E2E8F0" },
+                      { label: "Dark Slate", val: "#0F172A" },
                     ].map((preset) => (
                       <Button
                         key={preset.val}
-                        variant={bgFill === preset.val ? "primary" : "secondary"}
+                        variant={!bgImageFile && bgFill === preset.val ? "primary" : "secondary"}
                         size="sm"
                         onClick={() => {
+                          setBgImageFile(null);
                           setBgFill(preset.val);
                           if (preset.val === "transparent" && outFormat === "image/jpeg") {
                             setOutFormat("image/png");
@@ -678,11 +757,38 @@ export function ImageWorkspace({ tool }: { tool: ToolDefinition }) {
                       <input
                         type="color"
                         value={bgFill === "transparent" ? "#FFFFFF" : bgFill}
-                        onChange={(e) => setBgFill(e.target.value)}
+                        onChange={(e) => {
+                          setBgImageFile(null);
+                          setBgFill(e.target.value);
+                        }}
                         aria-label="Custom background color"
                         className="h-5 w-6 cursor-pointer border-0 bg-transparent p-0"
                       />
                     </label>
+                  </div>
+
+                  <div className="pt-1 flex flex-wrap items-center gap-2">
+                    <label className="inline-flex items-center gap-2 rounded-[8px] border border-[var(--color-border-soft)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--color-navy)] hover:border-[var(--color-electric-blue)] cursor-pointer">
+                      <span>{bgImageFile ? `Photo: ${bgImageFile.name}` : "Upload Background Photo"}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => {
+                          const picked = e.target.files?.[0] ?? null;
+                          if (picked) setBgImageFile(picked);
+                        }}
+                        className="sr-only"
+                      />
+                    </label>
+                    {bgImageFile && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setBgImageFile(null)}
+                      >
+                        Clear photo
+                      </Button>
+                    )}
                   </div>
                 </div>
 

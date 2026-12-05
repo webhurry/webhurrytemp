@@ -6,6 +6,11 @@ import {
   encodeFastCanvas,
   mmToPixels,
 } from "./image-core";
+import {
+  computeAutoPassportCropRect,
+  detectFacesInCanvas,
+  type DetectedFaceBox,
+} from "./vision-ai";
 
 export type SheetPaperId = "A4" | "4x6" | "Letter";
 export type PassportPresetId = "india-35x45" | "us-51x51" | "stamp-25x35" | "custom";
@@ -133,6 +138,7 @@ export function calculateSheetGridLayout(opts: SheetLayoutOptions): SheetLayoutR
 }
 
 export interface PassportSheetGenerateOptions extends SheetLayoutOptions {
+  autoDetectFace?: boolean;
   changeBackground: boolean;
   bgColor: string;
   bgMode: BgRemoveMode;
@@ -148,6 +154,8 @@ export interface PassportSheetOutput {
   blob: Blob;
   previewBlob: Blob;
   layout: SheetLayoutResult;
+  facesDetected: number;
+  usedFaceFraming: boolean;
 }
 
 function mmToPoints(mm: number): number {
@@ -160,6 +168,24 @@ export async function generatePassportPhotoSheet(
 ): Promise<PassportSheetOutput> {
   const dpi = options.dpi ?? 300;
   const layout = calculateSheetGridLayout({ ...options, dpi });
+
+  // Optionally detect faces first on an HTMLCanvasElement for smart passport framing
+  let detectedFaces: DetectedFaceBox[] = [];
+  if (options.autoDetectFace !== false && typeof document !== "undefined") {
+    const rawDecoded = await decodeImageFast(file);
+    try {
+      const detectCanvas = document.createElement("canvas");
+      detectCanvas.width = rawDecoded.width;
+      detectCanvas.height = rawDecoded.height;
+      const dCtx = detectCanvas.getContext("2d");
+      if (dCtx) {
+        dCtx.drawImage(rawDecoded.source, 0, 0);
+        detectedFaces = await detectFacesInCanvas(detectCanvas);
+      }
+    } finally {
+      rawDecoded.cleanup();
+    }
+  }
 
   let sourceFile = file;
   if (options.changeBackground) {
@@ -178,31 +204,34 @@ export async function generatePassportPhotoSheet(
 
   const decoded = await decodeImageFast(sourceFile);
   try {
-    // Render one normalized cover-fit passport tile so tiling is fast & crisp
+    // Frame cleanly around detected face & shoulders (or center-cover if no face found)
     const tileW = layout.photoWidthPx;
     const tileH = layout.photoHeightPx;
     const tileSurface = createFastCanvas(tileW, tileH);
     tileSurface.ctx.fillStyle = "#FFFFFF";
     tileSurface.ctx.fillRect(0, 0, tileW, tileH);
 
-    const srcRatio = decoded.width / decoded.height;
-    const dstRatio = tileW / tileH;
-    let sx = 0;
-    let sy = 0;
-    let sw = decoded.width;
-    let sh = decoded.height;
-
-    if (srcRatio > dstRatio) {
-      sw = Math.round(decoded.height * dstRatio);
-      sx = Math.round((decoded.width - sw) / 2);
-    } else {
-      sh = Math.round(decoded.width / dstRatio);
-      sy = Math.round((decoded.height - sh) / 2);
-    }
+    const cropRect = computeAutoPassportCropRect(
+      decoded.width,
+      decoded.height,
+      tileW,
+      tileH,
+      options.autoDetectFace !== false ? detectedFaces : []
+    );
 
     tileSurface.ctx.imageSmoothingEnabled = true;
     tileSurface.ctx.imageSmoothingQuality = "high";
-    tileSurface.ctx.drawImage(decoded.source, sx, sy, sw, sh, 0, 0, tileW, tileH);
+    tileSurface.ctx.drawImage(
+      decoded.source,
+      cropRect.sx,
+      cropRect.sy,
+      cropRect.sw,
+      cropRect.sh,
+      0,
+      0,
+      tileW,
+      tileH
+    );
 
     // Draw full 300 DPI print sheet canvas
     const sheetSurface = createFastCanvas(layout.paperWidthPx, layout.paperHeightPx);
@@ -270,6 +299,8 @@ export async function generatePassportPhotoSheet(
         blob: new Blob([new Uint8Array(pdfBytes)], { type: "application/pdf" }),
         previewBlob,
         layout,
+        facesDetected: detectedFaces.length,
+        usedFaceFraming: cropRect.usedFaceDetection,
       };
     }
 
@@ -282,6 +313,8 @@ export async function generatePassportPhotoSheet(
       blob: imgBlob,
       previewBlob,
       layout,
+      facesDetected: detectedFaces.length,
+      usedFaceFraming: cropRect.usedFaceDetection,
     };
   } finally {
     decoded.cleanup();

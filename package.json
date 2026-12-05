@@ -14,10 +14,12 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "postinstall": "node -e \"const fs=require('fs'); if(fs.existsSync('node_modules/pdfjs-dist/build/pdf.worker.min.mjs')){fs.mkdirSync('public',{recursive:true}); fs.copyFileSync('node_modules/pdfjs-dist/build/pdf.worker.min.mjs','public/pdf.worker.min.mjs');}\""
+    "postinstall": "node -e \"const fs=require('fs'),path=require('path'); if(fs.existsSync('node_modules/pdfjs-dist/build/pdf.worker.min.mjs')){fs.mkdirSync('public',{recursive:true}); fs.copyFileSync('node_modules/pdfjs-dist/build/pdf.worker.min.mjs','public/pdf.worker.min.mjs');} const mpWasm='node_modules/@mediapipe/tasks-vision/wasm'; if(fs.existsSync(mpWasm)){fs.mkdirSync('public/mediapipe/wasm',{recursive:true}); for(const f of fs.readdirSync(mpWasm)){fs.copyFileSync(path.join(mpWasm,f),path.join('public/mediapipe/wasm',f));}}\""
   },
   "dependencies": {
     "@cantoo/pdf-lib": "^2.11.1",
+    "@imgly/background-removal": "^1.7.0",
+    "@mediapipe/tasks-vision": "^1.3.0",
     "heic2any": "^0.0.4",
     "jszip": "^3.10.2",
     "lucide-react": "^1.0.0",
