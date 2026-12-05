@@ -30,6 +30,7 @@ export type ToolInteractionMode =
   | "resize-image"
   | "crop-image"
   | "convert-image"
+  | "remove-background"
   | "passport-photo-resizer"
   | "signature-resizer"
   | "reduce-image-kb"

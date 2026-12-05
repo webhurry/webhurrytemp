@@ -127,7 +127,63 @@ export const IMAGE_TOOLS: ToolDefinition[] = [
         answer: "Since JPG does not support transparency, transparent pixels are filled cleanly with solid white."
       }
     ],
-    relatedSlugs: ["image-to-pdf", "compress-image", "resize-image", "pdf-to-jpg"],
+    relatedSlugs: ["image-to-pdf", "compress-image", "resize-image", "remove-background"],
     keywords: ["convert image", "heic to jpg", "webp to png", "png to jpg"]
+  },
+  {
+    slug: "remove-background",
+    name: "Remove Background",
+    nameHi: "इमेज बैकग्राउंड हटाएं",
+    category: "image",
+    shortDescription:
+      "Remove image backgrounds cleanly right on your device and download transparent PNG or white-backdrop photos.",
+    shortDescriptionHi:
+      "अपने डिवाइस पर फ़ोटो का बैकग्राउंड हटाएं और ट्रांसपेरेंट PNG या सफ़ेद बैकग्राउंड सेव करें।",
+    seoTitle:
+      "Remove Background from Image Online Free — Instant Cutout in Browser | Webhurry",
+    seoDescription:
+      "Remove photo, ID card, logo, or signature backgrounds locally in your browser with edge feathering, sensitivity control, and transparent PNG or solid backdrop export.",
+    icon: "Eraser",
+    interactionMode: "remove-background",
+    isClientSide: true,
+    popularRank: 8,
+    acceptedMimeTypes: ["image/jpeg", "image/png", "image/webp"],
+    acceptedExtensions: [".jpg", ".jpeg", ".png", ".webp"],
+    maxRecommendedMb: 40,
+    multipleFiles: false,
+    privacyNote:
+      "Background removal runs completely on your device. Photos are never uploaded to any server.",
+    limitationNote:
+      "Works fastest and cleanest on portraits, studio/wall backdrops, product shots, signatures, and logos.",
+    howToSteps: [
+      "Upload any JPG, PNG, or WebP photo, portrait, product image, or signature.",
+      "Pick Smart Cutout, Portrait Backdrop, or White Paper / Signature mode and tune sensitivity or edge smoothness on the live preview.",
+      "Keep a transparent PNG background or choose pure white / passport blue backdrop.",
+      "Download your cutout instantly."
+    ],
+    supportedFormatsSummary: "Input: JPG, PNG, WebP. Output: Transparent PNG, WebP, or solid-backdrop JPG.",
+    faqs: [
+      {
+        question: "Can I make the background pure white for passport or product photos?",
+        answer: "Yes. Under Replacement Background, choose White (#FFFFFF), Passport Blue, or any custom color before downloading."
+      },
+      {
+        question: "Are my personal photos uploaded anywhere for background removal?",
+        answer: "Never. All pixel segmentation, edge smoothing, and transparency masking happen locally inside your browser."
+      }
+    ],
+    relatedSlugs: [
+      "passport-photo-resizer",
+      "signature-resizer",
+      "compress-image",
+      "crop-image"
+    ],
+    keywords: [
+      "remove background",
+      "bg remove",
+      "transparent png",
+      "image background remover",
+      "white background photo"
+    ]
   }
 ];

@@ -15,6 +15,7 @@ import {
   compressPdfWithPreset,
   getPdfInfoAndThumbnails,
   prewarmPdfJsWorker,
+  reducePdfToTargetKb,
   renderPdfPageToDataUrl,
   repairPdfBestEffortWithSalvage,
   type PdfPageThumbnail,
@@ -24,6 +25,7 @@ import { createZipBlob } from "@/lib/processors/zip-core";
 import { stripExtension, cn } from "@/lib/utils";
 import { UploadDropzone } from "@/components/tools/UploadDropzone";
 import { FileList, type ManagedFileItem } from "@/components/tools/FileList";
+import { MergePreviewGrid } from "@/components/tools/MergePreviewGrid";
 import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
 import { ProgressBar } from "@/components/ui/ProgressBar";
@@ -39,6 +41,7 @@ export function PdfOrganizeWorkspace({ tool }: { tool: ToolDefinition }) {
   const mode = tool.interactionMode;
 
   const [files, setFiles] = useState<ManagedFileItem[]>([]);
+  const [mergeRotations, setMergeRotations] = useState<Record<string, number>>({});
   const [thumbnails, setThumbnails] = useState<PdfPageThumbnail[]>([]);
   const [pageCount, setPageCount] = useState<number>(0);
   const [loadingPreview, setLoadingPreview] = useState(false);
@@ -54,7 +57,11 @@ export function PdfOrganizeWorkspace({ tool }: { tool: ToolDefinition }) {
   const [splitInterval, setSplitInterval] = useState(2);
 
   // Compress state
-  const [compressPreset, setCompressPreset] = useState<"email" | "web" | "print" | "structural">("email");
+  const [compressPreset, setCompressPreset] = useState<
+    "extreme" | "recommended" | "less"
+  >("recommended");
+  const [useCustomTargetKb, setUseCustomTargetKb] = useState(false);
+  const [targetKb, setTargetKb] = useState(100);
 
   // Rotate / Reorder / Delete / Extract / Duplicate page selection state
   const [pageRotations, setPageRotations] = useState<Record<number, number>>({});
@@ -119,6 +126,7 @@ export function PdfOrganizeWorkspace({ tool }: { tool: ToolDefinition }) {
 
   const resetAll = () => {
     setFiles([]);
+    setMergeRotations({});
     setThumbnails([]);
     setPageCount(0);
     setPageRotations({});
@@ -146,6 +154,10 @@ export function PdfOrganizeWorkspace({ tool }: { tool: ToolDefinition }) {
 
     const file = accepted[0];
     setFiles([{ id: `${Date.now()}-${file.name}`, file }]);
+    if (mode === "compress-pdf") {
+      const fileKb = Math.max(15, Math.round(file.size / 1024));
+      setTargetKb(Math.max(10, Math.round(fileKb * 0.4)));
+    }
     setPageRotations({});
     setSelectedPages([]);
     setPageOrder([]);
@@ -220,8 +232,9 @@ export function PdfOrganizeWorkspace({ tool }: { tool: ToolDefinition }) {
         const buffers = await Promise.all(
           files.map(async (item) => new Uint8Array(await item.file.arrayBuffer()))
         );
+        const fileRots = files.map((item) => mergeRotations[item.id] ?? 0);
         setProgress(45);
-        const merged = await mergePdfsInWorker(buffers);
+        const merged = await mergePdfsInWorker(buffers, fileRots);
         setResult({
           blob: new Blob([new Uint8Array(merged.bytes)], { type: "application/pdf" }),
           filename: "webhurry-merged.pdf",
@@ -263,14 +276,40 @@ export function PdfOrganizeWorkspace({ tool }: { tool: ToolDefinition }) {
         }
       } else if (mode === "compress-pdf" && primaryFile) {
         const bytes = new Uint8Array(await primaryFile.arrayBuffer());
-        const compressed = await compressPdfWithPreset(bytes, compressPreset, setProgress);
-        setResult({
-          blob: new Blob([new Uint8Array(compressed.bytes)], { type: "application/pdf" }),
-          filename: `${baseName}-compressed.pdf`,
-          beforeBytes,
-          note: compressed.note,
-          durationMs: elapsed(),
-        });
+        if (useCustomTargetKb) {
+          const safeTargetKb = Math.max(10, targetKb);
+          const targeted = await reducePdfToTargetKb(
+            bytes,
+            safeTargetKb,
+            setProgress
+          );
+          setResult({
+            blob: new Blob([new Uint8Array(targeted.bytes)], {
+              type: "application/pdf",
+            }),
+            filename: `${baseName}-compressed.pdf`,
+            beforeBytes,
+            note: targeted.reachedTarget
+              ? `Compressed cleanly to meet your ≤ ${safeTargetKb} KB target.`
+              : `Compressed to the smallest readable size (${Math.max(1, Math.round(targeted.bytes.length / 1024))} KB) while keeping pages legible.`,
+            durationMs: elapsed(),
+          });
+        } else {
+          const compressed = await compressPdfWithPreset(
+            bytes,
+            compressPreset,
+            setProgress
+          );
+          setResult({
+            blob: new Blob([new Uint8Array(compressed.bytes)], {
+              type: "application/pdf",
+            }),
+            filename: `${baseName}-compressed.pdf`,
+            beforeBytes,
+            note: compressed.note,
+            durationMs: elapsed(),
+          });
+        }
       } else if (mode === "rotate-pdf" && primaryFile) {
         const res = await runPdfWorkerJob({
           type: "rotate",
@@ -448,7 +487,7 @@ export function PdfOrganizeWorkspace({ tool }: { tool: ToolDefinition }) {
           });
         } else {
           const bytes = new Uint8Array(await primaryFile.arrayBuffer());
-          const raster = await compressPdfWithPreset(bytes, "print", setProgress);
+          const raster = await compressPdfWithPreset(bytes, "less", setProgress);
           setResult({
             blob: new Blob([new Uint8Array(raster.bytes)], { type: "application/pdf" }),
             filename: `${baseName}-flattened.pdf`,
@@ -533,7 +572,29 @@ export function PdfOrganizeWorkspace({ tool }: { tool: ToolDefinition }) {
             </div>
           </div>
 
-          {tool.multipleFiles && (
+          {tool.multipleFiles && mode === "merge-pdf" && (
+            <MergePreviewGrid
+              items={files}
+              rotations={mergeRotations}
+              onReorder={setFiles}
+              onRotate={(id) =>
+                setMergeRotations((prev) => ({
+                  ...prev,
+                  [id]: ((prev[id] ?? 0) + 90) % 360,
+                }))
+              }
+              onRemove={(id) => {
+                setFiles((prev) => prev.filter((item) => item.id !== id));
+                setMergeRotations((prev) => {
+                  const next = { ...prev };
+                  delete next[id];
+                  return next;
+                });
+              }}
+            />
+          )}
+
+          {tool.multipleFiles && mode !== "merge-pdf" && (
             <FileList
               items={files}
               reorderable={true}
@@ -598,42 +659,147 @@ export function PdfOrganizeWorkspace({ tool }: { tool: ToolDefinition }) {
 
           {/* Compress PDF Controls */}
           {mode === "compress-pdf" && (
-            <fieldset className="space-y-3">
-              <legend className="text-sm font-semibold text-[var(--color-navy)] mb-2">
-                Select compression preset
-              </legend>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {[
-                  { id: "email", title: "Email Attachment (≤10MB)", desc: "Balanced 1.35x clarity + strong file reduction." },
-                  { id: "web", title: "Web Compact", desc: "Smallest file size for fast online portal uploads." },
-                  { id: "print", title: "Print Quality", desc: "High-resolution 2x page optimization." },
-                  { id: "structural", title: "Keep Text Sharp", desc: "Trims extra file weight while keeping all text selectable." },
-                ].map((opt) => (
-                  <label
-                    key={opt.id}
-                    className={cn(
-                      "flex cursor-pointer items-start gap-3 rounded-[12px] border p-4 wh-transition",
-                      compressPreset === opt.id
-                        ? "border-[var(--color-electric-blue)] bg-[var(--color-bg-light)]"
-                        : "border-[var(--color-border-soft)] bg-white hover:bg-[var(--color-bg-light)]"
-                    )}
-                  >
+            <div className="space-y-4">
+              <fieldset className="space-y-2.5">
+                <legend className="text-base font-bold text-[var(--color-navy)] mb-2">
+                  Compression level
+                </legend>
+                <div className="grid grid-cols-1 gap-2.5">
+                  {[
+                    {
+                      id: "extreme",
+                      title: "Extreme compression",
+                      desc: "Less quality, high compression",
+                    },
+                    {
+                      id: "recommended",
+                      title: "Recommended compression",
+                      desc: "Good quality, good compression",
+                    },
+                    {
+                      id: "less",
+                      title: "Less compression",
+                      desc: "High quality, less compression",
+                    },
+                  ].map((opt) => {
+                    const isSelected =
+                      !useCustomTargetKb && compressPreset === opt.id;
+                    return (
+                      <label
+                        key={opt.id}
+                        className={cn(
+                          "flex cursor-pointer items-center gap-3 rounded-[12px] border p-4 wh-transition",
+                          isSelected
+                            ? "border-[var(--color-electric-blue)] bg-[var(--color-bg-light)] shadow-xs"
+                            : "border-[var(--color-border-soft)] bg-white hover:bg-[var(--color-bg-light)]"
+                        )}
+                      >
+                        <input
+                          type="radio"
+                          name="compress-preset"
+                          value={opt.id}
+                          checked={isSelected}
+                          onChange={() => {
+                            setUseCustomTargetKb(false);
+                            setCompressPreset(opt.id as typeof compressPreset);
+                          }}
+                          className="h-4 w-4 accent-[var(--color-electric-blue)]"
+                        />
+                        <div>
+                          <div className="text-sm font-semibold text-[var(--color-navy)]">
+                            {opt.title}
+                          </div>
+                          <div className="text-xs text-[var(--color-text-muted)]">
+                            {opt.desc}
+                          </div>
+                        </div>
+                      </label>
+                    );
+                  })}
+                </div>
+              </fieldset>
+
+              <div
+                className={cn(
+                  "rounded-[12px] border p-4 space-y-3 wh-transition",
+                  useCustomTargetKb
+                    ? "border-[var(--color-electric-blue)] bg-[var(--color-bg-light)]"
+                    : "border-[var(--color-border-soft)] bg-white"
+                )}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="flex cursor-pointer items-center gap-2.5">
                     <input
-                      type="radio"
-                      name="compress-preset"
-                      value={opt.id}
-                      checked={compressPreset === opt.id}
-                      onChange={() => setCompressPreset(opt.id as typeof compressPreset)}
-                      className="mt-1 accent-[var(--color-electric-blue)]"
+                      type="checkbox"
+                      checked={useCustomTargetKb}
+                      onChange={(e) => setUseCustomTargetKb(e.target.checked)}
+                      className="h-4 w-4 accent-[var(--color-electric-blue)]"
                     />
-                    <div>
-                      <div className="text-sm font-semibold text-[var(--color-navy)]">{opt.title}</div>
-                      <div className="text-xs text-[var(--color-text-muted)]">{opt.desc}</div>
-                    </div>
+                    <span className="text-sm font-semibold text-[var(--color-navy)]">
+                      Set exact target size (KB)
+                    </span>
                   </label>
-                ))}
+                  <span className="text-xs text-[var(--color-text-muted)]">
+                    Original:{" "}
+                    {primaryFile
+                      ? `${Math.max(1, Math.round(primaryFile.size / 1024))} KB`
+                      : "Any PDF"}
+                  </span>
+                </div>
+
+                {(() => {
+                  const maxSliderKb = Math.max(
+                    50,
+                    primaryFile
+                      ? Math.round(primaryFile.size / 1024)
+                      : 1000
+                  );
+                  const sliderValue = Math.min(
+                    maxSliderKb,
+                    Math.max(10, targetKb)
+                  );
+                  return (
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+                      <input
+                        type="range"
+                        min={10}
+                        max={maxSliderKb}
+                        step={5}
+                        value={sliderValue}
+                        aria-label="Target file size in KB"
+                        onChange={(e) => {
+                          setUseCustomTargetKb(true);
+                          setTargetKb(Number(e.target.value));
+                        }}
+                        className="wh-range flex-1"
+                      />
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <input
+                          type="number"
+                          min={10}
+                          max={Math.max(100000, maxSliderKb)}
+                          value={targetKb}
+                          aria-label="Exact target KB"
+                          onChange={(e) => {
+                            setUseCustomTargetKb(true);
+                            const nextVal = Number(e.target.value);
+                            setTargetKb(
+                              Number.isFinite(nextVal)
+                                ? Math.max(10, Math.round(nextVal))
+                                : 10
+                            );
+                          }}
+                          className="w-24 rounded-lg border border-[var(--color-border-soft)] bg-white px-2.5 py-1.5 text-sm font-semibold text-[var(--color-navy)] text-right"
+                        />
+                        <span className="text-xs font-semibold text-[var(--color-text-muted)]">
+                          KB
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
-            </fieldset>
+            </div>
           )}
 
           {/* Rotate PDF Controls */}

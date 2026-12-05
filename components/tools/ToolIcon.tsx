@@ -377,6 +377,16 @@ function renderCustomToolLogo(key: string): React.ReactNode {
         </>
       );
 
+    case "remove-background":
+      return (
+        <>
+          <MiniPhotoCard frameFill="#8B5CF6" x={5} y={7} w={26} h={24} />
+          <rect x="21" y="21" width="13" height="13" rx="3" fill="#fff" stroke="#073BFA" strokeWidth="2" />
+          <rect x="23" y="23" width="4.5" height="4.5" fill="#CBD5E1" />
+          <rect x="27.5" y="27.5" width="4.5" height="4.5" fill="#CBD5E1" />
+        </>
+      );
+
     case "reduce-image-size-kb":
       return (
         <>

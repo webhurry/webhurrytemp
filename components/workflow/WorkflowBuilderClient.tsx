@@ -38,7 +38,7 @@ export function WorkflowBuilderClient() {
   );
   const [enableWatermark, setEnableWatermark] = useState(false);
   const [watermarkText, setWatermarkText] = useState("DRAFT");
-  const [enableCompress, setEnableCompress] = useState(true);
+  const [enableCompress, setEnableCompress] = useState(false);
   const [compressMode, setCompressMode] = useState<"email" | "web" | "print" | "structural">("email");
   const [enableProtect, setEnableProtect] = useState(false);
   const [password, setPassword] = useState("");
@@ -85,7 +85,7 @@ export function WorkflowBuilderClient() {
       setEnableA4Resize(true);
       setEnablePageNumbers(true);
       setEnableWatermark(false);
-      setEnableCompress(true);
+      setEnableCompress(false);
       setCompressMode("email");
       setEnableProtect(false);
     } else if (preset === "merge-watermark-lock") {
@@ -98,7 +98,7 @@ export function WorkflowBuilderClient() {
       setEnableA4Resize(true);
       setEnablePageNumbers(false);
       setEnableWatermark(false);
-      setEnableCompress(true);
+      setEnableCompress(false);
       setCompressMode("web");
       setEnableProtect(false);
     }

@@ -51,6 +51,7 @@ const IMAGE_MODES = new Set([
   "resize-image",
   "crop-image",
   "convert-image",
+  "remove-background",
 ]);
 
 export function ToolWorkspaceRouter({ tool }: { tool: ToolDefinition }) {

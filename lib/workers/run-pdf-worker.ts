@@ -96,7 +96,10 @@ export function prewarmPdfWorker(): void {
 async function runJobOnMainThread(job: PdfWorkerJob): Promise<PdfWorkerJobResult> {
   switch (job.type) {
     case "merge":
-      return mergePdfs(job.buffers.map((b) => new Uint8Array(b)));
+      return mergePdfs(
+        job.buffers.map((b) => new Uint8Array(b)),
+        job.rotations
+      );
     case "structural-compress": {
       const src = await PDFDocument.load(new Uint8Array(job.buffer));
       const out = await PDFDocument.create();
@@ -190,11 +193,13 @@ export async function runPdfWorkerJob(job: PdfWorkerJob): Promise<PdfWorkerJobRe
 }
 
 export async function mergePdfsInWorker(
-  buffers: Uint8Array[]
+  buffers: Uint8Array[],
+  rotations?: number[]
 ): Promise<{ bytes: Uint8Array; pageCount: number }> {
   const res = await runPdfWorkerJob({
     type: "merge",
     buffers: buffers.map((b) => b.slice().buffer),
+    rotations,
   });
   return {
     bytes: res.bytes ?? new Uint8Array(0),

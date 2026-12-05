@@ -1,4 +1,14 @@
-export type DetectedFileType = "pdf" | "jpeg" | "png" | "webp" | "heic" | "text" | "unknown";
+export type DetectedFileType =
+  | "pdf"
+  | "jpeg"
+  | "png"
+  | "webp"
+  | "heic"
+  | "gif"
+  | "bmp"
+  | "avif"
+  | "text"
+  | "unknown";
 
 export interface ValidationResult {
   valid: boolean;
@@ -39,9 +49,28 @@ export function detectFileTypeFromBytes(bytes: Uint8Array, filename = ""): Detec
     return "png";
   }
 
-  // JPEG: FF D8 FF
-  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
-    return "jpeg";
+  // JPEG: FF D8 FF (allow small leading padded offset in first 32 bytes)
+  const jpegProbeLen = Math.min(bytes.length - 2, 32);
+  for (let i = 0; i < jpegProbeLen; i++) {
+    if (bytes[i] === 0xff && bytes[i + 1] === 0xd8 && bytes[i + 2] === 0xff) {
+      return "jpeg";
+    }
+  }
+
+  // GIF: GIF8
+  if (
+    bytes.length >= 6 &&
+    bytes[0] === 0x47 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x38
+  ) {
+    return "gif";
+  }
+
+  // BMP: BM
+  if (bytes.length >= 2 && bytes[0] === 0x42 && bytes[1] === 0x4d) {
+    return "bmp";
   }
 
   // WebP: RIFF....WEBP
@@ -59,7 +88,7 @@ export function detectFileTypeFromBytes(bytes: Uint8Array, filename = ""): Detec
     return "webp";
   }
 
-  // HEIC / HEIF: ISO BMFF 'ftyp' at bytes 4..7
+  // HEIC / HEIF / AVIF: ISO BMFF 'ftyp' at bytes 4..7
   if (
     bytes.length >= 12 &&
     bytes[4] === 0x66 &&
@@ -68,6 +97,9 @@ export function detectFileTypeFromBytes(bytes: Uint8Array, filename = ""): Detec
     bytes[7] === 0x70
   ) {
     const brand = String.fromCharCode(bytes[8], bytes[9], bytes[10], bytes[11]).toLowerCase();
+    if (["avif", "avis"].includes(brand)) {
+      return "avif";
+    }
     if (["heic", "heix", "hevc", "hevx", "mif1", "msf1"].includes(brand)) {
       return "heic";
     }
@@ -84,15 +116,20 @@ export function detectFileTypeFromBytes(bytes: Uint8Array, filename = ""): Detec
   return "unknown";
 }
 
+const IMAGE_TYPES: DetectedFileType[] = ["jpeg", "png", "webp", "heic", "gif", "bmp", "avif"];
+
 export function mapExtensionsToExpectedTypes(acceptedExtensions: string[]): DetectedFileType[] {
   const types = new Set<DetectedFileType>();
   for (const ext of acceptedExtensions) {
     const normalized = ext.toLowerCase();
     if (normalized === ".pdf") types.add("pdf");
-    if (normalized === ".jpg" || normalized === ".jpeg") types.add("jpeg");
-    if (normalized === ".png") types.add("png");
-    if (normalized === ".webp") types.add("webp");
-    if (normalized === ".heic" || normalized === ".heif") types.add("heic");
+    if ([".jpg", ".jpeg", ".png", ".webp", ".heic", ".heif", ".gif", ".bmp", ".avif"].includes(normalized)) {
+      // Mobile browsers/apps often save PNG, WebP, or HEIC images with a .jpg extension;
+      // allow any verified raster image signature while still rejecting spoofed PDFs/binaries.
+      for (const imgType of IMAGE_TYPES) {
+        types.add(imgType);
+      }
+    }
     if (normalized === ".txt" || normalized === ".md") types.add("text");
   }
   return Array.from(types);

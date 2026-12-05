@@ -1,4 +1,4 @@
-import { PDFDocument } from "@cantoo/pdf-lib";
+import { PDFDocument, PDFName, PDFRawStream } from "@cantoo/pdf-lib";
 import { getOptimalConcurrency, mapWithConcurrency } from "./concurrency";
 import { buildPdfFromRenderedPageImages } from "./pdf-core";
 import { runPdfWorkerJob } from "@/lib/workers/run-pdf-worker";
@@ -357,49 +357,226 @@ async function rasterizePdfToJpegBytes(
   }
 }
 
+export type CompressPdfPreset =
+  | "extreme"
+  | "recommended"
+  | "less"
+  | "structural"
+  | "print"
+  | "email"
+  | "web";
+
+function normalizeCompressPreset(
+  preset: CompressPdfPreset
+): "extreme" | "recommended" | "less" | "structural" {
+  if (preset === "web") return "extreme";
+  if (preset === "email") return "recommended";
+  if (preset === "print") return "less";
+  return preset;
+}
+
+async function optimizePdfEmbeddedMedia(
+  buffer: Uint8Array,
+  options: { maxDimension: number; quality: number; stripMetadata: boolean }
+): Promise<Uint8Array> {
+  const doc = await PDFDocument.load(buffer, {
+    ignoreEncryption: true,
+    updateMetadata: false,
+  });
+
+  if (options.stripMetadata) {
+    doc.catalog.delete(PDFName.of("Metadata"));
+    doc.catalog.delete(PDFName.of("PieceInfo"));
+    for (const page of doc.getPages()) {
+      page.node.delete(PDFName.of("Thumb"));
+      page.node.delete(PDFName.of("PieceInfo"));
+    }
+  }
+
+  const canRaster =
+    typeof createImageBitmap !== "undefined" || typeof document !== "undefined";
+
+  if (canRaster) {
+    const entries = doc.context.enumerateIndirectObjects();
+    for (const [ref, obj] of entries) {
+      if (!(obj instanceof PDFRawStream)) continue;
+      const subtype = obj.dict.lookup(PDFName.of("Subtype"));
+      const filter = obj.dict.lookup(PDFName.of("Filter"));
+      if (subtype !== PDFName.of("Image") || filter !== PDFName.of("DCTDecode")) {
+        continue;
+      }
+      if (
+        obj.dict.has(PDFName.of("SMask")) ||
+        obj.dict.has(PDFName.of("Mask")) ||
+        obj.dict.has(PDFName.of("Decode"))
+      ) {
+        continue;
+      }
+      const colorSpace = obj.dict.lookup(PDFName.of("ColorSpace"));
+      const isSupportedColor =
+        colorSpace === PDFName.of("DeviceRGB") ||
+        colorSpace === PDFName.of("DeviceGray") ||
+        colorSpace === undefined;
+      if (!isSupportedColor || obj.contents.length < 8 * 1024) {
+        continue;
+      }
+
+      try {
+        const blob = new Blob([new Uint8Array(obj.contents)], {
+          type: "image/jpeg",
+        });
+        const bitmap = await createImageBitmap(blob);
+        try {
+          const maxSide = Math.max(bitmap.width, bitmap.height);
+          const ratio =
+            maxSide > options.maxDimension ? options.maxDimension / maxSide : 1;
+          const targetW = Math.max(1, Math.round(bitmap.width * ratio));
+          const targetH = Math.max(1, Math.round(bitmap.height * ratio));
+
+          const { canvas, ctx } = createRenderSurface(targetW, targetH);
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, targetW, targetH);
+          ctx.drawImage(
+            bitmap as CanvasImageSource,
+            0,
+            0,
+            targetW,
+            targetH
+          );
+          const reencoded = await surfaceToBlob(
+            canvas,
+            "image/jpeg",
+            options.quality
+          );
+          const nextBytes = new Uint8Array(await reencoded.arrayBuffer());
+          if (nextBytes.length < obj.contents.length * 0.9) {
+            obj.dict.set(PDFName.of("Width"), doc.context.obj(targetW));
+            obj.dict.set(PDFName.of("Height"), doc.context.obj(targetH));
+            obj.dict.set(PDFName.of("ColorSpace"), PDFName.of("DeviceRGB"));
+            obj.dict.set(PDFName.of("BitsPerComponent"), doc.context.obj(8));
+            obj.dict.set(PDFName.of("Filter"), PDFName.of("DCTDecode"));
+            obj.dict.delete(PDFName.of("DecodeParms"));
+            obj.dict.set(
+              PDFName.of("Length"),
+              doc.context.obj(nextBytes.length)
+            );
+            doc.context.assign(ref, PDFRawStream.of(obj.dict, nextBytes));
+          }
+        } finally {
+          bitmap.close();
+        }
+      } catch {
+        // Leave unsupported or malformed image streams untouched
+      }
+    }
+  }
+
+  return doc.save({ useObjectStreams: true, objectsPerTick: 100 });
+}
+
 export async function compressPdfWithPreset(
   buffer: Uint8Array,
-  preset: "structural" | "print" | "email" | "web",
+  preset: CompressPdfPreset,
   onProgress?: (percent: number) => void
 ): Promise<{ bytes: Uint8Array; note?: string }> {
-  if (preset === "structural") {
-    onProgress?.(40);
+  const mode = normalizeCompressPreset(preset);
+
+  if (mode === "structural") {
+    onProgress?.(35);
     const workerOut = await runPdfWorkerJob({
       type: "structural-compress",
       buffer: buffer.slice().buffer,
     });
-    const bytes = workerOut.bytes ?? buffer;
+    const workerBytes = workerOut.bytes ?? buffer;
+    const inPlace = await optimizePdfEmbeddedMedia(workerBytes, {
+      maxDimension: 2200,
+      quality: 0.85,
+      stripMetadata: true,
+    }).catch(() => workerBytes);
+    const best =
+      inPlace.length < workerBytes.length ? inPlace : workerBytes;
+    const finalBytes = best.length < buffer.length ? best : buffer;
     onProgress?.(100);
     return {
-      bytes,
+      bytes: finalBytes,
       note: "Reduced extra file data while keeping all text sharp and selectable.",
     };
   }
 
-  const config =
-    preset === "print"
-      ? { scale: 2.0, quality: 0.85 }
-      : preset === "email"
-      ? { scale: 1.35, quality: 0.68 }
-      : { scale: 1.1, quality: 0.55 };
+  const inPlaceSettings =
+    mode === "extreme"
+      ? { maxDimension: 1050, quality: 0.45, stripMetadata: true }
+      : mode === "recommended"
+      ? { maxDimension: 1450, quality: 0.62, stripMetadata: true }
+      : { maxDimension: 2000, quality: 0.82, stripMetadata: true };
 
-  const rasterBytes = await rasterizePdfToJpegBytes(
-    buffer,
-    config.scale,
-    config.quality,
-    onProgress
-  );
+  onProgress?.(12);
+  let best = buffer;
+  try {
+    const structural = await optimizePdfEmbeddedMedia(buffer, inPlaceSettings);
+    if (structural.length < best.length) {
+      best = structural;
+    }
+  } catch {
+    // Continue with adaptive page re-encoding
+  }
 
-  if (rasterBytes.length >= buffer.length) {
-    const src = await PDFDocument.load(buffer);
-    const structural = await src.save({ useObjectStreams: true });
+  // If vector/media-in-place optimization already achieved strong savings, keep selectable text intact
+  const inPlaceSavingsThreshold =
+    mode === "extreme" ? 0.55 : mode === "recommended" ? 0.66 : 0.86;
+  if (best.length <= buffer.length * inPlaceSavingsThreshold) {
+    onProgress?.(100);
     return {
-      bytes: structural.length < buffer.length ? structural : buffer,
-      note: "Your original PDF is already smaller than raster re-encoding; kept optimal vector structure.",
+      bytes: best,
+      note: "Compressed embedded media and file structure while keeping text crisp and selectable.",
     };
   }
 
-  return { bytes: rasterBytes };
+  // Tight multi-pass adaptive optimization for dense vector/scanned PDFs
+  const passes =
+    mode === "extreme"
+      ? [
+          { scale: 0.92, quality: 0.42 },
+          { scale: 0.78, quality: 0.34 },
+        ]
+      : mode === "recommended"
+      ? [
+          { scale: 1.05, quality: 0.50 },
+          { scale: 0.9, quality: 0.42 },
+        ]
+      : [{ scale: 1.45, quality: 0.78 }];
+
+  const targetAcceptRatio =
+    mode === "extreme" ? 0.48 : mode === "recommended" ? 0.62 : 0.82;
+
+  for (let i = 0; i < passes.length; i++) {
+    const attempt = await rasterizePdfToJpegBytes(
+      buffer,
+      passes[i].scale,
+      passes[i].quality,
+      (p) =>
+        onProgress?.(
+          Math.min(98, 20 + Math.round(((i + p / 100) / passes.length) * 78))
+        )
+    );
+    if (attempt.length < best.length) {
+      best = attempt;
+    }
+    if (best.length <= buffer.length * targetAcceptRatio) {
+      break;
+    }
+  }
+
+  onProgress?.(100);
+  return {
+    bytes: best,
+    note:
+      best === buffer
+        ? "This PDF is already maximally compact."
+        : best.length < buffer.length
+        ? undefined
+        : "Kept the smallest valid output without inflating file size.",
+  };
 }
 
 export async function reducePdfToTargetKb(
@@ -413,26 +590,52 @@ export async function reducePdfToTargetKb(
     return { bytes: buffer, reachedTarget: true };
   }
 
+  onProgress?.(10);
+  let smallest = buffer;
+
+  // Try vector-preserving media recompression first before rasterizing
+  try {
+    const inPlace = await optimizePdfEmbeddedMedia(buffer, {
+      maxDimension: 1300,
+      quality: 0.58,
+      stripMetadata: true,
+    });
+    if (inPlace.length < smallest.length) {
+      smallest = inPlace;
+    }
+    if (smallest.length <= targetBytes) {
+      onProgress?.(100);
+      return { bytes: smallest, reachedTarget: true };
+    }
+  } catch {
+    // Proceed to adaptive raster ladder
+  }
+
   const allSteps = [
-    { scale: 1.5, quality: 0.72 },
-    { scale: 1.25, quality: 0.56 },
-    { scale: 1.0, quality: 0.45 },
-    { scale: 0.85, quality: 0.34 },
-    { scale: 0.7, quality: 0.24 },
+    { scale: 1.35, quality: 0.68 },
+    { scale: 1.15, quality: 0.56 },
+    { scale: 1.0, quality: 0.46 },
+    { scale: 0.88, quality: 0.36 },
+    { scale: 0.76, quality: 0.28 },
+    { scale: 0.64, quality: 0.22 },
+    { scale: 0.52, quality: 0.16 },
   ];
 
   // Jump directly to an appropriate starting pass based on required reduction ratio
   const ratio = targetBytes / buffer.length;
-  const startIndex = ratio < 0.12 ? 2 : ratio < 0.3 ? 1 : 0;
+  const startIndex =
+    ratio < 0.15 ? 4 : ratio < 0.28 ? 3 : ratio < 0.45 ? 2 : ratio < 0.68 ? 1 : 0;
   const steps = allSteps.slice(startIndex);
 
-  let smallest = buffer;
   for (let idx = 0; idx < steps.length; idx++) {
     const attempt = await rasterizePdfToJpegBytes(
       buffer,
       steps[idx].scale,
       steps[idx].quality,
-      (p) => onProgress?.(Math.round(((idx + p / 100) / steps.length) * 100))
+      (p) =>
+        onProgress?.(
+          Math.min(98, 15 + Math.round(((idx + p / 100) / steps.length) * 85))
+        )
     );
     if (attempt.length < smallest.length) {
       smallest = attempt;

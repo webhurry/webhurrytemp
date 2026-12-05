@@ -18,7 +18,7 @@ import {
 } from "@/lib/processors/pdf-core";
 
 export type PdfWorkerJob =
-  | { type: "merge"; buffers: ArrayBuffer[] }
+  | { type: "merge"; buffers: ArrayBuffer[]; rotations?: number[] }
   | { type: "structural-compress"; buffer: ArrayBuffer }
   | { type: "structural-repair"; buffer: ArrayBuffer }
   | { type: "rotate"; buffer: ArrayBuffer; rotations: Record<number, number> | number }
@@ -93,7 +93,7 @@ self.addEventListener("message", async (event: MessageEvent<PdfWorkerRequest>) =
   try {
     if (msg.type === "merge") {
       const uint8s = msg.buffers.map((ab) => new Uint8Array(ab));
-      const { bytes, pageCount } = await mergePdfs(uint8s);
+      const { bytes, pageCount } = await mergePdfs(uint8s, msg.rotations);
       const outBuf = toTransferable(bytes);
       post.postMessage({ id: msg.id, ok: true, bytes: outBuf, pageCount } satisfies PdfWorkerResponse, [outBuf]);
       return;

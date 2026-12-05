@@ -1,4 +1,5 @@
 import { createPdfFromImages } from "./pdf-core";
+import { detectFileTypeFromBytes } from "./validation";
 
 export type OutputImageFormat = "image/jpeg" | "image/png" | "image/webp";
 
@@ -51,24 +52,168 @@ export function calculateAspectDimensions(
   return { width: safeSrcW, height: safeSrcH };
 }
 
-async function decodeHeicIfNeeded(file: File): Promise<Blob> {
-  const lower = file.name.toLowerCase();
+function sniffImageMimeAndTrim(
+  rawBytes: Uint8Array,
+  declaredMime: string,
+  filename: string
+): { bytes: Uint8Array; mime: string; isHeic: boolean } {
+  const detected = detectFileTypeFromBytes(rawBytes, filename);
+  if (detected === "jpeg") {
+    // Trim accidental leading null/whitespace bytes before FF D8 FF
+    let offset = 0;
+    const limit = Math.min(rawBytes.length - 2, 32);
+    for (let i = 0; i < limit; i++) {
+      if (rawBytes[i] === 0xff && rawBytes[i + 1] === 0xd8 && rawBytes[i + 2] === 0xff) {
+        offset = i;
+        break;
+      }
+    }
+    return {
+      bytes: offset > 0 ? rawBytes.subarray(offset) : rawBytes,
+      mime: "image/jpeg",
+      isHeic: false,
+    };
+  }
+  if (detected === "png") return { bytes: rawBytes, mime: "image/png", isHeic: false };
+  if (detected === "webp") return { bytes: rawBytes, mime: "image/webp", isHeic: false };
+  if (detected === "gif") return { bytes: rawBytes, mime: "image/gif", isHeic: false };
+  if (detected === "bmp") return { bytes: rawBytes, mime: "image/bmp", isHeic: false };
+  if (detected === "avif") return { bytes: rawBytes, mime: "image/avif", isHeic: false };
+  if (detected === "heic") return { bytes: rawBytes, mime: "image/heic", isHeic: true };
+
+  const lower = filename.toLowerCase();
   const isHeic =
-    file.type === "image/heic" ||
-    file.type === "image/heif" ||
+    declaredMime === "image/heic" ||
+    declaredMime === "image/heif" ||
     lower.endsWith(".heic") ||
     lower.endsWith(".heif");
 
-  if (!isHeic) return file;
+  return {
+    bytes: rawBytes,
+    mime: declaredMime || "image/jpeg",
+    isHeic,
+  };
+}
 
+/**
+ * Strips potentially malformed JPEG APP1-APP15 / COM metadata segments (EXIF, XMP, ICC, Adobe)
+ * while keeping core scan tables (SOF, DQT, DHT, DRI, SOS) intact so corrupt mobile EXIF tags
+ * no longer break browser JPEG decoding.
+ */
+export function stripJpegMetadataSegments(jpegBytes: Uint8Array): Uint8Array | null {
+  if (jpegBytes.length < 4 || jpegBytes[0] !== 0xff || jpegBytes[1] !== 0xd8) {
+    return null;
+  }
+
+  const chunks: Uint8Array[] = [jpegBytes.subarray(0, 2)];
+  let pos = 2;
+
+  while (pos + 1 < jpegBytes.length) {
+    if (jpegBytes[pos] !== 0xff) break;
+    while (pos < jpegBytes.length && jpegBytes[pos] === 0xff) pos++;
+    if (pos >= jpegBytes.length) break;
+
+    const marker = jpegBytes[pos];
+    pos++;
+
+    // Start Of Scan (0xDA) or End Of Image (0xD9): copy remainder untouched
+    if (marker === 0xda) {
+      chunks.push(jpegBytes.subarray(pos - 2));
+      const total = chunks.reduce((s, c) => s + c.length, 0);
+      const out = new Uint8Array(total);
+      let cursor = 0;
+      for (const c of chunks) {
+        out.set(c, cursor);
+        cursor += c.length;
+      }
+      return out;
+    }
+    if (marker === 0xd9) {
+      chunks.push(new Uint8Array([0xff, 0xd9]));
+      break;
+    }
+    // Standalone markers (RSTn / TEM)
+    if (marker === 0x00 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) {
+      chunks.push(new Uint8Array([0xff, marker]));
+      continue;
+    }
+
+    if (pos + 1 >= jpegBytes.length) break;
+    const segLen = (jpegBytes[pos] << 8) | jpegBytes[pos + 1];
+    if (segLen < 2 || pos + segLen > jpegBytes.length) break;
+
+    // Strip APP1..APP15 (0xE1..0xEF) & COM (0xFE) which often contain corrupted EXIF/ICC tags,
+    // while keeping APP0/JFIF (0xE0) and core quantization/Huffman/frame segments.
+    const isVolatileMeta = (marker >= 0xe1 && marker <= 0xef) || marker === 0xfe;
+    if (!isVolatileMeta) {
+      chunks.push(jpegBytes.subarray(pos - 2, pos + segLen));
+    }
+    pos += segLen;
+  }
+
+  const total = chunks.reduce((s, c) => s + c.length, 0);
+  if (total <= 2) return null;
+  const out = new Uint8Array(total);
+  let cursor = 0;
+  for (const c of chunks) {
+    out.set(c, cursor);
+    cursor += c.length;
+  }
+  return out;
+}
+
+async function convertHeicBlobToPng(blob: Blob): Promise<Blob> {
   const heic2anyModule = await import("heic2any");
   const converter = heic2anyModule.default;
   const converted = await converter({
-    blob: file,
+    blob,
     toType: "image/png",
     quality: 0.95,
   });
   return Array.isArray(converted) ? converted[0] : converted;
+}
+
+async function decodeBlobViaHtmlImage(blob: Blob): Promise<DecodedImageHandle> {
+  const objectUrl = URL.createObjectURL(blob);
+  try {
+    return await new Promise<DecodedImageHandle>((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        resolve({
+          source: img,
+          width: img.naturalWidth,
+          height: img.naturalHeight,
+          cleanup: () => URL.revokeObjectURL(objectUrl),
+        });
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(objectUrl);
+        reject(new Error("Object URL decode failed"));
+      };
+      img.src = objectUrl;
+    });
+  } catch {
+    // Second fallback using FileReader data URL for browsers/webviews picky about blob URLs
+    const dataUrl = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(new Error("FileReader decode failed"));
+      reader.readAsDataURL(blob);
+    });
+    return new Promise<DecodedImageHandle>((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        resolve({
+          source: img,
+          width: img.naturalWidth,
+          height: img.naturalHeight,
+          cleanup: () => {},
+        });
+      };
+      img.onerror = () => reject(new Error("Data URL decode failed"));
+      img.src = dataUrl;
+    });
+  }
 }
 
 interface DecodedImageHandle {
@@ -79,43 +224,76 @@ interface DecodedImageHandle {
 }
 
 /**
- * Decodes images using native off-main-thread createImageBitmap when available
- * for faster throughput, falling back cleanly to HTMLImageElement.
+ * Multi-stage resilient image decoder:
+ * 1. Inspects true magic bytes (handling WebP/PNG/HEIC files saved as `.jpg`)
+ * 2. Tries off-main-thread createImageBitmap (and `imageOrientation: "none"` for broken EXIF)
+ * 3. Strips malformed JPEG APP/EXIF segments if needed
+ * 4. Falls back cleanly to HTMLImageElement via Blob URL & Data URL.
  */
-async function decodeImageFast(file: File): Promise<DecodedImageHandle> {
-  const blob = await decodeHeicIfNeeded(file);
+export async function decodeImageFast(file: File): Promise<DecodedImageHandle> {
+  const rawBytes = new Uint8Array(await file.arrayBuffer());
+  const { bytes, mime, isHeic } = sniffImageMimeAndTrim(rawBytes, file.type, file.name);
+  const copy = new Uint8Array(bytes.length);
+  copy.set(bytes);
 
-  if (typeof createImageBitmap === "function") {
+  const candidates: Blob[] = [];
+  if (isHeic) {
     try {
-      const bitmap = await createImageBitmap(blob);
-      return {
-        source: bitmap,
-        width: bitmap.width,
-        height: bitmap.height,
-        cleanup: () => bitmap.close(),
-      };
+      const pngBlob = await convertHeicBlobToPng(new Blob([copy], { type: "image/heic" }));
+      candidates.push(pngBlob);
     } catch {
-      // Fallback below
+      candidates.push(new Blob([copy], { type: "image/heic" }));
+    }
+  } else {
+    candidates.push(new Blob([copy], { type: mime }));
+    if (mime === "image/jpeg") {
+      const stripped = stripJpegMetadataSegments(copy);
+      if (stripped) {
+        const strippedCopy = new Uint8Array(stripped.length);
+        strippedCopy.set(stripped);
+        candidates.push(new Blob([strippedCopy], { type: "image/jpeg" }));
+      }
     }
   }
 
-  const objectUrl = URL.createObjectURL(blob);
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => {
-      resolve({
-        source: img,
-        width: img.naturalWidth,
-        height: img.naturalHeight,
-        cleanup: () => URL.revokeObjectURL(objectUrl),
-      });
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(objectUrl);
-      reject(new Error(`Could not decode "${file.name}" as a valid image.`));
-    };
-    img.src = objectUrl;
-  });
+  for (const candidate of candidates) {
+    if (typeof createImageBitmap === "function") {
+      try {
+        const bitmap = await createImageBitmap(candidate);
+        return {
+          source: bitmap,
+          width: bitmap.width,
+          height: bitmap.height,
+          cleanup: () => bitmap.close(),
+        };
+      } catch {
+        // Retry without EXIF orientation transform if header rotation tag is malformed
+        try {
+          const bitmap = await createImageBitmap(candidate, {
+            imageOrientation: "none",
+          } as ImageBitmapOptions);
+          return {
+            source: bitmap,
+            width: bitmap.width,
+            height: bitmap.height,
+            cleanup: () => bitmap.close(),
+          };
+        } catch {
+          // Proceed to HTMLImageElement fallback
+        }
+      }
+    }
+
+    try {
+      return await decodeBlobViaHtmlImage(candidate);
+    } catch {
+      // Try next candidate
+    }
+  }
+
+  throw new Error(
+    `Could not decode "${file.name}" as a valid image. Try re-saving the photo or converting it cleanly.`
+  );
 }
 
 export async function loadImageElementFromFile(
@@ -130,7 +308,7 @@ export async function loadImageElementFromFile(
   };
 }
 
-function createFastCanvas(width: number, height: number): {
+export function createFastCanvas(width: number, height: number): {
   canvas: OffscreenCanvas | HTMLCanvasElement;
   ctx: OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D;
 } {
@@ -147,7 +325,7 @@ function createFastCanvas(width: number, height: number): {
   return { canvas, ctx };
 }
 
-async function encodeFastCanvas(
+export async function encodeFastCanvas(
   canvas: OffscreenCanvas | HTMLCanvasElement,
   mime: OutputImageFormat,
   quality?: number
@@ -388,21 +566,23 @@ export async function reduceImageToTargetKb(
 export async function normalizeImageFileForPdf(
   file: File
 ): Promise<{ bytes: Uint8Array; mime: "image/jpeg" | "image/png" }> {
-  const lower = file.name.toLowerCase();
-  if (file.type === "image/jpeg" || lower.endsWith(".jpg") || lower.endsWith(".jpeg")) {
-    return { bytes: new Uint8Array(await file.arrayBuffer()), mime: "image/jpeg" };
+  const rawBytes = new Uint8Array(await file.arrayBuffer());
+  const detected = detectFileTypeFromBytes(rawBytes, file.name);
+
+  // Preserve original JPEG & PNG bytes losslessly without any auto-compression or downscaling
+  if (detected === "jpeg") {
+    return { bytes: rawBytes, mime: "image/jpeg" };
   }
-  if (
-    (file.type === "image/png" || lower.endsWith(".png")) &&
-    file.size <= 250 * 1024
-  ) {
-    return { bytes: new Uint8Array(await file.arrayBuffer()), mime: "image/png" };
+  if (detected === "png") {
+    return { bytes: rawBytes, mime: "image/png" };
   }
+
+  // Convert non-PDF-native image formats (WebP, HEIC, AVIF, BMP, GIF) to lossless PNG
   const { blob } = await renderImageTransformed(file, {
-    format: "image/jpeg",
-    quality: 0.92,
+    format: "image/png",
+    quality: 1.0,
   });
-  return { bytes: new Uint8Array(await blob.arrayBuffer()), mime: "image/jpeg" };
+  return { bytes: new Uint8Array(await blob.arrayBuffer()), mime: "image/png" };
 }
 
 export async function mergePhotoAndSignature(

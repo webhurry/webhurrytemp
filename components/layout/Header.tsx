@@ -33,7 +33,7 @@ const CONVERT_COLUMNS: MegaColumn[] = [
   {
     headingEn: "Image Formats",
     headingHi: "इमेज टूल्स",
-    slugs: ["convert-image", "compress-image", "resize-image", "crop-image"],
+    slugs: ["convert-image", "remove-background", "compress-image", "resize-image", "crop-image"],
   },
 ];
 
@@ -93,7 +93,7 @@ const ALL_TOOLS_COLUMNS: MegaColumn[] = [
   {
     headingEn: "Image Tools",
     headingHi: "इमेज टूल्स",
-    slugs: ["compress-image", "resize-image", "crop-image", "convert-image"],
+    slugs: ["remove-background", "compress-image", "resize-image", "crop-image", "convert-image"],
   },
   {
     headingEn: "Exam & India Docs",

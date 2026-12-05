@@ -86,10 +86,14 @@ export const PDF_TOOLS: ToolDefinition[] = [
     name: "Compress PDF",
     nameHi: "PDF कंप्रेस करें",
     category: "pdf",
-    shortDescription: "Shrink PDF file size using Web, Print, or Email (≤10MB) presets.",
-    shortDescriptionHi: "Web, Print या Email प्रीसेट से PDF फ़ाइल का आकार घटाएं।",
-    seoTitle: "Compress PDF Online Free — Smart Presets in Browser | Webhurry",
-    seoDescription: "Reduce PDF file size locally with Web, Print, and Email presets. Compare before and after sizes without uploading sensitive files.",
+    shortDescription:
+      "Reduce file size while optimizing for maximum PDF quality — or set an exact KB limit without losing readability.",
+    shortDescriptionHi:
+      "अधिकतम PDF गुणवत्ता बनाए रखते हुए फ़ाइल का आकार घटाएं, या सटीक KB सीमा चुनें।",
+    seoTitle:
+      "Compress PDF Online Free — Maximum Quality & Target KB Leveler | Webhurry",
+    seoDescription:
+      "Reduce PDF file size while optimizing for maximum PDF quality using Extreme, Recommended, or Less compression — or set an exact target KB limit locally in your browser.",
     icon: "Minimize2",
     interactionMode: "compress-pdf",
     isClientSide: true,
@@ -99,22 +103,23 @@ export const PDF_TOOLS: ToolDefinition[] = [
     maxRecommendedMb: 100,
     multipleFiles: false,
     privacyNote: "Compression happens right on your device. Your files are never uploaded.",
-    limitationNote: "Text-only PDFs are already very small. You will see the biggest size reductions on scanned files or PDFs with lots of photos.",
+    limitationNote:
+      "Use Recommended or Extreme compression for maximum file reduction, Less compression for minimal quality change, or the KB leveler to hit a strict upload limit.",
     howToSteps: [
       "Drop your PDF into the uploader.",
-      "Pick a preset: Email (≤10MB target), Web (smallest), or Print (high clarity), or pick a custom level.",
+      "Choose Extreme compression, Recommended compression, or Less compression — or set your exact target size using the KB leveler.",
       "Click Compress PDF and compare the before and after file sizes.",
       "Download the smaller PDF."
     ],
     supportedFormatsSummary: "PDF (.pdf) up to 100 MB recommended. Works best on scanned or photo-rich documents.",
     faqs: [
       {
-        question: "Why did a text-only PDF shrink only slightly?",
-        answer: "Text inside modern PDFs is already tightly packed. Cleaning up extra file data trims them slightly, whereas compressing scanned or photo-heavy pages reduces file size much more."
+        question: "What is the difference between Extreme, Recommended, and Less compression?",
+        answer: "Extreme compression delivers the highest size reduction, Recommended compression balances clear visuals with tight file size savings, and Less compression preserves maximum detail with lighter size reduction."
       },
       {
-        question: "Which mode should I pick if I need selectable text preserved?",
-        answer: "Use the text-preserving option to trim extra file data while keeping selectable text, or pick Balanced / Web when you need the smallest possible file size."
+        question: "How do I compress a PDF to an exact KB size?",
+        answer: "Turn on Set exact target size (KB) and slide the leveler or type your exact KB limit. Webhurry will adaptively tighten the PDF until it fits your target."
       }
     ],
     relatedSlugs: ["reduce-pdf-size-kb", "merge-pdf", "pdf-health-checker", "pdf-to-jpg"],

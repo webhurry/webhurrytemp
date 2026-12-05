@@ -74,6 +74,7 @@ const FOOTER_COLUMNS: FooterColumn[] = [
       { label: "PDF to JPG", href: "/pdf-to-jpg" },
       { label: "Image to PDF", href: "/image-to-pdf" },
       { label: "Compress Image", href: "/compress-image" },
+      { label: "Remove Background", href: "/remove-background" },
       { label: "Resize Image", href: "/resize-image" },
       { label: "Convert Image", href: "/convert-image" },
     ],

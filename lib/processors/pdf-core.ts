@@ -98,7 +98,8 @@ export function parsePageRanges(input: string, totalPages: number): number[] {
 }
 
 export async function mergePdfs(
-  buffers: Uint8Array[]
+  buffers: Uint8Array[],
+  fileRotations?: number[]
 ): Promise<{ bytes: Uint8Array; pageCount: number }> {
   if (buffers.length < 2) {
     throw new Error("Please select at least two PDF files to merge.");
@@ -107,13 +108,18 @@ export async function mergePdfs(
   const merged = await PDFDocument.create();
   for (let i = 0; i < buffers.length; i++) {
     const src = await loadPdfStrict(buffers[i]);
+    const extraRotation = (((fileRotations?.[i] ?? 0) % 360) + 360) % 360;
     const copied = await merged.copyPages(src, src.getPageIndices());
     for (const page of copied) {
+      if (extraRotation !== 0) {
+        const current = page.getRotation().angle;
+        page.setRotation(degrees((current + extraRotation) % 360));
+      }
       merged.addPage(page);
     }
   }
 
-  const bytes = await merged.save({ useObjectStreams: true });
+  const bytes = await merged.save({ useObjectStreams: false });
   return { bytes, pageCount: merged.getPageCount() };
 }
 
@@ -213,7 +219,7 @@ export async function reorderPdfPages(
   const out = await PDFDocument.create();
   const copied = await out.copyPages(src, newOrderIndices);
   for (const page of copied) out.addPage(page);
-  return out.save({ useObjectStreams: true });
+  return out.save({ useObjectStreams: false });
 }
 
 export async function deletePdfPages(
@@ -235,7 +241,7 @@ export async function deletePdfPages(
   const out = await PDFDocument.create();
   const copied = await out.copyPages(src, remaining);
   for (const page of copied) out.addPage(page);
-  return out.save({ useObjectStreams: true });
+  return out.save({ useObjectStreams: false });
 }
 
 export async function extractPdfPages(
@@ -306,7 +312,7 @@ export async function duplicatePdfPages(
   const out = await PDFDocument.create();
   const copied = await out.copyPages(src, order);
   for (const p of copied) out.addPage(p);
-  return out.save({ useObjectStreams: true });
+  return out.save({ useObjectStreams: false });
 }
 
 export async function cropPdfPages(
@@ -368,7 +374,7 @@ export async function resizePdfPages(
     });
   }
 
-  return out.save({ useObjectStreams: true });
+  return out.save({ useObjectStreams: false });
 }
 
 export async function addPageNumbersToPdf(
@@ -671,7 +677,7 @@ export async function createPdfFromImages(
     });
   }
 
-  return doc.save({ useObjectStreams: true });
+  return doc.save({ useObjectStreams: false });
 }
 
 export async function createPdfFromText(
@@ -804,7 +810,7 @@ export async function buildPdfFromRenderedPageImages(
     out.setCreator("");
     out.setProducer("");
   }
-  return out.save({ useObjectStreams: true });
+  return out.save({ useObjectStreams: false });
 }
 
 export async function combineMixedCertificatesToPdf(
@@ -862,5 +868,5 @@ export async function combineMixedCertificatesToPdf(
     }
   }
 
-  return out.save({ useObjectStreams: true });
+  return out.save({ useObjectStreams: false });
 }

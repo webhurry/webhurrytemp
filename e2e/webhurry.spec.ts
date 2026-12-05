@@ -122,6 +122,8 @@ test.describe("Webhurry E2E & Accessibility", () => {
     ]);
 
     await expect(page.getByText("2 file(s) selected")).toBeVisible();
+    await expect(page.getByAltText("Page 1 preview of first.pdf")).toBeVisible({ timeout: 10000 });
+    await expect(page.getByAltText("Page 1 preview of second.pdf")).toBeVisible({ timeout: 10000 });
     await page.getByRole("button", { name: "Merge PDF" }).click();
 
     await expect(page.getByText(/Ready to download: webhurry-merged\.pdf/i)).toBeVisible({
@@ -344,5 +346,87 @@ test.describe("Webhurry E2E & Accessibility", () => {
     const healthJson = (await healthRes.json()) as { status: string; tools: number };
     expect(healthJson.status).toBe("ok");
     expect(healthJson.tools).toBeGreaterThanOrEqual(41);
+  });
+
+  test("Compress PDF UI exposes 3 compression levels + KB leveler and Compress Image decodes misnamed .jpg", async ({
+    page,
+  }) => {
+    const pdfBuffer = await createValidPdfBuffer(
+      "JEE Master Planner Sample Schedule Table — Physics Chemistry Mathematics Revision"
+    );
+
+    await page.goto("/compress-pdf");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Compress PDF");
+    await expect(
+      page.getByText(/Reduce file size while optimizing for maximum PDF quality/i)
+    ).toBeVisible();
+
+    await page.locator('input[type="file"]').first().setInputFiles({
+      name: "planner.pdf",
+      mimeType: "application/pdf",
+      buffer: pdfBuffer,
+    });
+
+    await expect(page.getByText("Compression level", { exact: true })).toBeVisible();
+    await expect(page.getByText("Extreme compression", { exact: true })).toBeVisible();
+    await expect(page.getByText("Recommended compression", { exact: true })).toBeVisible();
+    await expect(page.getByText("Less compression", { exact: true })).toBeVisible();
+    await expect(page.getByText("Set exact target size (KB)", { exact: true })).toBeVisible();
+    await expect(page.getByLabel("Target file size in KB")).toBeVisible();
+    await expect(page.getByLabel("Exact target KB")).toBeVisible();
+
+    // Test selecting Extreme compression and running it cleanly
+    await page.getByText("Extreme compression", { exact: true }).click();
+    await page.getByRole("button", { name: /^Compress PDF$/i }).click();
+    await expect(page.getByText(/Ready to download: planner-compressed\.pdf/i)).toBeVisible({
+      timeout: 20000,
+    });
+
+    const a11yPdf = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+      .analyze();
+    expect(a11yPdf.violations).toEqual([]);
+
+    // Verify misnamed PNG bytes saved with .jpg extension decode cleanly in Compress Image
+    const pngBuffer = Buffer.from(VALID_PNG_BASE64, "base64");
+    await page.goto("/compress-image");
+    await page.locator('input[type="file"]').first().setInputFiles({
+      name: "whatsapp-photo.jpg",
+      mimeType: "image/jpeg",
+      buffer: pngBuffer,
+    });
+    await page.getByRole("button", { name: /^Compress Image$/i }).click();
+    await expect(
+      page.getByText(/Ready to download: whatsapp-photo-compressed\.jpg/i)
+    ).toBeVisible({ timeout: 15000 });
+  });
+
+  test("Remove Background UI works cleanly on-device with live cutout preview & passes axe-core", async ({
+    page,
+  }) => {
+    const pngBuffer = Buffer.from(VALID_PNG_BASE64, "base64");
+    await page.goto("/remove-background");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Remove Background");
+
+    await page.locator('input[type="file"]').first().setInputFiles({
+      name: "portrait.png",
+      mimeType: "image/png",
+      buffer: pngBuffer,
+    });
+
+    await expect(page.getByText("Cutout Mode", { exact: true })).toBeVisible();
+    await expect(page.getByLabel("Sensitivity")).toBeVisible();
+    await expect(page.getByLabel("Edge Smoothness")).toBeVisible();
+    await expect(page.getByAltText("Background removed preview")).toBeVisible({ timeout: 10000 });
+
+    await page.getByRole("button", { name: "Remove Background", exact: true }).click();
+    await expect(page.getByText(/Ready to download: portrait-no-bg\.png/i)).toBeVisible({
+      timeout: 15000,
+    });
+
+    const a11y = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+      .analyze();
+    expect(a11y.violations).toEqual([]);
   });
 });

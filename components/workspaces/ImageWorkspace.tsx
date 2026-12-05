@@ -10,6 +10,10 @@ import {
   renderImageTransformed,
   type OutputImageFormat,
 } from "@/lib/processors/image-core";
+import {
+  removeImageBackground,
+  type BgRemoveMode,
+} from "@/lib/processors/bg-remove";
 import { createZipBlob } from "@/lib/processors/zip-core";
 import { stripExtension } from "@/lib/utils";
 import { UploadDropzone } from "@/components/tools/UploadDropzone";
@@ -34,7 +38,18 @@ export function ImageWorkspace({ tool }: { tool: ToolDefinition }) {
 
   // Compress / Convert state
   const [quality, setQuality] = useState(0.78);
-  const [outFormat, setOutFormat] = useState<OutputImageFormat>("image/jpeg");
+  const [outFormat, setOutFormat] = useState<OutputImageFormat>(
+    mode === "remove-background" ? "image/png" : "image/jpeg"
+  );
+
+  // Background Remover state
+  const [bgMode, setBgMode] = useState<BgRemoveMode>("smart");
+  const [bgSensitivity, setBgSensitivity] = useState(45);
+  const [bgFeather, setBgFeather] = useState(1.5);
+  const [bgRemoveHoles, setBgRemoveHoles] = useState(false);
+  const [bgFill, setBgFill] = useState<string>("transparent");
+  const [bgPreviewUrl, setBgPreviewUrl] = useState<string | null>(null);
+  const [bgRemovedPct, setBgRemovedPct] = useState<number | null>(null);
 
   // Resize state
   const [naturalDim, setNaturalDim] = useState({ width: 0, height: 0 });
@@ -58,8 +73,57 @@ export function ImageWorkspace({ tool }: { tool: ToolDefinition }) {
     };
   }, [cropPreviewUrl]);
 
+  useEffect(() => {
+    if (mode !== "remove-background" || !primaryFile) return;
+    let cancelled = false;
+    let generatedUrl: string | null = null;
+
+    const timer = window.setTimeout(() => {
+      void (async () => {
+        try {
+          const preview = await removeImageBackground(primaryFile, {
+            mode: bgMode,
+            sensitivity: bgSensitivity,
+            edgeFeather: bgFeather,
+            removeInnerHoles: bgRemoveHoles,
+            bgFill,
+            outputFormat: "image/png",
+          });
+          if (cancelled) return;
+          generatedUrl = URL.createObjectURL(preview.blob);
+          setBgPreviewUrl((prev) => {
+            if (prev) URL.revokeObjectURL(prev);
+            return generatedUrl;
+          });
+          setBgRemovedPct(preview.removedPercent);
+        } catch {
+          // Non-fatal during interactive preview tuning; main action reports decode error
+        }
+      })();
+    }, 120);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      if (generatedUrl) URL.revokeObjectURL(generatedUrl);
+    };
+  }, [
+    mode,
+    primaryFile,
+    bgMode,
+    bgSensitivity,
+    bgFeather,
+    bgRemoveHoles,
+    bgFill,
+  ]);
+
   const resetAll = () => {
     if (cropPreviewUrl) URL.revokeObjectURL(cropPreviewUrl);
+    setBgPreviewUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return null;
+    });
+    setBgRemovedPct(null);
     setCropPreviewUrl(null);
     setFiles([]);
     setResult(null);
@@ -82,7 +146,7 @@ export function ImageWorkspace({ tool }: { tool: ToolDefinition }) {
     const file = accepted[0];
     setFiles([{ id: `${Date.now()}-${file.name}`, file }]);
 
-    if (mode === "resize-image" || mode === "crop-image") {
+    if (mode === "resize-image" || mode === "crop-image" || mode === "remove-background") {
       try {
         const loaded = await loadImageElementFromFile(file);
         setNaturalDim({ width: loaded.width, height: loaded.height });
@@ -215,6 +279,32 @@ export function ImageWorkspace({ tool }: { tool: ToolDefinition }) {
           filename: `${stripExtension(primaryFile.name)}-cropped.${ext}`,
           beforeBytes,
           note: `Cropped dimensions: ${res.width} × ${res.height} px.`,
+          durationMs: elapsed(),
+        });
+      } else if (mode === "remove-background" && primaryFile) {
+        const effectiveFormat: OutputImageFormat =
+          bgFill === "transparent" && outFormat === "image/jpeg"
+            ? "image/png"
+            : outFormat;
+        const ext =
+          effectiveFormat === "image/png"
+            ? "png"
+            : effectiveFormat === "image/webp"
+            ? "webp"
+            : "jpg";
+        const res = await removeImageBackground(primaryFile, {
+          mode: bgMode,
+          sensitivity: bgSensitivity,
+          edgeFeather: bgFeather,
+          removeInnerHoles: bgRemoveHoles,
+          bgFill,
+          outputFormat: effectiveFormat,
+        });
+        setResult({
+          blob: res.blob,
+          filename: `${stripExtension(primaryFile.name)}-no-bg.${ext}`,
+          beforeBytes,
+          note: `Cut out ~${res.removedPercent}% background pixels cleanly on-device (${res.width} × ${res.height} px).`,
           durationMs: elapsed(),
         });
       }
@@ -457,6 +547,157 @@ export function ImageWorkspace({ tool }: { tool: ToolDefinition }) {
                     />
                   </div>
                 ))}
+              </div>
+            </div>
+          )}
+
+          {mode === "remove-background" && (
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+              <div className="flex flex-col items-center justify-center gap-2 rounded-[12px] border border-[var(--color-border-soft)] bg-[var(--color-bg-light)] p-4">
+                <div
+                  className="flex min-h-[240px] w-full items-center justify-center overflow-hidden rounded-[8px] border border-[var(--color-border-soft)] p-3"
+                  style={
+                    bgFill === "transparent"
+                      ? {
+                          backgroundImage:
+                            "conic-gradient(#E5E7EB 90deg, #FFFFFF 90deg 180deg, #E5E7EB 180deg 270deg, #FFFFFF 270deg)",
+                          backgroundSize: "16px 16px",
+                        }
+                      : { backgroundColor: bgFill }
+                  }
+                >
+                  {bgPreviewUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={bgPreviewUrl}
+                      alt="Background removed preview"
+                      className="max-h-80 w-auto object-contain"
+                    />
+                  ) : (
+                    <span className="text-xs text-[var(--color-text-muted)]">
+                      Generating live cutout preview...
+                    </span>
+                  )}
+                </div>
+                {bgRemovedPct !== null && (
+                  <p className="text-xs text-[var(--color-text-muted)]">
+                    Removed ~{bgRemovedPct}% background pixels
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-4 rounded-[12px] border border-[var(--color-border-soft)] bg-[var(--color-bg-light)] p-5">
+                <OptionCards
+                  legend="Cutout Mode"
+                  columns={3}
+                  mobileColumns={1}
+                  value={bgMode}
+                  onChange={(val) => {
+                    setBgMode(val);
+                    if (val === "document") setBgRemoveHoles(true);
+                  }}
+                  options={[
+                    { value: "smart", label: "Smart Cutout", hint: "Objects & general photos" },
+                    { value: "backdrop", label: "Portrait Backdrop", hint: "Studio & wall lighting" },
+                    { value: "document", label: "White Paper / Ink", hint: "Logos & signatures" },
+                  ]}
+                />
+
+                <div>
+                  <div className="flex justify-between text-xs font-semibold text-[var(--color-navy)]">
+                    <label htmlFor="bg-sens">Sensitivity</label>
+                    <span>{bgSensitivity}%</span>
+                  </div>
+                  <input
+                    id="bg-sens"
+                    type="range"
+                    min={10}
+                    max={90}
+                    step={2}
+                    value={bgSensitivity}
+                    onChange={(e) => setBgSensitivity(Number(e.target.value))}
+                    className="wh-range mt-1.5 w-full"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex justify-between text-xs font-semibold text-[var(--color-navy)]">
+                    <label htmlFor="bg-feather">Edge Smoothness</label>
+                    <span>{bgFeather} px</span>
+                  </div>
+                  <input
+                    id="bg-feather"
+                    type="range"
+                    min={0}
+                    max={4}
+                    step={0.5}
+                    value={bgFeather}
+                    onChange={(e) => setBgFeather(Number(e.target.value))}
+                    className="wh-range mt-1.5 w-full"
+                  />
+                </div>
+
+                {bgMode !== "document" && (
+                  <label className="flex items-center gap-2 text-xs font-semibold text-[var(--color-navy)] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={bgRemoveHoles}
+                      onChange={(e) => setBgRemoveHoles(e.target.checked)}
+                      className="h-4 w-4 accent-[var(--color-electric-blue)]"
+                    />
+                    <span>Also remove inner background holes (letters & gaps)</span>
+                  </label>
+                )}
+
+                <div className="space-y-2">
+                  <span className="block text-xs font-semibold text-[var(--color-navy)]">
+                    Replacement Background
+                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {[
+                      { label: "Transparent", val: "transparent" },
+                      { label: "White", val: "#FFFFFF" },
+                      { label: "Passport Blue", val: "#DBEAFE" },
+                    ].map((preset) => (
+                      <Button
+                        key={preset.val}
+                        variant={bgFill === preset.val ? "primary" : "secondary"}
+                        size="sm"
+                        onClick={() => {
+                          setBgFill(preset.val);
+                          if (preset.val === "transparent" && outFormat === "image/jpeg") {
+                            setOutFormat("image/png");
+                          }
+                        }}
+                      >
+                        {preset.label}
+                      </Button>
+                    ))}
+                    <label className="flex items-center gap-1.5 rounded-[8px] border border-[var(--color-border-soft)] bg-white px-2.5 py-1 text-xs font-semibold text-[var(--color-navy)] cursor-pointer">
+                      <span>Custom</span>
+                      <input
+                        type="color"
+                        value={bgFill === "transparent" ? "#FFFFFF" : bgFill}
+                        onChange={(e) => setBgFill(e.target.value)}
+                        aria-label="Custom background color"
+                        className="h-5 w-6 cursor-pointer border-0 bg-transparent p-0"
+                      />
+                    </label>
+                  </div>
+                </div>
+
+                <OptionCards
+                  legend="Output Format"
+                  columns={3}
+                  mobileColumns={3}
+                  value={outFormat}
+                  onChange={(val) => setOutFormat(val)}
+                  options={[
+                    { value: "image/png", label: "PNG", hint: "Lossless transparent" },
+                    { value: "image/webp", label: "WebP", hint: "Compact transparent" },
+                    { value: "image/jpeg", label: "JPG", hint: "Solid background" },
+                  ]}
+                />
               </div>
             </div>
           )}
