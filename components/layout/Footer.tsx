@@ -215,23 +215,47 @@ export function Footer() {
               </div>
             ))}
 
-            {/* Developer & Trust Box */}
-            <div className="col-span-2 sm:col-span-1 space-y-3">
+            {/* Clean Developer Column */}
+            <div className="space-y-3">
               <h2 className="text-xs font-bold uppercase tracking-wider text-white">
-                DEVELOPER &amp; TRUST
+                DEVELOPER
               </h2>
-              <p className="text-xs leading-relaxed text-[#D1D5DB]">
-                India&apos;s fastest privacy-first document suite — zero sign-up required.
-              </p>
-              <a
-                href="https://www.linkedin.com/in/kishannishad"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-[8px] border border-white/20 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white hover:border-[#42ADFB] hover:text-[#42ADFB] wh-transition"
-              >
-                <UserCheck className="h-3.5 w-3.5 text-[#42ADFB]" aria-hidden="true" />
-                <span>Founder: Kishan Nishad</span>
-              </a>
+              <ul className="space-y-2 text-xs sm:text-sm text-[#D1D5DB]">
+                <li>
+                  <a
+                    href="https://www.linkedin.com/in/kishannishad"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-baseline gap-1.5 font-medium text-white hover:text-[#42ADFB] hover:underline whitespace-nowrap wh-transition"
+                  >
+                    <span>Kishan Nishad</span>
+                    <span className="text-xs font-normal text-[#9CA3AF]">(Founder)</span>
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="https://www.linkedin.com/company/officialwebhurry/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-[#42ADFB] hover:underline wh-transition"
+                  >
+                    Webhurry on LinkedIn
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="https://www.instagram.com/officialwebhurry/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-[#42ADFB] hover:underline wh-transition"
+                  >
+                    Webhurry on Instagram
+                  </a>
+                </li>
+                <li className="text-xs text-[#9CA3AF]">
+                  100% Free · Zero data saved
+                </li>
+              </ul>
             </div>
           </div>
 
