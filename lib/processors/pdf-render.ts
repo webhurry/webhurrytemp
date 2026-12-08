@@ -16,8 +16,8 @@ async function getPdfJs() {
 }
 
 export function prewarmPdfJsWorker(): void {
-  if (typeof window === "undefined") return;
-  void getPdfJs();
+  if (typeof window === "undefined" || typeof DOMMatrix === "undefined") return;
+  void getPdfJs().catch(() => {});
 }
 
 export interface PdfPageThumbnail {

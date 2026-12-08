@@ -9,7 +9,8 @@ export const SITE_TAGLINE =
 export function getSiteUrl(): string {
   const envUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
   if (envUrl) return envUrl.replace(/\/+$/, "");
-  return "https://webhurry.com";
+  // Live production domain serves HTTP 200 on https://www.webhurry.com (apex webhurry.com 308-redirects to www)
+  return "https://www.webhurry.com";
 }
 
 export function buildCanonicalUrl(path: string): string {

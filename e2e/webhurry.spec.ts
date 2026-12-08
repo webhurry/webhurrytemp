@@ -315,6 +315,8 @@ test.describe("Webhurry E2E & Accessibility", () => {
     const sitemapRes = await request.get("/sitemap.xml");
     expect(sitemapRes.status()).toBe(200);
     const sitemapXml = await sitemapRes.text();
+    expect(sitemapXml).toContain("https://www.webhurry.com/");
+    expect(sitemapXml).not.toContain("<loc>https://webhurry.com/");
     expect(sitemapXml).toContain("/merge-pdf");
     expect(sitemapXml).toContain("/passport-photo-resizer");
     expect(sitemapXml).toContain("/remove-background");
@@ -340,8 +342,12 @@ test.describe("Webhurry E2E & Accessibility", () => {
     const robotsRes = await request.get("/robots.txt");
     expect(robotsRes.status()).toBe(200);
     const robotsTxt = await robotsRes.text();
-    expect(robotsTxt).toContain("Sitemap:");
+    expect(robotsTxt).toContain("Sitemap: https://www.webhurry.com/sitemap.xml");
     expect(robotsTxt).not.toContain("/_next/");
+
+    await page.goto("/merge-pdf");
+    const canonicalHref = await page.locator('link[rel="canonical"]').getAttribute("href");
+    expect(canonicalHref).toBe("https://www.webhurry.com/merge-pdf");
 
     const adsRes = await request.get("/ads.txt");
     expect(adsRes.status()).toBe(200);

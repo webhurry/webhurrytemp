@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { ArrowRight, ShieldCheck } from "lucide-react";
 import { GUIDES } from "@/lib/guides-data";
+import { SITE_NAME, SITE_TAGLINE, buildCanonicalUrl } from "@/lib/seo/metadata";
 import { SearchBar } from "@/components/tools/SearchBar";
 import { Accordion } from "@/components/ui/Accordion";
 import { HomeHeroCopy, RecentToolsBand } from "@/components/home/HomeClientSections";
@@ -43,11 +44,28 @@ export default function HomePage() {
     })),
   };
 
+  const websiteSchema = {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: SITE_NAME,
+    url: buildCanonicalUrl("/"),
+    description: SITE_TAGLINE,
+    potentialAction: {
+      "@type": "SearchAction",
+      target: `${buildCanonicalUrl("/tools")}?q={search_term_string}`,
+      "query-input": "required name=search_term_string",
+    },
+  };
+
   return (
     <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}
       />
 
       {/* Clean Minimal Hero + Immediate Tool Grid */}
