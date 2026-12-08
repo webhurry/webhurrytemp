@@ -417,7 +417,7 @@ export const CONVERT_TOOLS: ToolDefinition[] = [
     shortDescription: "Open and preview ANY file right inside your browser—no external apps needed.",
     shortDescriptionHi: "PDF, Word, Excel, PPT, फ़ोटो, वीडियो, ZIP या कोड—कोई भी फ़ाइल सीधे ब्राउज़र में खोलें।",
     seoTitle: "Universal File Opener Online — Open Any File | Webhurry",
-    seoDescription: "Instantly open and preview PDF, Word (.docx), Excel (.xlsx/.csv), PowerPoint (.pptx), images, audio, video, ZIP archives, JSON, Markdown, code, and unknown binary files without installing apps.",
+    seoDescription: "Open and preview PDF, Word (.docx), Excel (.xlsx/.csv), PPTX, images, audio, video, ZIP, code & binary files directly in browser.",
     icon: "FolderOpen",
     interactionMode: "file-opener",
     isClientSide: true,

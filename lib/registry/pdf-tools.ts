@@ -93,7 +93,7 @@ export const PDF_TOOLS: ToolDefinition[] = [
     seoTitle:
       "Compress PDF Online Free — Quality & KB Target | Webhurry",
     seoDescription:
-      "Reduce PDF file size while optimizing for maximum PDF quality using Extreme, Recommended, or Less compression — or set an exact target KB limit locally in your browser.",
+      "Reduce PDF size using Extreme, Recommended, or Less compression — or set an exact KB ceiling privately in your browser.",
     icon: "Minimize2",
     interactionMode: "compress-pdf",
     isClientSide: true,
@@ -690,7 +690,7 @@ export const PDF_TOOLS: ToolDefinition[] = [
     shortDescription: "Estimate AI writing pattern likelihood locally across pasted text, PDFs, or images — zero API.",
     shortDescriptionHi: "टेक्स्ट, PDF या इमेज में AI लेखन पैटर्न की संभावना जांचें — बिना किसी API या अपलोड के।",
     seoTitle: "Free AI Content Detector — Text, PDF & Image | Webhurry",
-    seoDescription: "Check pasted text, uploaded PDFs, or screenshots for AI writing patterns right in your browser with sentence-by-sentence breakdown, zero API calls, and zero uploads.",
+    seoDescription: "Check pasted text, PDFs, or screenshots for AI writing patterns locally in your browser with zero API calls or uploads.",
     icon: "Sparkles",
     interactionMode: "ai-content-detector",
     isClientSide: true,
@@ -732,7 +732,7 @@ export const PDF_TOOLS: ToolDefinition[] = [
     seoTitle:
       "Remove Watermark from PDF & Image Online Free | Webhurry",
     seoDescription:
-      "Erase logos, date stamps, PDF watermark annotations, or faint gray document watermarks locally in your browser with interactive mask painting and patch inpainting.",
+      "Erase logos, date stamps, PDF watermark annotations, or faint paper watermarks locally using interactive mask & patch inpainting.",
     icon: "Eraser",
     interactionMode: "watermark-remover",
     isClientSide: true,

@@ -10,7 +10,7 @@ import { Card } from "@/components/ui/Card";
 export const metadata: Metadata = buildPageMetadata({
   title: "About Webhurry — Private PDF, AI & Exam Document Tools",
   description:
-    "Learn about Webhurry, founded by Kishan Nishad to deliver free, zero-login PDF tools, neural AI background removal with face protection, A4 passport photo sheets, EMI schedules, OCR, and Drive search right on your device.",
+    "About Webhurry by Kishan Nishad: free zero-login PDF, Office, AI background remover, A4 passport sheet, OCR & EMI tools on-device.",
   path: "/about",
 });
 

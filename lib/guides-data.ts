@@ -172,7 +172,7 @@ export const GUIDES: GuideArticle[] = [
     slug: "search-and-download-files-from-public-google-drive-folders",
     title: "How to Search a Public Google Drive Folder by Name or Roll Number Without Logging In",
     description:
-      "Stop scrolling hundreds of files inside university result links, admit card folders, or event photo shares. Learn how to find closest matches and download cleanly.",
+      "Search hundreds of files inside public Google Drive result or admit card folders by name or roll number without logging in.",
     readTimeMinutes: 4,
     updatedAt: "2026-12-05",
     categoryLabel: "Drive & Sharing",
@@ -259,7 +259,7 @@ export const GUIDES: GuideArticle[] = [
     slug: "protect-and-sign-pdf-safely-in-browser",
     title: "How to Password-Protect and Visually Sign a PDF Safely on Your Device",
     description:
-      "Learn how client-side 256-bit PDF encryption keeps private agreements safe, and understand the difference between visual signatures and government eSign certificates.",
+      "Learn how on-device PDF password encryption protects private files, and when to use visual signatures vs. official eSign tokens.",
     readTimeMinutes: 4,
     updatedAt: "2026-12-05",
     categoryLabel: "Security & Signing",
@@ -283,7 +283,7 @@ export const GUIDES: GuideArticle[] = [
     slug: "remove-and-change-photo-background-with-ai-face-lock",
     title: "How to Remove & Change Photo Backgrounds Online With AI Face Protection",
     description:
-      "Learn how on-device neural segmentation and automatic face detection isolate portraits cleanly without erasing hair, glasses, or facial features — and swap to white, blue, or custom photos.",
+      "Use on-device AI segmentation with face protection to isolate portraits cleanly and swap to white, blue, or custom photo backdrops.",
     readTimeMinutes: 4,
     updatedAt: "2026-12-05",
     categoryLabel: "Image Editing & AI",
@@ -312,7 +312,7 @@ export const GUIDES: GuideArticle[] = [
     slug: "create-a4-passport-size-photo-print-sheet",
     title: "How to Arrange & Print Passport Size Photos on A4 Paper at Home",
     description:
-      "Create true-to-millimeter 35×45 mm A4 printable passport photo sheets with optional white/blue background change, custom margins, cut borders, and 300 DPI PDF export.",
+      "Create true-to-mm 35×45 mm A4 passport photo sheets with optional white/blue background change, custom margins, borders & 300 DPI PDF.",
     readTimeMinutes: 4,
     updatedAt: "2026-12-05",
     categoryLabel: "Indian Document Prep",

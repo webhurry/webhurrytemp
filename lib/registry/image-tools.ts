@@ -174,7 +174,7 @@ export const IMAGE_TOOLS: ToolDefinition[] = [
     seoTitle:
       "Remove & Change Image Background Online Free | Webhurry",
     seoDescription:
-      "Accurate browser-only AI background remover with automatic face detection & protection. Download transparent PNGs or swap backgrounds to White, Passport Blue, studio colors, or custom photos.",
+      "AI background remover with face lock. Save transparent PNGs or swap backgrounds to White, Passport Blue, or custom photos.",
     icon: "Eraser",
     interactionMode: "remove-background",
     isClientSide: true,

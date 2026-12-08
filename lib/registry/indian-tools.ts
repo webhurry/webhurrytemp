@@ -303,7 +303,7 @@ export const INDIAN_TOOLS: ToolDefinition[] = [
     shortDescription: "Paste a public Google Drive folder link, search your name or ID for the closest match, and download.",
     shortDescriptionHi: "पब्लिक गूगल ड्राइव लिंक पेस्ट करें, अपना नाम या रोल नंबर खोजें और फ़ाइल डाउनलोड करें।",
     seoTitle: "Public Google Drive Folder Search & Download | Webhurry",
-    seoDescription: "Paste any public Google Drive folder link, search filenames by name, roll number, or keyword with instant closest-match ranking, and download the matching file free.",
+    seoDescription: "Paste a public Google Drive folder link, search files by name or roll number with instant ranking, and download cleanly free.",
     icon: "Search",
     interactionMode: "drive-search",
     isClientSide: false,
@@ -345,7 +345,7 @@ export const INDIAN_TOOLS: ToolDefinition[] = [
     seoTitle:
       "Passport Photo A4 Print Sheet Maker Free | Webhurry",
     seoDescription:
-      "Create printable A4, 4x6, or Letter passport size photo sheets online right in your browser. Optionally change photo background to white or blue, control margins, borders, and download 300 DPI PDF or JPG.",
+      "Create 300 DPI A4 or 4×6 passport photo sheets in browser with optional background swap, custom counts, margins & cut borders.",
     icon: "Grid",
     interactionMode: "passport-photo-sheet",
     isClientSide: true,
@@ -400,7 +400,7 @@ export const INDIAN_TOOLS: ToolDefinition[] = [
     seoTitle:
       "EMI Calculator India — Loan Schedule PDF | Webhurry",
     seoDescription:
-      "Free instant Indian Rupee (₹) EMI Calculator with Home, Car, Personal & Education loan presets, extra monthly prepayment savings, interactive chart, and downloadable PDF/CSV amortization table.",
+      "Instant Indian Rupee (₹) EMI Calculator with loan presets, prepayment savings, interactive chart, and PDF/CSV amortization schedule.",
     icon: "Calculator",
     interactionMode: "emi-calculator",
     isClientSide: true,
