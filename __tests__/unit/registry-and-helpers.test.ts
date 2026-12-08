@@ -6,7 +6,7 @@ import {
   getToolByCategoryAndSlug,
   searchTools,
 } from "@/lib/tool-registry";
-import { buildToolJsonLd, buildToolMetadata } from "@/lib/seo/metadata";
+import { buildCanonicalUrl, buildToolJsonLd, buildToolMetadata, getSiteUrl } from "@/lib/seo/metadata";
 import { calculateAspectDimensions, mmToPixels } from "@/lib/processors/image-core";
 import { createZipBlob } from "@/lib/processors/zip-core";
 import { mapWithConcurrency } from "@/lib/processors/concurrency";
@@ -65,5 +65,15 @@ describe("Tool Registry, SEO & Helpers", () => {
 
     const out = await mapWithConcurrency([1, 2, 3, 4, 5], 3, async (n) => n * 10);
     expect(out).toEqual([10, 20, 30, 40, 50]);
+
+    const prevEnv = process.env.NEXT_PUBLIC_SITE_URL;
+    try {
+      process.env.NEXT_PUBLIC_SITE_URL = "https://webhurry.com";
+      expect(getSiteUrl()).toBe("https://www.webhurry.com");
+      expect(buildCanonicalUrl("/merge-pdf")).toBe("https://www.webhurry.com/merge-pdf");
+    } finally {
+      if (prevEnv === undefined) delete process.env.NEXT_PUBLIC_SITE_URL;
+      else process.env.NEXT_PUBLIC_SITE_URL = prevEnv;
+    }
   });
 });

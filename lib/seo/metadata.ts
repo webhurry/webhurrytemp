@@ -7,8 +7,10 @@ export const SITE_TAGLINE =
   "India's fastest free, private PDF, AI background remover, A4 passport photo sheet, EMI calculator, OCR, and exam document tools — right on your device.";
 
 export function getSiteUrl(): string {
-  const envUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  if (envUrl) return envUrl.replace(/\/+$/, "");
+  const envUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/+$/, "");
+  if (envUrl && !/^https?:\/\/webhurry\.com$/i.test(envUrl)) {
+    return envUrl;
+  }
   // Live production domain serves HTTP 200 on https://www.webhurry.com (apex webhurry.com 308-redirects to www)
   return "https://www.webhurry.com";
 }
