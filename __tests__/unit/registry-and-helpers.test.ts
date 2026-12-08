@@ -18,6 +18,7 @@ describe("Tool Registry, SEO & Helpers", () => {
       expect(slugs.has(tool.slug)).toBe(false);
       slugs.add(tool.slug);
       expect(tool.seoTitle.length).toBeGreaterThan(20);
+      expect(tool.seoTitle.length).toBeLessThanOrEqual(68);
       expect(tool.seoDescription.length).toBeGreaterThan(40);
       expect(tool.howToSteps.length).toBeGreaterThanOrEqual(3);
       expect(tool.faqs.length).toBeGreaterThanOrEqual(1);

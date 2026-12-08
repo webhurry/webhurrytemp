@@ -8,7 +8,7 @@ function WebhurryLogoMark({ className = "h-7 w-auto sm:h-8" }: { className?: str
   return (
     <Image
       src="/logo/logo-mark.webp"
-      alt=""
+      alt="Webhurry"
       width={426}
       height={280}
       priority
@@ -26,7 +26,7 @@ export function BrandLogo({
 }) {
   if (variant === "icon") {
     return (
-      <span className={cn("inline-flex items-center justify-center", className)} aria-label="Webhurry">
+      <span className={cn("inline-flex items-center justify-center", className)}>
         <WebhurryLogoMark className="h-8 w-auto" />
       </span>
     );

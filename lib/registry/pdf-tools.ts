@@ -91,7 +91,7 @@ export const PDF_TOOLS: ToolDefinition[] = [
     shortDescriptionHi:
       "अधिकतम PDF गुणवत्ता बनाए रखते हुए फ़ाइल का आकार घटाएं, या सटीक KB सीमा चुनें।",
     seoTitle:
-      "Compress PDF Online Free — Maximum Quality & Target KB Leveler | Webhurry",
+      "Compress PDF Online Free — Quality & KB Target | Webhurry",
     seoDescription:
       "Reduce PDF file size while optimizing for maximum PDF quality using Extreme, Recommended, or Less compression — or set an exact target KB limit locally in your browser.",
     icon: "Minimize2",
@@ -326,7 +326,7 @@ export const PDF_TOOLS: ToolDefinition[] = [
     category: "pdf",
     shortDescription: "Standardize PDF pages to A4, Letter, Legal, A3, or A5 dimensions.",
     shortDescriptionHi: "PDF पेजों को A4, Letter, Legal, A3 या A5 आकार में बदलें।",
-    seoTitle: "Resize PDF Pages Online Free — A4, Letter & Standard Sizes | Webhurry",
+    seoTitle: "Resize PDF Pages Online Free — A4 & Letter | Webhurry",
     seoDescription: "Convert mixed-size PDF pages to uniform A4, US Letter, Legal, A3, or A5 dimensions locally in your browser.",
     icon: "Maximize2",
     interactionMode: "resize-pdf",
@@ -358,7 +358,7 @@ export const PDF_TOOLS: ToolDefinition[] = [
     category: "pdf",
     shortDescription: "Insert customizable page numbers in headers or footers of your PDF.",
     shortDescriptionHi: "PDF के हेडर या फुटर में कस्टम पेज नंबर जोड़ें।",
-    seoTitle: "Add Page Numbers to PDF Online Free — Custom Position & Format | Webhurry",
+    seoTitle: "Add Page Numbers to PDF Online Free — Custom | Webhurry",
     seoDescription: "Stamp '1', 'Page 1', or 'Page 1 of N' page numbers onto any PDF with font size, margin, and position controls in your browser.",
     icon: "Hash",
     interactionMode: "add-page-numbers",
@@ -488,7 +488,7 @@ export const PDF_TOOLS: ToolDefinition[] = [
     category: "pdf",
     shortDescription: "Lock a PDF with strong password protection right on your device.",
     shortDescriptionHi: "अपने डिवाइस पर मजबूत पासवर्ड से PDF को सुरक्षित करें।",
-    seoTitle: "Protect PDF with Password Online Free — Strong Private Encryption | Webhurry",
+    seoTitle: "Protect PDF with Password Online Free — AES | Webhurry",
     seoDescription: "Lock PDF documents with strong password protection right on your device — neither your password nor your file is ever uploaded.",
     icon: "Lock",
     interactionMode: "protect-pdf",
@@ -590,7 +590,7 @@ export const PDF_TOOLS: ToolDefinition[] = [
     category: "pdf",
     shortDescription: "Check PDF structure, page sizes, embedded fonts, encryption, and scanned status.",
     shortDescriptionHi: "PDF की संरचना, फ़ॉन्ट, पेज साइज और स्कैन स्टेटस जांचें।",
-    seoTitle: "PDF Health Checker & Analyzer — Fonts, Dimensions & Scan Check | Webhurry",
+    seoTitle: "PDF Health Checker — Fonts, Sizes & Scan Check | Webhurry",
     seoDescription: "Inspect PDF page counts, exact page dimensions, font inventory, searchable text vs scanned-only status, and structural validity locally.",
     icon: "Activity",
     interactionMode: "pdf-health-checker",
@@ -689,7 +689,7 @@ export const PDF_TOOLS: ToolDefinition[] = [
     category: "pdf",
     shortDescription: "Estimate AI writing pattern likelihood locally across pasted text, PDFs, or images — zero API.",
     shortDescriptionHi: "टेक्स्ट, PDF या इमेज में AI लेखन पैटर्न की संभावना जांचें — बिना किसी API या अपलोड के।",
-    seoTitle: "Free AI Content Detector (Text, PDF & Image OCR) — Zero API | Webhurry",
+    seoTitle: "Free AI Content Detector — Text, PDF & Image | Webhurry",
     seoDescription: "Check pasted text, uploaded PDFs, or screenshots for AI writing patterns right in your browser with sentence-by-sentence breakdown, zero API calls, and zero uploads.",
     icon: "Sparkles",
     interactionMode: "ai-content-detector",
@@ -730,7 +730,7 @@ export const PDF_TOOLS: ToolDefinition[] = [
     shortDescriptionHi:
       "अपने डिवाइस पर PDF या फ़ोटो से लोगो, स्टैम्प और हल्के वॉटरमार्क साफ़ करें।",
     seoTitle:
-      "Remove Watermark from PDF & Image Online Free — Mask Brush & Annotation Stripper | Webhurry",
+      "Remove Watermark from PDF & Image Online Free | Webhurry",
     seoDescription:
       "Erase logos, date stamps, PDF watermark annotations, or faint gray document watermarks locally in your browser with interactive mask painting and patch inpainting.",
     icon: "Eraser",

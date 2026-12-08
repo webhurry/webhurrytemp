@@ -42,7 +42,7 @@ export const INDIAN_TOOLS: ToolDefinition[] = [
     category: "indian-docs",
     shortDescription: "Resize scanned signatures to exact pixel/mm dimensions and 10–50 KB limits.",
     shortDescriptionHi: "स्कैन किए गए हस्ताक्षर को सटीक आकार और KB सीमा में बदलें।",
-    seoTitle: "Signature Resizer & Cleaner Online Free — Exact Pixels & KB | Webhurry",
+    seoTitle: "Signature Resizer & Cleaner Online Free — KB | Webhurry",
     seoDescription: "Resize, clean background contrast, and compress scanned signatures to exact dimensions and KB targets for Indian exam and KYC forms.",
     icon: "Signature",
     interactionMode: "signature-resizer",
@@ -74,7 +74,7 @@ export const INDIAN_TOOLS: ToolDefinition[] = [
     category: "indian-docs",
     shortDescription: "Compress JPG/PNG/WebP images to hit exact portal KB targets like 20 KB or 50 KB.",
     shortDescriptionHi: "इमेज फ़ाइल को 20 KB, 50 KB या 100 KB जैसे तय आकार में बदलें।",
-    seoTitle: "Reduce Image Size in KB Online Free — Exact 20KB, 50KB, 100KB | Webhurry",
+    seoTitle: "Reduce Image Size in KB Free — 20KB, 50KB | Webhurry",
     seoDescription: "Automatically tune image compression to stay under any exact KB target (10 KB to 500 KB+) locally in your browser.",
     icon: "Target",
     interactionMode: "reduce-image-kb",
@@ -204,7 +204,7 @@ export const INDIAN_TOOLS: ToolDefinition[] = [
     category: "indian-docs",
     shortDescription: "Prepare compliant photo, signature, and ordered certificate PDF in one guided pack.",
     shortDescriptionHi: "एक ही जगह फ़ोटो, हस्ताक्षर और प्रमाणपत्र PDF को परीक्षा फ़ॉर्म के अनुरूप तैयार करें।",
-    seoTitle: "Exam Form Document & PDF Bundle Maker — India Portal Ready | Webhurry",
+    seoTitle: "Exam Form PDF Bundle Maker — India Portal | Webhurry",
     seoDescription: "Prepare resized photo, cleaned signature, and compressed certificate PDF in a single guided browser workspace without uploads.",
     icon: "GraduationCap",
     interactionMode: "exam-form-pdf-maker",
@@ -302,7 +302,7 @@ export const INDIAN_TOOLS: ToolDefinition[] = [
     category: "indian-docs",
     shortDescription: "Paste a public Google Drive folder link, search your name or ID for the closest match, and download.",
     shortDescriptionHi: "पब्लिक गूगल ड्राइव लिंक पेस्ट करें, अपना नाम या रोल नंबर खोजें और फ़ाइल डाउनलोड करें।",
-    seoTitle: "Public Google Drive Folder Search by Name & Direct Download | Webhurry",
+    seoTitle: "Public Google Drive Folder Search & Download | Webhurry",
     seoDescription: "Paste any public Google Drive folder link, search filenames by name, roll number, or keyword with instant closest-match ranking, and download the matching file free.",
     icon: "Search",
     interactionMode: "drive-search",
@@ -343,7 +343,7 @@ export const INDIAN_TOOLS: ToolDefinition[] = [
     shortDescriptionHi:
       "पासपोर्ट साइज फ़ोटो को प्रिंट के लिए A4 पेज पर बॉर्डर, मार्जिन और बैकग्राउंड बदलाव के साथ ऑटो-सेट करें।",
     seoTitle:
-      "Passport Photo Print Sheet on A4 Paper Free — Auto Grid, Background & Borders | Webhurry",
+      "Passport Photo A4 Print Sheet Maker Free | Webhurry",
     seoDescription:
       "Create printable A4, 4x6, or Letter passport size photo sheets online right in your browser. Optionally change photo background to white or blue, control margins, borders, and download 300 DPI PDF or JPG.",
     icon: "Grid",
@@ -398,7 +398,7 @@ export const INDIAN_TOOLS: ToolDefinition[] = [
     shortDescriptionHi:
       "होम, कार या पर्सनल लोन की मासिक EMI, कुल ब्याज और PDF/CSV शेड्यूल तुरंत देखें।",
     seoTitle:
-      "EMI Calculator Online India — Home, Car & Personal Loan Schedule PDF | Webhurry",
+      "EMI Calculator India — Loan Schedule PDF | Webhurry",
     seoDescription:
       "Free instant Indian Rupee (₹) EMI Calculator with Home, Car, Personal & Education loan presets, extra monthly prepayment savings, interactive chart, and downloadable PDF/CSV amortization table.",
     icon: "Calculator",

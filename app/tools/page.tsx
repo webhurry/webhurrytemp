@@ -6,7 +6,7 @@ import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { ToolsCatalogClient } from "@/components/tools/ToolsCatalogClient";
 
 export const metadata: Metadata = buildPageMetadata({
-  title: "All Document Tools — PDF, Image, OCR & Indian Exam Utilities | Webhurry",
+  title: "All Document Tools — PDF, Image, Office & OCR | Webhurry",
   description: `Browse all ${TOOL_REGISTRY.length} free, private PDF, conversion, image, and document tools on Webhurry.`,
   path: "/tools",
 });

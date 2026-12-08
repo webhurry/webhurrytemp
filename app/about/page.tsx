@@ -8,7 +8,7 @@ import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Card } from "@/components/ui/Card";
 
 export const metadata: Metadata = buildPageMetadata({
-  title: "About Webhurry — Privacy-First AI, PDF, Image & Exam Document Tools",
+  title: "About Webhurry — Private PDF, AI & Exam Document Tools",
   description:
     "Learn about Webhurry, founded by Kishan Nishad to deliver free, zero-login PDF tools, neural AI background removal with face protection, A4 passport photo sheets, EMI schedules, OCR, and Drive search right on your device.",
   path: "/about",

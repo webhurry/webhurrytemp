@@ -19,7 +19,7 @@ const jakarta = Plus_Jakarta_Sans({
 export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
   ...buildPageMetadata({
-    title: `${SITE_NAME} — India's Fastest Free & Private PDF, AI Background, Passport Sheet & Exam Tools`,
+    title: `${SITE_NAME} — Free Private PDF, AI, Office & Exam Tools`,
     description: SITE_TAGLINE,
     path: "/",
   }),
