@@ -42,6 +42,9 @@ yarn-error.log*
 # generated mediapipe wasm (populated by npm postinstall)
 /public/mediapipe/wasm/
 
+# generated launch screenshots for Product Hunt
+/product-hunt-assets/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

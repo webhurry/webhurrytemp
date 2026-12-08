@@ -59,7 +59,9 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         {...rest}
       >
         {isLoading && <Loader2 className="h-4 w-4 animate-spin shrink-0" aria-hidden="true" />}
-        <span>{isLoading && loadingLabel ? loadingLabel : children}</span>
+        <span className="inline-flex items-center justify-center gap-1.5">
+          {isLoading && loadingLabel ? loadingLabel : children}
+        </span>
       </button>
     );
   }
