@@ -140,7 +140,7 @@ function resolveCategoryTools(slugs: string[]): ToolDefinition[] {
 export function Header() {
   const pathname = usePathname();
   const { locale } = useI18n();
-  const { isStandalone, openInstallPopup } = usePwa();
+  const { isNativeAndroidApp, openInstallPopup } = usePwa();
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
   // Single open accordion category ID — clicking another automatically closes the active one
@@ -197,7 +197,7 @@ export function Header() {
 
           {/* Right: Quick Install App Action + Light/Dark Switch */}
           <div className="flex items-center gap-2 shrink-0">
-            {!isStandalone && (
+            {!isNativeAndroidApp && (
               <button
                 type="button"
                 aria-label="Download Webhurry App"
@@ -424,20 +424,18 @@ export function Header() {
               </div>
             </nav>
 
-            {/* Sidebar Footer: Persistent Download / Default App CTA */}
-            {!isStandalone && (
+            {/* Sidebar Footer: Persistent Direct Android APK Download CTA */}
+            {!isNativeAndroidApp && (
               <div className="border-t border-[var(--color-border-soft)] p-3">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSidebarOpen(false);
-                    openInstallPopup();
-                  }}
+                <a
+                  href="/downloads/webhurry-android.apk"
+                  download="Webhurry.apk"
+                  onClick={() => setSidebarOpen(false)}
                   className="wh-cta-gradient flex min-h-11 w-full items-center justify-center gap-2 rounded-[10px] px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-sm cursor-pointer wh-transition"
                 >
-                  <Download className="h-4 w-4" aria-hidden="true" />
-                  <span>Download Webhurry App (Default Opener)</span>
-                </button>
+                  <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Download Webhurry APK (Default Opener)</span>
+                </a>
               </div>
             )}
           </aside>

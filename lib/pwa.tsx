@@ -18,6 +18,8 @@ export interface BeforeInstallPromptEvent extends Event {
 
 interface PwaContextValue {
   isStandalone: boolean;
+  isNativeAndroidApp: boolean;
+  isAndroid: boolean;
   canNativePrompt: boolean;
   isIos: boolean;
   popupOpen: boolean;
@@ -53,6 +55,17 @@ function getIsIosSnapshot(): boolean {
   return /iPad|iPhone|iPod/.test(ua) && !(window as { MSStream?: unknown }).MSStream;
 }
 
+function getIsAndroidSnapshot(): boolean {
+  if (typeof window === "undefined") return false;
+  const ua = window.navigator.userAgent || "";
+  return /Android/i.test(ua);
+}
+
+function getIsNativeAndroidAppSnapshot(): boolean {
+  if (typeof window === "undefined") return false;
+  return Boolean((window as { WebhurryAndroid?: unknown }).WebhurryAndroid);
+}
+
 const PwaContext = createContext<PwaContextValue | null>(null);
 
 export function PwaProvider({ children }: { children: React.ReactNode }) {
@@ -68,6 +81,12 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
   );
   const isStandalone = isStandaloneBrowser || installedNow;
   const isIos = useSyncExternalStore(noopSubscribe, getIsIosSnapshot, () => false);
+  const isAndroid = useSyncExternalStore(noopSubscribe, getIsAndroidSnapshot, () => false);
+  const isNativeAndroidApp = useSyncExternalStore(
+    noopSubscribe,
+    getIsNativeAndroidAppSnapshot,
+    () => false
+  );
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -157,6 +176,8 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<PwaContextValue>(
     () => ({
       isStandalone,
+      isNativeAndroidApp,
+      isAndroid,
       canNativePrompt: deferredPrompt !== null,
       isIos,
       popupOpen,
@@ -165,7 +186,18 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
       dismissPopup,
       triggerInstall,
     }),
-    [isStandalone, deferredPrompt, isIos, popupOpen, showGuide, openInstallPopup, dismissPopup, triggerInstall]
+    [
+      isStandalone,
+      isNativeAndroidApp,
+      isAndroid,
+      deferredPrompt,
+      isIos,
+      popupOpen,
+      showGuide,
+      openInstallPopup,
+      dismissPopup,
+      triggerInstall,
+    ]
   );
 
   return <PwaContext.Provider value={value}>{children}</PwaContext.Provider>;

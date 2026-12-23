@@ -2,15 +2,23 @@
 
 import React from "react";
 import Link from "next/link";
-import { Download, FolderOpen, Smartphone, X } from "lucide-react";
+import { Download, FolderOpen, Globe, Smartphone, X } from "lucide-react";
 import { usePwa } from "@/lib/pwa";
 import { Button } from "@/components/ui/Button";
 
 export function InstallAppPopup() {
-  const { popupOpen, isStandalone, canNativePrompt, isIos, showGuide, dismissPopup, triggerInstall } =
-    usePwa();
+  const {
+    popupOpen,
+    isNativeAndroidApp,
+    isAndroid,
+    canNativePrompt,
+    isIos,
+    showGuide,
+    dismissPopup,
+    triggerInstall,
+  } = usePwa();
 
-  if (isStandalone || !popupOpen) {
+  if (isNativeAndroidApp || !popupOpen) {
     return null;
   }
 
@@ -45,7 +53,8 @@ export function InstallAppPopup() {
             </button>
           </div>
           <p className="text-xs leading-relaxed text-[var(--color-text-muted)]">
-            Install once (zero sign-up) to open <strong>PPT, PDF, Word, Excel &amp; images</strong> right in Webhurry as your default document opener.
+            Install the <strong>197 KB Android APK</strong> (zero sign-up) for single-tap opening of{" "}
+            <strong>.pptx, .docx, .xlsx &amp; .pdf</strong> straight from WhatsApp.
           </p>
         </div>
       </div>
@@ -68,18 +77,14 @@ export function InstallAppPopup() {
           ) : (
             <ol className="list-decimal pl-4 space-y-1 text-[11px] text-[var(--color-text-muted)]">
               <li>
-                <strong>Android (single-tap from WhatsApp):</strong>{" "}
-                <a
-                  href="/downloads/webhurry-android.apk"
-                  download="Webhurry.apk"
-                  className="font-bold text-[var(--color-royal-blue)] underline"
-                >
-                  Download Webhurry APK (197 KB)
-                </a>{" "}
-                and install it to open <strong>.pptx, .docx, .xlsx &amp; .pdf</strong> straight from WhatsApp.
+                Open the downloaded <strong>Webhurry.apk</strong> (allow &ldquo;Install unknown apps&rdquo; if asked).
               </li>
               <li>
-                <strong>Desktop Chrome/Edge:</strong> Click the <strong>Install icon</strong> in the address bar → right-click any file → <strong>Open with Webhurry</strong>.
+                In WhatsApp, tap any <strong>.pptx, .docx, .xlsx or .pdf</strong> → choose{" "}
+                <strong>Webhurry</strong> → <strong>Always</strong>.
+              </li>
+              <li>
+                <strong>Desktop Chrome/Edge:</strong> Use the browser install option below for the web shortcut.
               </li>
             </ol>
           )}
@@ -87,15 +92,26 @@ export function InstallAppPopup() {
       )}
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <Button
-          variant="primary"
-          size="sm"
-          onClick={() => void triggerInstall()}
-          className="flex-1 min-h-10"
-        >
-          <Download className="h-4 w-4" aria-hidden="true" />
-          <span>{canNativePrompt ? "Install App" : showGuide ? "Hide Steps" : "Install App"}</span>
-        </Button>
+        {!isIos ? (
+          <a
+            href="/downloads/webhurry-android.apk"
+            download="Webhurry.apk"
+            className="wh-cta-gradient inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-[8px] px-3 py-2 text-xs font-bold text-white shadow-sm whitespace-nowrap wh-transition"
+          >
+            <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{isAndroid ? "Download Android APK" : "Download APK (197 KB)"}</span>
+          </a>
+        ) : (
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={() => void triggerInstall()}
+            className="flex-1 min-h-10"
+          >
+            <Download className="h-4 w-4" aria-hidden="true" />
+            <span>{showGuide ? "Hide Steps" : "How to Install"}</span>
+          </Button>
+        )}
 
         <Link
           href="/file-opener"
@@ -103,9 +119,29 @@ export function InstallAppPopup() {
           className="inline-flex min-h-10 items-center gap-1.5 rounded-[8px] border border-[var(--color-border-soft)] bg-[var(--color-bg-light)] px-3 py-2 text-xs font-bold text-[var(--color-royal-blue)] hover:border-[var(--color-electric-blue)] wh-transition"
         >
           <FolderOpen className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Open Any File</span>
+          <span>Open File</span>
         </Link>
       </div>
+
+      {!isIos && (
+        <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-[var(--color-text-muted)]">
+          <button
+            type="button"
+            onClick={() => void triggerInstall()}
+            className="inline-flex items-center gap-1 font-semibold text-[var(--color-royal-blue)] hover:underline cursor-pointer"
+          >
+            <Globe className="h-3 w-3 shrink-0" aria-hidden="true" />
+            <span>
+              {canNativePrompt
+                ? "Install Web App (browser shortcut)"
+                : showGuide
+                  ? "Hide setup steps"
+                  : "Setup steps"}
+            </span>
+          </button>
+          <span className="shrink-0">Direct APK · No Play Store</span>
+        </div>
+      )}
     </aside>
   );
 }

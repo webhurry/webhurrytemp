@@ -92,7 +92,7 @@ function TabIcon({ kind }: { kind: UniversalPreviewData["kind"] }) {
 
 export function FileOpenerWorkspace({ tool }: { tool: ToolDefinition }) {
   const { pushToast } = useToast();
-  const { isStandalone, openInstallPopup } = usePwa();
+  const { isNativeAndroidApp, openInstallPopup } = usePwa();
 
   const [tabs, setTabs] = useState<OpenTab[]>([]);
   const [activeTabId, setActiveTabId] = useState<string | null>(null);
@@ -361,12 +361,12 @@ export function FileOpenerWorkspace({ tool }: { tool: ToolDefinition }) {
             <Smartphone className="h-4 w-4 shrink-0 text-[var(--color-royal-blue)] mt-0.5 sm:mt-0" aria-hidden="true" />
             <span>
               <strong>Open Directly From WhatsApp (Android):</strong>{" "}
-              {isStandalone
-                ? "Running inside the app! Tap any .docx, .xlsx, .pptx, or .pdf in WhatsApp → Open with Webhurry, or use Share → Webhurry."
+              {isNativeAndroidApp
+                ? "Running inside the native Webhurry app! Tap any .docx, .xlsx, .pptx, or .pdf in WhatsApp → Open with Webhurry."
                 : "Install our 197 KB Android APK for single-tap opening of .docx, .xlsx, .pptx & .pdf straight from WhatsApp."}
             </span>
           </div>
-          {!isStandalone && (
+          {!isNativeAndroidApp && (
             <div className="flex flex-wrap items-center gap-2">
               <a
                 href="/downloads/webhurry-android.apk"
@@ -374,7 +374,7 @@ export function FileOpenerWorkspace({ tool }: { tool: ToolDefinition }) {
                 className="inline-flex min-h-9 items-center gap-1.5 rounded-[8px] wh-cta-gradient px-3 py-1.5 text-xs font-bold text-white whitespace-nowrap"
               >
                 <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Android APK</span>
+                <span>Download APK (197 KB)</span>
               </a>
               <Button variant="secondary" size="sm" onClick={openInstallPopup}>
                 <span>Install Guide</span>

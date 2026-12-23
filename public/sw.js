@@ -1,5 +1,5 @@
 /* Webhurry Service Worker — Offline Shell & Mobile Share Target Handler */
-const CACHE_NAME = "webhurry-app-v1";
+const CACHE_NAME = "webhurry-app-v2";
 const SHARE_DB_NAME = "webhurry-share-queue";
 const SHARE_STORE_NAME = "incoming_files";
 
@@ -89,8 +89,8 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Keep Next.js API endpoints strictly network-only
-  if (url.pathname.startsWith("/api/")) {
+  // Keep Next.js API endpoints and native APK downloads strictly network-only
+  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/downloads/")) {
     return;
   }
 
