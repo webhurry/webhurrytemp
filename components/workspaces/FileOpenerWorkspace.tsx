@@ -16,11 +16,13 @@ import {
   Music,
   Presentation,
   Search,
+  Smartphone,
   Video,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
 import type { ToolDefinition } from "@/lib/tool-types";
+import { usePwa } from "@/lib/pwa";
 import {
   extractZipEntryAsFile,
   inspectAndParseUniversalFile,
@@ -90,6 +92,7 @@ function TabIcon({ kind }: { kind: UniversalPreviewData["kind"] }) {
 
 export function FileOpenerWorkspace({ tool }: { tool: ToolDefinition }) {
   const { pushToast } = useToast();
+  const { isStandalone, openInstallPopup } = usePwa();
 
   const [tabs, setTabs] = useState<OpenTab[]>([]);
   const [activeTabId, setActiveTabId] = useState<string | null>(null);
@@ -183,37 +186,100 @@ export function FileOpenerWorkspace({ tool }: { tool: ToolDefinition }) {
     };
   }, [activeTab, pdfPageIndex, zoomPct]);
 
-  const openFiles = async (incoming: File[]) => {
-    if (incoming.length === 0) return;
-    setBusy(true);
-    setError(null);
-    try {
-      const parsedTabs: OpenTab[] = [];
-      for (let i = 0; i < incoming.length; i++) {
-        const f = incoming[i];
-        const preview = await inspectAndParseUniversalFile(f);
-        tabSeqRef.current += 1;
-        parsedTabs.push({
-          id: `tab-${tabSeqRef.current}-${f.name}`,
-          file: f,
-          preview,
+  const openFiles = useCallback(
+    async (incoming: File[]) => {
+      if (incoming.length === 0) return;
+      setBusy(true);
+      setError(null);
+      try {
+        const parsedTabs: OpenTab[] = [];
+        for (let i = 0; i < incoming.length; i++) {
+          const f = incoming[i];
+          const preview = await inspectAndParseUniversalFile(f);
+          tabSeqRef.current += 1;
+          parsedTabs.push({
+            id: `tab-${tabSeqRef.current}-${f.name}`,
+            file: f,
+            preview,
+          });
+        }
+        setTabs((prev) => [...prev, ...parsedTabs]);
+        selectTab(parsedTabs[0].id);
+        trackToolEvent("tool_completed", { tool_slug: tool.slug, category: tool.category });
+        pushToast({
+          tone: "success",
+          title: `Opened ${parsedTabs.length} file${parsedTabs.length > 1 ? "s" : ""}`,
+          description: parsedTabs[0].preview.detectedLabel,
         });
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Failed to open file in browser.");
+        trackToolEvent("tool_failed", { tool_slug: tool.slug, category: tool.category });
+      } finally {
+        setBusy(false);
       }
-      setTabs((prev) => [...prev, ...parsedTabs]);
-      selectTab(parsedTabs[0].id);
-      trackToolEvent("tool_completed", { tool_slug: tool.slug, category: tool.category });
-      pushToast({
-        tone: "success",
-        title: `Opened ${parsedTabs.length} file${parsedTabs.length > 1 ? "s" : ""}`,
-        description: parsedTabs[0].preview.detectedLabel,
-      });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to open file in browser.");
-      trackToolEvent("tool_failed", { tool_slug: tool.slug, category: tool.category });
-    } finally {
-      setBusy(false);
+    },
+    [pushToast, selectTab, tool.category, tool.slug]
+  );
+
+  // OS "Open with Webhurry" LaunchQueue + Android Web Share Target incoming queue
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    // 1. OS File Handling API (Windows/macOS/Android installed PWA "Open with -> Webhurry")
+    const winWithLaunch = window as unknown as {
+      launchQueue?: {
+        setConsumer: (
+          consumer: (launchParams: {
+            files?: Array<{ getFile: () => Promise<File> }>;
+          }) => void
+        ) => void;
+      };
+    };
+    winWithLaunch.launchQueue?.setConsumer((launchParams) => {
+      const handles = launchParams.files;
+      if (!handles || handles.length === 0) return;
+      void (async () => {
+        const files: File[] = [];
+        for (const handle of handles) {
+          try {
+            files.push(await handle.getFile());
+          } catch {
+            // Skip unreadable handle safely
+          }
+        }
+        if (files.length > 0) {
+          void openFiles(files);
+        }
+      })();
+    });
+
+    // 2. Android / Mobile Web Share Target stashed files (?incoming=share)
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("incoming") === "share" && "indexedDB" in window) {
+      const req = indexedDB.open("webhurry-share-queue", 1);
+      req.onsuccess = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains("incoming_files")) {
+          db.close();
+          return;
+        }
+        const tx = db.transaction("incoming_files", "readwrite");
+        const store = tx.objectStore("incoming_files");
+        const getAllReq = store.getAll();
+        getAllReq.onsuccess = () => {
+          const items = (getAllReq.result || []).filter(
+            (entry): entry is File => entry instanceof File && entry.size > 0
+          );
+          store.clear();
+          if (items.length > 0) {
+            void openFiles(items);
+          }
+        };
+        tx.oncomplete = () => db.close();
+      };
+      window.history.replaceState({}, "", "/file-opener");
     }
-  };
+  }, [openFiles]);
 
   const handleOpenZipEntry = async (entryPath: string) => {
     if (!activeTab) return;
@@ -239,13 +305,31 @@ export function FileOpenerWorkspace({ tool }: { tool: ToolDefinition }) {
   if (tabs.length === 0) {
     return (
       <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-[var(--color-border-soft)] bg-[var(--color-bg-light)] px-4 py-3">
+          <div className="flex items-start sm:items-center gap-2.5 text-xs text-[var(--color-navy)]">
+            <Smartphone className="h-4 w-4 shrink-0 text-[var(--color-royal-blue)] mt-0.5 sm:mt-0" aria-hidden="true" />
+            <span>
+              <strong>Use as Default Opener:</strong>{" "}
+              {isStandalone
+                ? "Installed! Right-click or tap any .pptx, .pdf, .docx, .xlsx, or image → Open with Webhurry (or Share to Webhurry)."
+                : "Install the Webhurry app (zero sign-up) to open PPT, PDF, Word, Excel & photos directly from your device."}
+            </span>
+          </div>
+          {!isStandalone && (
+            <Button variant="secondary" size="sm" onClick={openInstallPopup}>
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Install App</span>
+            </Button>
+          )}
+        </div>
+
         <UploadDropzone
           acceptedExtensions={tool.acceptedExtensions}
           acceptedMimeTypes={tool.acceptedMimeTypes}
           maxRecommendedMb={tool.maxRecommendedMb}
           multiple={true}
           label="Open any file right here (No app needed)"
-          helperText="Drop PDF, Word (.docx), Excel (.xlsx / .csv), PPTX, Images, Video, Audio, ZIP, JSON, Markdown, Code, or any binary file — or press Ctrl+V / Cmd+V."
+          helperText="Drop PDF, Word (.docx), Excel (.xlsx / .csv), PPT/PPTX, Images, Video, Audio, ZIP, JSON, Markdown, Code, or any binary file — or press Ctrl+V / Cmd+V."
           onFilesAccepted={(accepted) => void openFiles(accepted)}
         />
         {busy && <ProgressBar label="Inspecting & decoding file locally in browser..." />}

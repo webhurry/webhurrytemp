@@ -3,9 +3,11 @@ import { Plus_Jakarta_Sans } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
 import { I18nProvider } from "@/lib/i18n";
+import { PwaProvider } from "@/lib/pwa";
 import { ToastProvider } from "@/components/ui/Toast";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
+import { InstallAppPopup } from "@/components/pwa/InstallAppPopup";
 import { AmbientBackgroundShapes } from "@/components/layout/AmbientBackgroundShapes";
 import { SITE_NAME, SITE_TAGLINE, buildPageMetadata, getSiteUrl } from "@/lib/seo/metadata";
 
@@ -52,14 +54,17 @@ export default function RootLayout({
       </head>
       <body className="min-h-full flex flex-col bg-[var(--color-page-bg)] text-[var(--color-navy)]">
         <I18nProvider>
-          <ToastProvider>
-            <Header />
-            <main id="main-content" className="relative flex-1 overflow-x-clip">
-              <AmbientBackgroundShapes />
-              <div className="relative z-10">{children}</div>
-            </main>
-            <Footer />
-          </ToastProvider>
+          <PwaProvider>
+            <ToastProvider>
+              <Header />
+              <main id="main-content" className="relative flex-1 overflow-x-clip">
+                <AmbientBackgroundShapes />
+                <div className="relative z-10">{children}</div>
+              </main>
+              <Footer />
+              <InstallAppPopup />
+            </ToastProvider>
+          </PwaProvider>
         </I18nProvider>
 
         {gaId && (

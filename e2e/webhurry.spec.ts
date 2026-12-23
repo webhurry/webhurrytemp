@@ -35,17 +35,35 @@ test.describe("Webhurry E2E & Accessibility", () => {
       page.getByRole("option", { name: /Passport & Exam Photo Resizer/i })
     ).toBeVisible();
 
-    // Desktop mega-menu dropdown test (if wide viewport)
-    const allToolsTrigger = page
-      .getByRole("navigation", { name: "Primary" })
-      .getByRole("button", { name: /All Tools/i });
-    if (await allToolsTrigger.isVisible()) {
-      await allToolsTrigger.click();
-      await expect(page.locator("#desktop-mega-menu")).toBeVisible();
-      await expect(page.locator("#desktop-mega-menu").getByText("Organize PDF")).toBeVisible();
-      await page.keyboard.press("Escape");
-      await expect(page.locator("#desktop-mega-menu")).toBeHidden();
-    }
+    // PWA Install App popup appears cleanly, passes axe-core, shows install steps, and dismisses
+    await expect(page.locator("#pwa-install-popup")).toBeVisible({ timeout: 5000 });
+    await page.locator("#pwa-install-popup").getByRole("button", { name: /^Install App$/i }).click();
+    await expect(page.getByText(/How to Install & Set as Default Opener/i)).toBeVisible();
+    await page.getByRole("button", { name: /Dismiss install app prompt/i }).click();
+    await expect(page.locator("#pwa-install-popup")).toBeHidden();
+
+    // Minimal top bar + Three-line Sidebar with strict single-open auto-closing accordion groups
+    await page.getByRole("button", { name: /Open navigation sidebar/i }).click();
+    await expect(page.locator("#app-sidebar")).toBeVisible();
+    await page.locator("#app-sidebar").getByRole("button", { name: /Organize PDF/i }).click();
+    await expect(page.locator("#sidebar-cat-organize-pdf")).toBeVisible();
+    await expect(page.locator("#sidebar-cat-organize-pdf").getByText("Merge PDF")).toBeVisible();
+
+    // Clicking another category auto-closes Organize PDF
+    await page.locator("#app-sidebar").getByRole("button", { name: /Convert PDF & Office/i }).click();
+    await expect(page.locator("#sidebar-cat-convert-office")).toBeVisible();
+    await expect(page.locator("#sidebar-cat-organize-pdf")).toBeHidden();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#app-sidebar")).toBeHidden();
+
+    // Web App Manifest & Service Worker verification (OS Default File Opener + Share Target)
+    const manifestRes = await page.request.get("/manifest.webmanifest");
+    expect(manifestRes.status()).toBe(200);
+    const manifestJson = await manifestRes.json();
+    expect(manifestJson.file_handlers?.[0]?.action).toBe("/file-opener");
+    expect(manifestJson.share_target?.action).toBe("/file-opener");
+    const swRes = await page.request.get("/sw.js");
+    expect(swRes.status()).toBe(200);
 
     // Footer hover/click multi-language selector check
     const footerLangBtn = page.locator("footer button[aria-controls='footer-language-menu']");
