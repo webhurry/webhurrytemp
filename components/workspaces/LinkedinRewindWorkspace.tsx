@@ -444,90 +444,109 @@ export function LinkedinRewindWorkspace({ tool }: { tool: ToolDefinition }) {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Top Privacy Guarantee Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-[var(--color-border-soft)] bg-[var(--color-bg-light)] px-4 py-3 text-xs sm:text-sm text-[var(--color-navy)]">
-        <div className="flex items-start sm:items-center gap-2.5">
-          <Lock className="h-4 w-4 shrink-0 text-[var(--color-success)] mt-0.5 sm:mt-0" aria-hidden="true" />
-          <span>
-            <strong>Zero Backend Storage:</strong> We never save anything. Your LinkedIn Excel/CSV and numbers stay 100% private in your browser and can be wiped automatically right after download.
-          </span>
-        </div>
-        {(uploadedFileName || avatarSrc || !isOwnerPreview) && (
-          <Button variant="ghost" size="sm" onClick={clearAllSessionData}>
-            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Delete Data Now</span>
-          </Button>
-        )}
-      </div>
-
+    <div className="space-y-5">
       {wipedBanner && (
         <div
           role="status"
-          className="flex items-center gap-2 rounded-[10px] border border-[var(--color-success)]/40 bg-[var(--color-bg-light)] px-4 py-2.5 text-xs font-semibold text-[var(--color-success)]"
+          className="flex items-center gap-2 rounded-[10px] border border-[var(--color-success)]/40 bg-white px-4 py-2.5 text-xs font-semibold text-[var(--color-success)] shadow-xs"
         >
           <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{wipedBanner}</span>
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
-        {/* LEFT COLUMN (Desktop) / AFTER PREVIEW (Mobile): 4 Clean Interactive Steps */}
-        <div ref={customizeSectionRef} className="order-last lg:order-first lg:col-span-7 space-y-5">
-          {/* Step 01: Export Analytics */}
-          <section className="rounded-[14px] border border-[var(--color-border-soft)] bg-white p-4 sm:p-5 space-y-3 wh-shadow">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-base font-extrabold text-[var(--color-navy)]">
-                <span className="mr-2 text-xs font-mono text-[var(--color-royal-blue)]">01</span>
-                Export your LinkedIn year
-              </h2>
+      <div className="grid grid-cols-1 gap-x-10 gap-y-6 lg:grid-cols-12 items-start">
+        {/* BLOCK A: Clean Left-Aligned Editorial Title */}
+        <header className="lg:col-span-6 lg:row-start-1 space-y-3.5">
+          <div className="inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--color-border-soft)] bg-[var(--color-bg-light)] px-3 py-1 text-[11px] font-bold tracking-wider text-[var(--color-royal-blue)] font-mono">
+            <span>&gt;_ YOUR 2026</span>
+          </div>
+
+          <h1 className="text-[1.95rem] sm:text-[2.6rem] font-extrabold tracking-[-0.03em] leading-[1.08] text-[var(--color-navy)]">
+            Make your own{" "}
+            <span className="block">
+              LinkedIn{" "}
+              <span className="italic font-serif font-semibold text-[var(--color-royal-blue)] whitespace-nowrap">
+                Rewind 2026
+              </span>
+            </span>
+          </h1>
+
+          <p className="max-w-md text-sm sm:text-[15px] leading-relaxed text-[var(--color-text-muted)]">
+            Upload your yearly LinkedIn analytics and they turn into the moving card previewed here. Pick your color or template, download it, and post.
+          </p>
+        </header>
+
+        {/* BLOCK B: Sticky Minimal Card Showcase (Top-Right on Laptop, Above Steps on Mobile) */}
+        <div className="lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:row-span-2 lg:sticky lg:top-20 flex flex-col items-center">
+          <canvas
+            ref={previewCanvasRef}
+            width={480}
+            height={600}
+            aria-label={`Live animated LinkedIn Rewind preview for ${renderConfig.fullName}`}
+            className="w-full max-w-[360px] sm:max-w-[390px] rounded-[20px] shadow-2xl block"
+          />
+          <p className="mt-3 text-center text-xs text-[var(--color-text-muted)]">
+            {isOwnerPreview ? (
+              <>
+                Founder Showcase: <strong>Kishan Nishad</strong>. Yours shows up here after you upload or edit.
+              </>
+            ) : (
+              <>Live moving preview · Exports cleanly as looping GIF or 1080×1350 PNG.</>
+            )}
+          </p>
+          <div className="mt-2 flex justify-center lg:hidden">
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => customizeSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+            >
+              <span>Make Yours Below ↓</span>
+            </Button>
+          </div>
+        </div>
+
+        {/* BLOCK C: Clean Editorial Steps 01–04 */}
+        <div ref={customizeSectionRef} className="lg:col-span-6 lg:row-start-2 space-y-5">
+          {/* 01 Export your year */}
+          <section className="rounded-[16px] border border-[var(--color-border-soft)] bg-white p-5 sm:p-6 space-y-4 shadow-xs">
+            <h2 className="text-base sm:text-lg font-extrabold text-[var(--color-navy)]">
+              <span className="mr-2 text-xs font-mono font-bold text-[var(--color-royal-blue)]">01</span>
+              Export your year
+            </h2>
+            <ol className="space-y-1.5 text-sm text-[var(--color-text-muted)] list-decimal pl-5">
+              <li>Open your LinkedIn analytics on a computer</li>
+              <li>Set the date range to <strong className="text-[var(--color-navy)]">365 days</strong></li>
+              <li>Click <strong className="text-[var(--color-navy)]">Export</strong> and save the Excel file</li>
+            </ol>
+            <div>
               <a
                 href="https://www.linkedin.com/analytics/creator/content/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-[8px] border border-[var(--color-border-soft)] bg-[var(--color-bg-light)] px-3 py-1.5 text-xs font-bold text-[var(--color-royal-blue)] hover:border-[var(--color-electric-blue)] whitespace-nowrap"
+                className="inline-flex min-h-10 items-center gap-2 rounded-[10px] border border-[var(--color-border-soft)] bg-white px-4 py-2 text-xs sm:text-sm font-bold text-[var(--color-navy)] hover:border-[var(--color-electric-blue)] hover:text-[var(--color-royal-blue)] whitespace-nowrap wh-transition"
               >
-                <svg viewBox="0 0 24 24" fill="currentColor" className="h-3.5 w-3.5 shrink-0" aria-hidden="true">
-                  <path d="M19 3A2 2 0 0 1 21 5V19A2 2 0 0 1 19 21H5A2 2 0 0 1 3 19V5A2 2 0 0 1 5 3H19M18.5 18.5V13.2A3.26 3.26 0 0 0 15.24 9.94C14.39 9.94 13.4 10.46 12.92 11.24V10.13H10.13V18.5H12.92V13.57C12.92 12.8 13.54 12.17 14.31 12.17A1.4 1.4 0 0 1 15.71 13.57V18.5H18.5M6.88 8.56A1.68 1.68 0 0 0 8.56 6.88C8.56 5.95 7.81 5.19 6.88 5.19A1.69 1.69 0 0 0 5.19 6.88C5.19 7.81 5.95 8.56 6.88 8.56M8.27 18.5V10.13H5.5V18.5H8.27Z" />
-                </svg>
-                <span>Open LinkedIn Analytics</span>
-                <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                <span>Open my LinkedIn analytics</span>
+                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               </a>
             </div>
-            <ol className="space-y-1 text-xs sm:text-sm text-[var(--color-text-muted)] list-decimal pl-5">
-              <li>Open LinkedIn Content Analytics on desktop.</li>
-              <li>Set the date range to <strong>Past 365 days</strong>.</li>
-              <li>Click <strong>Export</strong> to download the <code className="rounded bg-[var(--color-bg-light)] px-1">AggregateAnalytics_*.xlsx</code> file.</li>
-            </ol>
           </section>
 
-          {/* Step 02: Upload File OR Type Numbers By Hand */}
-          <section className="rounded-[14px] border border-[var(--color-border-soft)] bg-white p-4 sm:p-5 space-y-3 wh-shadow">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-base font-extrabold text-[var(--color-navy)]">
-                <span className="mr-2 text-xs font-mono text-[var(--color-royal-blue)]">02</span>
-                Upload Excel or enter stats by hand
-              </h2>
-              <Button
-                variant={manualMode ? "primary" : "secondary"}
-                size="sm"
-                onClick={() => {
-                  setManualMode((m) => !m);
-                  setIsOwnerPreview(false);
-                }}
-              >
-                {manualMode ? "Switch to File Upload" : "No file? Type numbers by hand"}
-              </Button>
-            </div>
+          {/* 02 Upload the file */}
+          <section className="rounded-[16px] border border-[var(--color-border-soft)] bg-white p-5 sm:p-6 space-y-3.5 shadow-xs">
+            <h2 className="text-base sm:text-lg font-extrabold text-[var(--color-navy)]">
+              <span className="mr-2 text-xs font-mono font-bold text-[var(--color-royal-blue)]">02</span>
+              Upload the file
+            </h2>
 
             {!manualMode ? (
-              <div className="space-y-2">
+              <div className="space-y-3">
                 {uploadedFileName ? (
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-[var(--color-border-soft)] bg-[var(--color-bg-light)] px-3.5 py-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-[var(--color-border-soft)] bg-[var(--color-bg-light)] px-4 py-3">
                     <div>
                       <p className="text-sm font-bold text-[var(--color-navy)]">✓ {uploadedFileName}</p>
                       <p className="text-xs text-[var(--color-text-muted)]">
-                        Parsed locally · zero uploads · {parsedAnalytics?.rowCountAnalyzed ?? 0} data rows read
+                        Parsed locally · {parsedAnalytics?.rowCountAnalyzed ?? 0} rows read
                       </p>
                     </div>
                     <Button
@@ -551,27 +570,95 @@ export function LinkedinRewindWorkspace({ tool }: { tool: ToolDefinition }) {
                     ]}
                     maxRecommendedMb={40}
                     multiple={false}
-                    label="Choose LinkedIn Excel (.xlsx / .csv)"
-                    helperText="Or drag and drop your LinkedIn export here — processed locally, never stored on our backend."
+                    label="Choose your Excel file"
+                    helperText="or drop it here — the name starts with AggregateAnalytics"
                     onFilesAccepted={handleFilesAccepted}
                   />
                 )}
               </div>
             ) : (
               <p className="text-xs text-[var(--color-text-muted)]">
-                Edit your name, profile photo, and all 4 numbers directly in Step 03 below.
+                Type your name, photo, and custom metrics directly in Step 03 below.
               </p>
             )}
+
+            <div className="flex items-start gap-2 text-xs text-[var(--color-text-muted)] pt-0.5">
+              <Lock className="h-3.5 w-3.5 shrink-0 text-[var(--color-success)] mt-0.5" aria-hidden="true" />
+              <span>
+                <strong>Zero Backend Storage:</strong> Your file opens right here in your browser. It is never saved anywhere and clears after download.
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setManualMode((m) => !m);
+                  setIsOwnerPreview(false);
+                }}
+                className="min-h-9 text-xs font-semibold text-[var(--color-royal-blue)] underline underline-offset-4 hover:text-[var(--color-electric-blue)] cursor-pointer"
+              >
+                {manualMode ? "Switch back to Excel upload" : "No file? Type your numbers in by hand"}
+              </button>
+
+              {(uploadedFileName || avatarSrc || !isOwnerPreview) && (
+                <button
+                  type="button"
+                  onClick={clearAllSessionData}
+                  className="inline-flex min-h-9 items-center gap-1 text-xs font-semibold text-[var(--color-error)] hover:underline cursor-pointer"
+                >
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Delete data now</span>
+                </button>
+              )}
+            </div>
           </section>
 
-          {/* Step 03: Designer Templates + Theme + Profile + 4 Bento Metrics */}
-          <section className="rounded-[14px] border border-[var(--color-border-soft)] bg-white p-4 sm:p-5 space-y-4 wh-shadow">
-            <h2 className="text-base font-extrabold text-[var(--color-navy)]">
-              <span className="mr-2 text-xs font-mono text-[var(--color-royal-blue)]">03</span>
-              Personalize your card
+          {/* 03 Make it yours */}
+          <section className="rounded-[16px] border border-[var(--color-border-soft)] bg-white p-5 sm:p-6 space-y-5 shadow-xs">
+            <h2 className="text-base sm:text-lg font-extrabold text-[var(--color-navy)]">
+              <span className="mr-2 text-xs font-mono font-bold text-[var(--color-royal-blue)]">03</span>
+              Make it yours
             </h2>
 
-            {/* Designer Template Gallery (Canva-inspired Editorial + Bento Layouts) */}
+            {/* Circular Color Swatches (clean signature look, Cobalt default) */}
+            <div className="space-y-2">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--color-navy)]">
+                <Palette className="h-3.5 w-3.5 text-[var(--color-royal-blue)]" aria-hidden="true" />
+                <span>Color</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2.5">
+                {Object.values(REWIND_THEMES).map((th) => {
+                  const active = templateId === "cosmic-bento" && themeId === th.id;
+                  return (
+                    <button
+                      key={th.id}
+                      type="button"
+                      aria-label={th.name}
+                      title={th.name}
+                      onClick={() => {
+                        setTemplateId("cosmic-bento");
+                        setThemeId(th.id);
+                      }}
+                      className={`flex h-10 w-10 items-center justify-center rounded-full border-2 wh-transition cursor-pointer ${
+                        active
+                          ? "border-[var(--color-navy)] ring-2 ring-[var(--color-electric-blue)]/40 scale-105"
+                          : "border-transparent hover:scale-105"
+                      }`}
+                    >
+                      <span
+                        className="h-8 w-8 rounded-full border border-black/10"
+                        style={{
+                          background: `linear-gradient(135deg, ${th.primary}, ${th.secondary})`,
+                        }}
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Clean Template Style Selector */}
             <div className="space-y-2">
               <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--color-navy)]">
                 <LayoutGrid className="h-3.5 w-3.5 text-[var(--color-royal-blue)]" aria-hidden="true" />
@@ -585,35 +672,30 @@ export function LinkedinRewindWorkspace({ tool }: { tool: ToolDefinition }) {
                       key={tpl.id}
                       type="button"
                       onClick={() => setTemplateId(tpl.id)}
-                      className={`group flex min-h-14 flex-col justify-between rounded-[10px] border p-2 text-left wh-transition cursor-pointer ${
+                      className={`flex min-h-12 flex-col justify-between rounded-[10px] border p-2 text-left wh-transition cursor-pointer ${
                         active
                           ? "border-[var(--color-royal-blue)] bg-[var(--color-bg-light)] ring-2 ring-[var(--color-electric-blue)]/30"
                           : "border-[var(--color-border-soft)] bg-white hover:border-[var(--color-electric-blue)]"
                       }`}
                     >
                       <div
-                        className="relative mb-1.5 h-8 w-full overflow-hidden rounded-[6px] border border-black/10"
+                        className="relative mb-1.5 h-6 w-full overflow-hidden rounded-[5px] border border-black/10"
                         style={{ backgroundColor: tpl.surfaceBg }}
                         aria-hidden="true"
                       >
                         <span
-                          className="absolute right-1.5 top-1.5 h-3 w-3 rounded-full"
+                          className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full"
                           style={{ backgroundColor: tpl.accentColor }}
                         />
                         <span
-                          className="absolute bottom-1.5 left-2 text-[9px] font-black tracking-tight"
+                          className="absolute bottom-1 left-1.5 text-[8.5px] font-black"
                           style={{ color: tpl.inkColor }}
                         >
                           2026
                         </span>
                       </div>
-                      <div>
-                        <div className="text-[11px] font-extrabold text-[var(--color-navy)] leading-tight">
-                          {tpl.name}
-                        </div>
-                        <div className="text-[10px] text-[var(--color-text-muted)] leading-tight mt-0.5">
-                          {tpl.tagline}
-                        </div>
+                      <div className="text-[11px] font-bold text-[var(--color-navy)] leading-tight">
+                        {tpl.name}
                       </div>
                     </button>
                   );
@@ -621,148 +703,39 @@ export function LinkedinRewindWorkspace({ tool }: { tool: ToolDefinition }) {
               </div>
             </div>
 
-            {/* Theme Swatches */}
-            <div className="space-y-2">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--color-navy)]">
-                <Palette className="h-3.5 w-3.5 text-[var(--color-royal-blue)]" aria-hidden="true" />
-                <span>Cosmic Bento Color Palette</span>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {Object.values(REWIND_THEMES).map((th) => {
-                  const active = themeId === th.id;
-                  return (
-                    <button
-                      key={th.id}
-                      type="button"
-                      onClick={() => {
-                        setTemplateId("cosmic-bento");
-                        setThemeId(th.id);
-                      }}
-                      className={`inline-flex min-h-10 items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-bold wh-transition cursor-pointer ${
-                        active
-                          ? "border-[var(--color-royal-blue)] bg-[var(--color-bg-light)] text-[var(--color-royal-blue)] ring-2 ring-[var(--color-electric-blue)]/30"
-                          : "border-[var(--color-border-soft)] bg-white text-[var(--color-navy)] hover:border-[var(--color-electric-blue)]"
-                      }`}
-                    >
-                      <span
-                        className="h-3.5 w-3.5 rounded-full shrink-0"
-                        style={{
-                          background: `linear-gradient(135deg, ${th.primary}, ${th.secondary})`,
-                        }}
-                      />
-                      <span>{th.name}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Animation Style */}
+            {/* Motion Effect */}
             <div className="space-y-2">
               <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--color-navy)]">
                 <Sparkles className="h-3.5 w-3.5 text-[var(--color-royal-blue)]" aria-hidden="true" />
-                <span>Original GIF Motion Effect</span>
+                <span>Motion Effect</span>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div className="flex flex-wrap gap-2">
                 {[
-                  { id: "orbital-aura" as const, label: "Orbital Aura", hint: "Glowing rings + ambient orbs" },
-                  { id: "constellation-pulse" as const, label: "Pulse Matrix", hint: "Travelling creator grid" },
-                  { id: "prism-sweep" as const, label: "Prism Sweep", hint: "Smooth glass light beam" },
+                  { id: "orbital-aura" as const, label: "Orbital Aura" },
+                  { id: "constellation-pulse" as const, label: "Pulse Matrix" },
+                  { id: "prism-sweep" as const, label: "Prism Sweep" },
                 ].map((m) => (
                   <button
                     key={m.id}
                     type="button"
                     onClick={() => setMotionId(m.id)}
-                    className={`rounded-[10px] border p-2.5 text-left wh-transition cursor-pointer ${
+                    className={`min-h-10 rounded-[8px] border px-3.5 py-2 text-xs font-bold wh-transition cursor-pointer ${
                       motionId === m.id
-                        ? "border-[var(--color-royal-blue)] bg-[var(--color-bg-light)] text-[var(--color-navy)]"
+                        ? "border-[var(--color-royal-blue)] bg-[var(--color-bg-light)] text-[var(--color-royal-blue)]"
                         : "border-[var(--color-border-soft)] bg-white text-[var(--color-navy)] hover:border-[var(--color-electric-blue)]"
                     }`}
                   >
-                    <div className="text-xs font-extrabold">{m.label}</div>
-                    <div className="text-[11px] text-[var(--color-text-muted)]">{m.hint}</div>
+                    {m.label}
                   </button>
                 ))}
               </div>
             </div>
 
-            {/* LinkedIn URL Photo Fetcher */}
-            <div className="space-y-2 rounded-[10px] border border-[var(--color-border-soft)] bg-[var(--color-bg-light)] p-3.5">
-              <label htmlFor="li-profile-url" className="block text-xs font-bold text-[var(--color-navy)]">
-                LinkedIn Profile Link (Auto-fills Name &amp; Attempts Photo Fetch)
-              </label>
-              <div className="flex flex-wrap gap-2">
-                <input
-                  id="li-profile-url"
-                  type="url"
-                  value={linkedinUrl}
-                  onChange={(e) => {
-                    setLinkedinUrl(e.target.value);
-                    const info = extractProfileDetailsFromUrl(e.target.value);
-                    if (info.suggestedName) {
-                      setFullName(info.suggestedName);
-                      setIsOwnerPreview(false);
-                    }
-                  }}
-                  placeholder="https://www.linkedin.com/in/your-handle"
-                  className="min-h-10 flex-1 min-w-[200px] rounded-[8px] border border-[var(--color-border-soft)] bg-white px-3 text-sm text-[var(--color-navy)]"
-                />
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  isLoading={fetchingAvatar}
-                  loadingLabel="Fetching..."
-                  onClick={() => void handleFetchProfilePhoto()}
-                >
-                  Fetch Profile
-                </Button>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2 pt-1">
-                <input
-                  ref={photoInputRef}
-                  type="file"
-                  accept="image/*"
-                  aria-label="Upload LinkedIn profile photo"
-                  className="visually-hidden"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) applyPhotoFile(f);
-                    e.target.value = "";
-                  }}
-                />
-                <Button variant="secondary" size="sm" onClick={() => photoInputRef.current?.click()}>
-                  <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{avatarSrc ? "Replace Photo" : "Upload Profile Photo"}</span>
-                </Button>
-                <Button variant="secondary" size="sm" onClick={() => void handlePasteAvatar()}>
-                  <ClipboardPaste className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Paste Photo</span>
-                </Button>
-                {avatarSrc && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => {
-                      setAvatarSrc(null);
-                      setAvatarImgEl(null);
-                    }}
-                  >
-                    Use Monogram
-                  </Button>
-                )}
-              </div>
-
-              {avatarStatus && (
-                <p className="text-xs text-[var(--color-text-muted)]">{avatarStatus}</p>
-              )}
-            </div>
-
-            {/* Name + Tagline + Date Scope */}
+            {/* Name + Optional Role */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label htmlFor="li-name" className="block text-xs font-semibold text-[var(--color-navy)]">
-                  Your Name
+                <label htmlFor="li-name" className="block text-xs font-bold text-[var(--color-navy)]">
+                  Your name
                 </label>
                 <input
                   id="li-name"
@@ -777,13 +750,13 @@ export function LinkedinRewindWorkspace({ tool }: { tool: ToolDefinition }) {
                 />
               </div>
               <div>
-                <label htmlFor="li-headline" className="block text-xs font-semibold text-[var(--color-navy)]">
-                  Role / Sub-headline
+                <label htmlFor="li-headline" className="block text-xs font-bold text-[var(--color-navy)]">
+                  Role / sub-headline (optional)
                 </label>
                 <input
                   id="li-headline"
                   type="text"
-                  placeholder="e.g. Software Engineer · Bengaluru (optional)"
+                  placeholder="e.g. Product Designer · Mumbai"
                   value={headline}
                   onChange={(e) => {
                     setHeadline(e.target.value);
@@ -794,29 +767,108 @@ export function LinkedinRewindWorkspace({ tool }: { tool: ToolDefinition }) {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-semibold text-[var(--color-navy)]">Date Range:</span>
-              <Button
-                variant={dateScope === "2026" ? "primary" : "secondary"}
-                size="sm"
-                onClick={() => handleScopeChange("2026")}
-              >
-                Only 2026
-              </Button>
-              <Button
-                variant={dateScope === "all" ? "primary" : "secondary"}
-                size="sm"
-                onClick={() => handleScopeChange("all")}
-              >
-                Everything in file
-              </Button>
+            {/* Your Photo + Optional LinkedIn URL Lookup */}
+            <div className="space-y-2.5">
+              <span className="block text-xs font-bold text-[var(--color-navy)]">Your photo</span>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  ref={photoInputRef}
+                  type="file"
+                  accept="image/*"
+                  aria-label="Upload LinkedIn profile photo"
+                  className="visually-hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) applyPhotoFile(f);
+                    e.target.value = "";
+                  }}
+                />
+                <Button variant="secondary" size="sm" onClick={() => photoInputRef.current?.click()}>
+                  <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{avatarSrc ? "Replace photo" : "Add your photo"}</span>
+                </Button>
+                <Button variant="secondary" size="sm" onClick={() => void handlePasteAvatar()}>
+                  <ClipboardPaste className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Paste photo</span>
+                </Button>
+                {avatarSrc && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setAvatarSrc(null);
+                      setAvatarImgEl(null);
+                    }}
+                  >
+                    Use monogram
+                  </Button>
+                )}
+              </div>
+
+              <div className="flex flex-wrap gap-2 pt-1">
+                <input
+                  id="li-profile-url"
+                  type="url"
+                  aria-label="LinkedIn Profile Link"
+                  value={linkedinUrl}
+                  onChange={(e) => {
+                    setLinkedinUrl(e.target.value);
+                    const info = extractProfileDetailsFromUrl(e.target.value);
+                    if (info.suggestedName) {
+                      setFullName(info.suggestedName);
+                      setIsOwnerPreview(false);
+                    }
+                  }}
+                  placeholder="Optional: linkedin.com/in/your-handle (auto-fetch photo)"
+                  className="min-h-10 flex-1 min-w-[200px] rounded-[8px] border border-[var(--color-border-soft)] bg-white px-3 text-xs sm:text-sm text-[var(--color-navy)]"
+                />
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  isLoading={fetchingAvatar}
+                  loadingLabel="Fetching..."
+                  onClick={() => void handleFetchProfilePhoto()}
+                >
+                  Fetch Profile
+                </Button>
+              </div>
+              {avatarStatus && (
+                <p className="text-xs text-[var(--color-text-muted)]">{avatarStatus}</p>
+              )}
             </div>
 
-            {/* Your 4 Numbers (Dropdown + Direct Number Edit) */}
+            {/* Dates */}
+            <div className="space-y-1.5">
+              <span className="block text-xs font-bold text-[var(--color-navy)]">Dates</span>
+              <div className="inline-flex rounded-[10px] border border-[var(--color-border-soft)] bg-[var(--color-bg-light)] p-1 gap-1">
+                <button
+                  type="button"
+                  onClick={() => handleScopeChange("2026")}
+                  className={`min-h-9 rounded-[7px] px-3.5 py-1.5 text-xs font-bold wh-transition cursor-pointer ${
+                    dateScope === "2026"
+                      ? "bg-[var(--color-royal-blue)] text-white shadow-xs"
+                      : "text-[var(--color-navy)] hover:bg-white/70"
+                  }`}
+                >
+                  Only 2026
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleScopeChange("all")}
+                  className={`min-h-9 rounded-[7px] px-3.5 py-1.5 text-xs font-bold wh-transition cursor-pointer ${
+                    dateScope === "all"
+                      ? "bg-[var(--color-royal-blue)] text-white shadow-xs"
+                      : "text-[var(--color-navy)] hover:bg-white/70"
+                  }`}
+                >
+                  Everything in file
+                </button>
+              </div>
+            </div>
+
+            {/* Your four numbers */}
             <div className="space-y-2.5">
-              <span className="block text-xs font-bold text-[var(--color-navy)]">
-                Your 4 Featured Bento Stats (pick metrics &amp; tweak values if needed)
-              </span>
+              <span className="block text-xs font-bold text-[var(--color-navy)]">Your four numbers</span>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {slotKeys.map((selectedKey, slotIdx) => {
                   const currentMetric = activeMetrics[selectedKey];
@@ -824,13 +876,10 @@ export function LinkedinRewindWorkspace({ tool }: { tool: ToolDefinition }) {
                     ? (manualOverrides[selectedKey] ?? currentMetric.value)
                     : (manualOverrides[selectedKey] ?? "");
                   return (
-                    <div
-                      key={slotIdx}
-                      className="rounded-[10px] border border-[var(--color-border-soft)] bg-[var(--color-bg-light)] p-2.5 space-y-1.5"
-                    >
+                    <div key={slotIdx} className="space-y-1">
                       <label
                         htmlFor={`li-slot-${slotIdx}`}
-                        className="block text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]"
+                        className="block text-[11px] font-semibold text-[var(--color-text-muted)]"
                       >
                         Number {slotIdx + 1}
                       </label>
@@ -848,7 +897,7 @@ export function LinkedinRewindWorkspace({ tool }: { tool: ToolDefinition }) {
                             next[slotIdx] = e.target.value as RewindMetricKey;
                             setSlotKeys(next);
                           }}
-                          className="wh-select min-h-10 flex-1 px-2 text-xs"
+                          className="wh-select min-h-10 flex-1 px-2.5 text-xs"
                         >
                           {METRIC_KEYS.map((k) => (
                             <option key={k} value={k}>
@@ -870,7 +919,7 @@ export function LinkedinRewindWorkspace({ tool }: { tool: ToolDefinition }) {
                               [selectedKey]: e.target.value,
                             }));
                           }}
-                          className="min-h-10 w-20 rounded-[6px] border border-[var(--color-border-soft)] bg-white px-2 text-xs font-bold text-[var(--color-navy)]"
+                          className="min-h-10 w-20 rounded-[8px] border border-[var(--color-border-soft)] bg-white px-2.5 text-xs font-bold text-[var(--color-navy)]"
                         />
                       </div>
                     </div>
@@ -880,11 +929,11 @@ export function LinkedinRewindWorkspace({ tool }: { tool: ToolDefinition }) {
             </div>
           </section>
 
-          {/* Step 04: Download Animated GIF, Static PNG & Viral Caption */}
-          <section className="rounded-[14px] border border-[var(--color-border-soft)] bg-white p-4 sm:p-5 space-y-3 wh-shadow">
-            <h2 className="text-base font-extrabold text-[var(--color-navy)]">
-              <span className="mr-2 text-xs font-mono text-[var(--color-royal-blue)]">04</span>
-              Download GIF &amp; post on LinkedIn
+          {/* 04 Download and post it */}
+          <section className="rounded-[16px] border border-[var(--color-border-soft)] bg-white p-5 sm:p-6 space-y-3 shadow-xs">
+            <h2 className="text-base sm:text-lg font-extrabold text-[var(--color-navy)]">
+              <span className="mr-2 text-xs font-mono font-bold text-[var(--color-royal-blue)]">04</span>
+              Download and post it
             </h2>
 
             {busyMode === "gif" && (
@@ -895,7 +944,7 @@ export function LinkedinRewindWorkspace({ tool }: { tool: ToolDefinition }) {
             )}
             {error && <ErrorState message={error} onRetry={() => setError(null)} retryLabel="Dismiss" />}
 
-            <div className="flex flex-col sm:flex-row gap-2.5">
+            <div className="space-y-2.5">
               <Button
                 variant="primary"
                 size="lg"
@@ -903,7 +952,7 @@ export function LinkedinRewindWorkspace({ tool }: { tool: ToolDefinition }) {
                 isLoading={busyMode === "gif"}
                 loadingLabel="Rendering GIF..."
                 onClick={() => void handleDownloadGif()}
-                className="flex-1"
+                className="w-full"
               >
                 <Film className="h-4 w-4" aria-hidden="true" />
                 <span>Download Moving GIF</span>
@@ -916,7 +965,7 @@ export function LinkedinRewindWorkspace({ tool }: { tool: ToolDefinition }) {
                 isLoading={busyMode === "png"}
                 loadingLabel="Exporting..."
                 onClick={() => void handleDownloadPng()}
-                className="flex-1"
+                className="w-full"
               >
                 <ImageIcon className="h-4 w-4" aria-hidden="true" />
                 <span>Download HD Image (PNG)</span>
@@ -990,37 +1039,6 @@ export function LinkedinRewindWorkspace({ tool }: { tool: ToolDefinition }) {
               </div>
             )}
           </section>
-        </div>
-
-        {/* RIGHT COLUMN (Desktop) / TOP ABOVE-THE-FOLD SHOWCASE (Mobile): Live Moving Card Showcase */}
-        <div className="order-first lg:order-last lg:col-span-5 lg:sticky lg:top-24 space-y-3">
-          <div className="rounded-[16px] border border-[var(--color-border-soft)] bg-[var(--color-bg-light)] p-3 sm:p-4 flex flex-col items-center">
-            <canvas
-              ref={previewCanvasRef}
-              width={480}
-              height={600}
-              aria-label={`Live animated LinkedIn Rewind preview for ${renderConfig.fullName}`}
-              className="w-full max-w-[340px] sm:max-w-[380px] rounded-[16px] shadow-xl block"
-            />
-            <p className="mt-3 text-center text-xs text-[var(--color-text-muted)]">
-              {isOwnerPreview ? (
-                <>
-                  Founder Showcase: <strong>Kishan Nishad</strong> (<span className="font-mono">linkedin.com/in/kishannishad</span>). Upload your file or edit values to personalize yours!
-                </>
-              ) : (
-                <>Live moving preview · Exports as crisp looping GIF (auto-plays on LinkedIn) or 1080×1350 PNG.</>
-              )}
-            </p>
-            <div className="mt-2 flex justify-center lg:hidden">
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => customizeSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
-              >
-                <span>Make Yours Below ↓</span>
-              </Button>
-            </div>
-          </div>
         </div>
       </div>
     </div>

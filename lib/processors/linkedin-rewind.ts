@@ -1398,199 +1398,123 @@ export function drawLinkedinRewindFrame(
   ctx.lineWidth = 1.5 * s;
   ctx.stroke();
 
-  // 3. Top Header Row: Left Year Pill + Right Creator Archetype Chip
-  drawRoundedRectPath(ctx, 36 * s, 38 * s, 140 * s, 32 * s, 16 * s);
-  ctx.fillStyle = theme.chipBg;
-  ctx.fill();
-  ctx.strokeStyle = theme.tileBorder;
-  ctx.lineWidth = 1 * s;
-  ctx.stroke();
-
-  ctx.fillStyle = "#FFFFFF";
-  ctx.font = `800 ${Math.round(12 * s)}px system-ui, -apple-system, sans-serif`;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(config.yearTag, 106 * s, 54 * s);
-
-  const badgeW = 196 * s;
-  drawRoundedRectPath(ctx, width - 36 * s - badgeW, 38 * s, badgeW, 32 * s, 16 * s);
-  ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
-  ctx.fill();
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.18)";
-  ctx.stroke();
-
-  ctx.fillStyle = theme.accentText;
-  ctx.font = `700 ${Math.round(11 * s)}px system-ui, -apple-system, sans-serif`;
-  ctx.fillText(config.creatorBadge, width - 36 * s - badgeW / 2, 54 * s);
-
-  // 4. Center Orbital Avatar Halo
+  // 3. Minimal Center Avatar Halo (clean reference-style proportions in Webhurry Cobalt)
   const avatarX = width / 2;
-  const avatarY = 172 * s;
-  const avatarR = 66 * s;
+  const avatarY = 148 * s;
+  const avatarR = 88 * s;
 
-  // Rotating multi-arc orbital rings around avatar
+  // Rotating luminous rings around circular headshot
   ctx.save();
   ctx.lineCap = "round";
   ctx.strokeStyle = theme.secondary;
   ctx.lineWidth = 3 * s;
   ctx.beginPath();
-  ctx.arc(avatarX, avatarY, avatarR + 12 * s, angle, angle + Math.PI * 0.72);
+  ctx.arc(avatarX, avatarY, avatarR + 10 * s, angle, angle + Math.PI * 0.75);
   ctx.stroke();
 
   ctx.strokeStyle = theme.primary;
   ctx.lineWidth = 3 * s;
   ctx.beginPath();
-  ctx.arc(avatarX, avatarY, avatarR + 12 * s, angle + Math.PI, angle + Math.PI * 1.72);
-  ctx.stroke();
-
-  ctx.globalAlpha = 0.25 + 0.15 * Math.sin(angle);
-  ctx.strokeStyle = "#FFFFFF";
-  ctx.lineWidth = 1.2 * s;
-  ctx.beginPath();
-  ctx.arc(avatarX, avatarY, avatarR + 22 * s, 0, tau);
+  ctx.arc(avatarX, avatarY, avatarR + 10 * s, angle + Math.PI, angle + Math.PI * 1.75);
   ctx.stroke();
   ctx.restore();
 
-  // Avatar Disc
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(avatarX, avatarY, avatarR, 0, tau);
-  ctx.closePath();
-  ctx.clip();
+  drawAvatarDisc(
+    ctx,
+    avatarX,
+    avatarY,
+    avatarR,
+    s,
+    config.avatarImage,
+    config.fullName,
+    theme.primary,
+    theme.secondary,
+    "rgba(255, 255, 255, 0.9)",
+    "#FFFFFF"
+  );
 
-  if (config.avatarImage && config.avatarImage.naturalWidth > 0) {
-    const iw = config.avatarImage.naturalWidth;
-    const ih = config.avatarImage.naturalHeight;
-    const side = Math.min(iw, ih);
-    const sx = (iw - side) / 2;
-    const sy = (ih - side) / 2;
-    ctx.drawImage(
-      config.avatarImage,
-      sx,
-      sy,
-      side,
-      side,
-      avatarX - avatarR,
-      avatarY - avatarR,
-      avatarR * 2,
-      avatarR * 2
-    );
-  } else {
-    const avGrad = ctx.createLinearGradient(
-      avatarX - avatarR,
-      avatarY - avatarR,
-      avatarX + avatarR,
-      avatarY + avatarR
-    );
-    avGrad.addColorStop(0, theme.primary);
-    avGrad.addColorStop(1, theme.secondary);
-    ctx.fillStyle = avGrad;
-    ctx.fillRect(avatarX - avatarR, avatarY - avatarR, avatarR * 2, avatarR * 2);
-
-    ctx.fillStyle = "#FFFFFF";
-    ctx.font = `800 ${Math.round(42 * s)}px system-ui, -apple-system, sans-serif`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(getInitials(config.fullName), avatarX, avatarY + 2 * s);
-  }
-  ctx.restore();
-
-  // Crisp inner white border around avatar
-  ctx.beginPath();
-  ctx.arc(avatarX, avatarY, avatarR, 0, tau);
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.88)";
-  ctx.lineWidth = 3 * s;
-  ctx.stroke();
-
-  // 5. Profile Title & Rewind Headline
-  ctx.textAlign = "center";
+  // 4. Clean Wordmark + Compact Year Pill right below portrait
   ctx.textBaseline = "alphabetic";
+  ctx.font = `800 ${Math.round(36 * s)}px system-ui, -apple-system, sans-serif`;
+  const leftWord = "LinkedIn ";
+  const leftW = ctx.measureText(leftWord).width;
+  ctx.font = `italic 600 ${Math.round(38 * s)}px Georgia, "Times New Roman", serif`;
+  const rightWord = "Rewind";
+  const rightW = ctx.measureText(rightWord).width;
+  const totalWordW = leftW + rightW;
+  const startWordX = width / 2 - totalWordW / 2;
+
+  ctx.textAlign = "left";
   ctx.fillStyle = "#FFFFFF";
-  ctx.font = `800 ${Math.round(30 * s)}px system-ui, -apple-system, sans-serif`;
-  ctx.fillText(config.fullName || "Creator", width / 2, 290 * s, width - 80 * s);
+  ctx.font = `800 ${Math.round(36 * s)}px system-ui, -apple-system, sans-serif`;
+  ctx.fillText(leftWord, startWordX, 294 * s);
 
-  ctx.fillStyle = theme.accentText;
-  ctx.font = `600 ${Math.round(14 * s)}px system-ui, -apple-system, sans-serif`;
-  ctx.fillText(config.headline || config.handleText, width / 2, 316 * s, width - 90 * s);
+  ctx.fillStyle = theme.secondary;
+  ctx.font = `italic 600 ${Math.round(38 * s)}px Georgia, "Times New Roman", serif`;
+  ctx.fillText(rightWord, startWordX + leftW, 294 * s);
 
-  // 6. Signature Bento 2x2 Stat Grid with Travelling Specular Highlight
-  const gridLeft = 40 * s;
-  const gridTop = 348 * s;
-  const gap = 16 * s;
-  const cardW = (width - gridLeft * 2 - gap) / 2;
-  const cardH = 140 * s;
+  // Crisp compact >_ 2026 pill badge
+  const pillW = 148 * s;
+  const pillH = 28 * s;
+  drawRoundedRectPath(ctx, width / 2 - pillW / 2, 312 * s, pillW, pillH, 8 * s);
+  ctx.fillStyle = theme.primary;
+  ctx.fill();
 
+  ctx.fillStyle = "#FFFFFF";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = `700 ${Math.round(12 * s)}px ui-monospace, SFMono-Regular, monospace`;
+  ctx.fillText(`>_ ${config.yearTag}`, width / 2, 326 * s);
+
+  // 5. High-Impact Open 2x2 Glowing Stat Typography Grid (Clean, Zero Heavy Box Clutter)
+  const colCenters = [width * 0.28, width * 0.72];
+  const rowBaselines = [440 * s, 578 * s];
   const activePulseFloat = (phase * 4) % 4;
 
   config.slots.slice(0, 4).forEach((slot, idx) => {
     const col = idx % 2;
     const row = Math.floor(idx / 2);
-    const x = gridLeft + col * (cardW + gap);
-    const y = gridTop + row * (cardH + gap);
+    const cx = colCenters[col];
+    const baseY = rowBaselines[row];
 
-    // Distance in cyclic slot space for subtle moving highlight
     const d = Math.min(Math.abs(activePulseFloat - idx), 4 - Math.abs(activePulseFloat - idx));
     const glowStrength = Math.max(0, 1 - d);
 
-    drawRoundedRectPath(ctx, x, y, cardW, cardH, 18 * s);
-    ctx.fillStyle = theme.tileBg;
-    ctx.fill();
-
-    if (glowStrength > 0.05) {
-      ctx.save();
-      ctx.globalAlpha = glowStrength * 0.22;
-      ctx.fillStyle = theme.primary;
-      ctx.fill();
-      ctx.restore();
-    }
-
-    ctx.strokeStyle = glowStrength > 0.35 ? theme.secondary : theme.tileBorder;
-    ctx.lineWidth = (1.2 + glowStrength * 1.1) * s;
-    ctx.stroke();
-
-    // Accent dot inside top-right corner of tile
-    ctx.beginPath();
-    ctx.arc(x + cardW - 18 * s, y + 20 * s, 4 * s, 0, tau);
-    ctx.fillStyle = idx % 2 === 0 ? theme.primary : theme.secondary;
-    ctx.fill();
-
-    // Metric Number
-    ctx.textAlign = "left";
+    ctx.save();
+    ctx.textAlign = "center";
     ctx.textBaseline = "alphabetic";
-    ctx.fillStyle = "#FFFFFF";
-    ctx.font = `900 ${Math.round(46 * s)}px system-ui, -apple-system, sans-serif`;
-    ctx.fillText(slot.value || "0", x + 22 * s, y + 78 * s, cardW - 44 * s);
+    ctx.shadowColor = theme.primary;
+    ctx.shadowBlur = (14 + glowStrength * 20) * s;
+    ctx.fillStyle = idx === Math.floor(activePulseFloat) ? "#FFFFFF" : theme.accentText;
+    ctx.font = `900 ${Math.round(58 * s)}px system-ui, -apple-system, sans-serif`;
+    ctx.fillText(slot.value || "0", cx, baseY, width * 0.40);
+    ctx.restore();
 
-    // Metric Label
-    ctx.fillStyle = "rgba(226, 232, 240, 0.85)";
-    ctx.font = `600 ${Math.round(15 * s)}px system-ui, -apple-system, sans-serif`;
-    ctx.fillText(slot.label, x + 22 * s, y + 110 * s, cardW - 44 * s);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "alphabetic";
+    ctx.fillStyle = "rgba(255, 255, 255, 0.90)";
+    ctx.font = `600 ${Math.round(16 * s)}px system-ui, -apple-system, sans-serif`;
+    ctx.fillText(slot.label, cx, baseY + 28 * s, width * 0.40);
   });
 
-  // 7. Bottom Verified Privacy + Virality Footer Bar
-  const footerY = 668 * s;
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
-  ctx.lineWidth = 1 * s;
-  ctx.beginPath();
-  ctx.moveTo(40 * s, footerY);
-  ctx.lineTo(width - 40 * s, footerY);
-  ctx.stroke();
-
+  // 6. Minimal Bottom Name + Date Row + Centered Link
+  const footerBaseline = 686 * s;
   ctx.textAlign = "left";
-  ctx.fillStyle = "rgba(226, 232, 240, 0.92)";
-  ctx.font = `700 ${Math.round(13 * s)}px system-ui, -apple-system, sans-serif`;
-  ctx.fillText(config.handleText || "LinkedIn Creator Rewind", 40 * s, footerY + 26 * s, width - 290 * s);
+  ctx.textBaseline = "alphabetic";
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = `700 ${Math.round(14.5 * s)}px system-ui, -apple-system, sans-serif`;
+  ctx.fillText(config.fullName || "Creator", 40 * s, footerBaseline, width - 270 * s);
 
   ctx.textAlign = "right";
   ctx.fillStyle = theme.accentText;
-  ctx.font = `700 ${Math.round(12 * s)}px ui-monospace, SFMono-Regular, monospace`;
-  ctx.fillText(config.dateRangeLabel, width - 40 * s, footerY + 26 * s, 200 * s);
+  ctx.font = `700 ${Math.round(12.5 * s)}px ui-monospace, SFMono-Regular, monospace`;
+  ctx.fillText(config.dateRangeLabel, width - 40 * s, footerBaseline, 200 * s);
 
   if (config.showCreditLink) {
     ctx.textAlign = "center";
-    ctx.fillStyle = "rgba(255, 255, 255, 0.78)";
-    ctx.font = `700 ${Math.round(12.5 * s)}px system-ui, -apple-system, sans-serif`;
-    ctx.fillText("Make yours free at webhurry.com/linkedin-rewind", width / 2, height - 22 * s);
+    ctx.fillStyle = "rgba(255, 255, 255, 0.72)";
+    ctx.font = `600 ${Math.round(12 * s)}px system-ui, -apple-system, sans-serif`;
+    ctx.fillText("Make yours at webhurry.com/linkedin-rewind", width / 2, height - 22 * s);
   }
 
   ctx.restore();

@@ -12,6 +12,24 @@ import { AdSlot } from "@/components/tools/AdSlot";
 import { ToolWorkspaceRouter } from "@/components/workspaces/ToolWorkspaceRouter";
 
 export function ToolPageShell({ tool }: { tool: ToolDefinition }) {
+  // Dedicated minimalist editorial shell exclusively for LinkedIn Rewind 2026
+  if (tool.interactionMode === "linkedin-rewind") {
+    return (
+      <div
+        className="py-8 sm:py-14"
+        style={{
+          backgroundImage:
+            "radial-gradient(circle at 1px 1px, rgba(8, 123, 250, 0.08) 1px, transparent 0)",
+          backgroundSize: "24px 24px",
+        }}
+      >
+        <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+          <ToolWorkspaceRouter tool={tool} />
+        </div>
+      </div>
+    );
+  }
+
   const categoryMeta = CATEGORIES[tool.category];
   const related = getRelatedTools(tool, 4);
 
