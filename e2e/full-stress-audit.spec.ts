@@ -573,6 +573,9 @@ test.describe("Full 45-Tool Stress & Error Audit", () => {
       ),
     });
     await expect(page.getByText(/AggregateAnalytics_2026\.csv/i)).toBeVisible({ timeout: 10000 });
+    // Test switching between editorial designer templates & Bento palettes
+    await page.getByRole("button", { name: /Warm Aura/i }).click();
+    await page.getByRole("button", { name: /Golden Lotus/i }).click();
     await page.getByRole("button", { name: /Bharat Luxe/i }).click();
 
     const gifDownloadPromise = page.waitForEvent("download", { timeout: 25000 });

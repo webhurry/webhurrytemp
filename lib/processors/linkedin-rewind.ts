@@ -9,7 +9,84 @@ export type RewindThemeId =
   | "crimson-founder"
   | "cosmic-violet";
 
+export type RewindTemplateId =
+  | "cosmic-bento"
+  | "swiss-editorial"
+  | "warm-aura"
+  | "espresso-zine"
+  | "topographic-craft"
+  | "noir-monolith"
+  | "golden-navy";
+
 export type RewindMotionId = "orbital-aura" | "constellation-pulse" | "prism-sweep";
+
+export interface RewindTemplateSpec {
+  id: RewindTemplateId;
+  name: string;
+  tagline: string;
+  surfaceBg: string;
+  accentColor: string;
+  inkColor: string;
+}
+
+export const REWIND_TEMPLATES: RewindTemplateSpec[] = [
+  {
+    id: "cosmic-bento",
+    name: "Cosmic Bento",
+    tagline: "Dark neon Bento tiles",
+    surfaceBg: "#081436",
+    accentColor: "#38BDF8",
+    inkColor: "#FFFFFF",
+  },
+  {
+    id: "swiss-editorial",
+    name: "Swiss Bold",
+    tagline: "Giant editorial poster",
+    surfaceBg: "#F7F5F0",
+    accentColor: "#E12D1C",
+    inkColor: "#111215",
+  },
+  {
+    id: "warm-aura",
+    name: "Warm Aura",
+    tagline: "Cream mesh & starburst",
+    surfaceBg: "#FAF4EA",
+    accentColor: "#EA580C",
+    inkColor: "#1A1918",
+  },
+  {
+    id: "espresso-zine",
+    name: "Espresso Zine",
+    tagline: "Matte cocoa & ivory",
+    surfaceBg: "#261812",
+    accentColor: "#E7D5C0",
+    inkColor: "#FBF8F3",
+  },
+  {
+    id: "topographic-craft",
+    name: "Topo Craft",
+    tagline: "Contour lines on cream",
+    surfaceBg: "#F6F1E7",
+    accentColor: "#C25934",
+    inkColor: "#231F1D",
+  },
+  {
+    id: "noir-monolith",
+    name: "Noir Monolith",
+    tagline: "Matte black monogram",
+    surfaceBg: "#111317",
+    accentColor: "#94A3B8",
+    inkColor: "#F8FAFC",
+  },
+  {
+    id: "golden-navy",
+    name: "Golden Lotus",
+    tagline: "Midnight navy & gold arcs",
+    surfaceBg: "#0B133A",
+    accentColor: "#F59E0B",
+    inkColor: "#FFFFFF",
+  },
+];
 
 export type RewindMetricKey =
   | "impressions"
@@ -131,6 +208,7 @@ export interface RewindCardRenderConfig {
   yearTag: string;
   dateRangeLabel: string;
   creatorBadge: string;
+  templateId?: RewindTemplateId;
   themeId: RewindThemeId;
   motionId: RewindMotionId;
   showCreditLink: boolean;
@@ -485,6 +563,736 @@ function getInitials(name: string): string {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
+function drawAvatarDisc(
+  ctx: CanvasRenderingContext2D,
+  avatarX: number,
+  avatarY: number,
+  avatarR: number,
+  s: number,
+  avatarImage: HTMLImageElement | null,
+  fullName: string,
+  gradStart: string,
+  gradEnd: string,
+  borderColor: string,
+  initialsColor = "#FFFFFF"
+): void {
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(avatarX, avatarY, avatarR, 0, Math.PI * 2);
+  ctx.closePath();
+  ctx.clip();
+
+  if (avatarImage && avatarImage.naturalWidth > 0) {
+    const iw = avatarImage.naturalWidth;
+    const ih = avatarImage.naturalHeight;
+    const side = Math.min(iw, ih);
+    const sx = (iw - side) / 2;
+    const sy = (ih - side) / 2;
+    ctx.drawImage(
+      avatarImage,
+      sx,
+      sy,
+      side,
+      side,
+      avatarX - avatarR,
+      avatarY - avatarR,
+      avatarR * 2,
+      avatarR * 2
+    );
+  } else {
+    const avGrad = ctx.createLinearGradient(
+      avatarX - avatarR,
+      avatarY - avatarR,
+      avatarX + avatarR,
+      avatarY + avatarR
+    );
+    avGrad.addColorStop(0, gradStart);
+    avGrad.addColorStop(1, gradEnd);
+    ctx.fillStyle = avGrad;
+    ctx.fillRect(avatarX - avatarR, avatarY - avatarR, avatarR * 2, avatarR * 2);
+
+    ctx.fillStyle = initialsColor;
+    ctx.font = `800 ${Math.round(avatarR * 0.64)}px system-ui, -apple-system, sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(getInitials(fullName), avatarX, avatarY + 2 * s);
+  }
+  ctx.restore();
+
+  ctx.beginPath();
+  ctx.arc(avatarX, avatarY, avatarR, 0, Math.PI * 2);
+  ctx.strokeStyle = borderColor;
+  ctx.lineWidth = 3 * s;
+  ctx.stroke();
+}
+
+function drawCardFooter(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  s: number,
+  config: RewindCardRenderConfig,
+  ruleColor: string,
+  leftColor: string,
+  rightColor: string,
+  creditColor: string
+): void {
+  const footerY = 668 * s;
+  ctx.strokeStyle = ruleColor;
+  ctx.lineWidth = 1 * s;
+  ctx.beginPath();
+  ctx.moveTo(40 * s, footerY);
+  ctx.lineTo(width - 40 * s, footerY);
+  ctx.stroke();
+
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+  ctx.fillStyle = leftColor;
+  ctx.font = `700 ${Math.round(13 * s)}px system-ui, -apple-system, sans-serif`;
+  ctx.fillText(config.handleText || "LinkedIn Creator Rewind", 40 * s, footerY + 26 * s, width - 290 * s);
+
+  ctx.textAlign = "right";
+  ctx.fillStyle = rightColor;
+  ctx.font = `700 ${Math.round(12 * s)}px ui-monospace, SFMono-Regular, monospace`;
+  ctx.fillText(config.dateRangeLabel, width - 40 * s, footerY + 26 * s, 200 * s);
+
+  if (config.showCreditLink) {
+    ctx.textAlign = "center";
+    ctx.fillStyle = creditColor;
+    ctx.font = `700 ${Math.round(12.5 * s)}px system-ui, -apple-system, sans-serif`;
+    ctx.fillText("Make yours free at webhurry.com/linkedin-rewind", width / 2, height - 22 * s);
+  }
+}
+
+function drawEditorialSlotsGrid(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  s: number,
+  topY: number,
+  slots: Array<{ label: string; value: string }>,
+  phase: number,
+  opts: {
+    tileBg: string;
+    tileBorder: string;
+    activeBorder: string;
+    valueColor: string;
+    labelColor: string;
+    dotColorA: string;
+    dotColorB: string;
+    radius?: number;
+  }
+): void {
+  const gridLeft = 40 * s;
+  const gap = 14 * s;
+  const cardW = (width - gridLeft * 2 - gap) / 2;
+  const cardH = 128 * s;
+  const activePulse = (phase * 4) % 4;
+  const radius = (opts.radius ?? 14) * s;
+
+  slots.slice(0, 4).forEach((slot, idx) => {
+    const col = idx % 2;
+    const row = Math.floor(idx / 2);
+    const x = gridLeft + col * (cardW + gap);
+    const y = topY + row * (cardH + gap);
+    const dist = Math.min(Math.abs(activePulse - idx), 4 - Math.abs(activePulse - idx));
+    const glow = Math.max(0, 1 - dist);
+
+    drawRoundedRectPath(ctx, x, y, cardW, cardH, radius);
+    ctx.fillStyle = opts.tileBg;
+    ctx.fill();
+    ctx.strokeStyle = glow > 0.4 ? opts.activeBorder : opts.tileBorder;
+    ctx.lineWidth = (1.2 + glow * 1.1) * s;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(x + cardW - 18 * s, y + 18 * s, 4 * s, 0, Math.PI * 2);
+    ctx.fillStyle = idx % 2 === 0 ? opts.dotColorA : opts.dotColorB;
+    ctx.fill();
+
+    ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
+    ctx.fillStyle = opts.valueColor;
+    ctx.font = `900 ${Math.round(42 * s)}px system-ui, -apple-system, sans-serif`;
+    ctx.fillText(slot.value || "0", x + 20 * s, y + 70 * s, cardW - 40 * s);
+
+    ctx.fillStyle = opts.labelColor;
+    ctx.font = `600 ${Math.round(14 * s)}px system-ui, -apple-system, sans-serif`;
+    ctx.fillText(slot.label, x + 20 * s, y + 102 * s, cardW - 40 * s);
+  });
+}
+
+function drawSwissEditorialTemplate(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  config: RewindCardRenderConfig,
+  phase: number
+): void {
+  const s = width / 600;
+  const angle = phase * Math.PI * 2;
+
+  // Crisp Warm Gallery White Paper
+  ctx.fillStyle = "#F7F5F0";
+  ctx.fillRect(0, 0, width, height);
+
+  // Top Bold Black Header Block (SPIES / Neil editorial poster aesthetic)
+  ctx.fillStyle = "#111215";
+  ctx.fillRect(0, 0, width, 248 * s);
+
+  // Kinetic Vermilion Accent Stripe animating smoothly across the seam
+  const barX = 40 * s + Math.sin(angle) * 24 * s;
+  ctx.fillStyle = "#E12D1C";
+  ctx.fillRect(barX, 242 * s, 180 * s, 12 * s);
+
+  // Giant Uppercase Background Display Typography ("2026" watermarked boldly behind avatar)
+  ctx.save();
+  ctx.textAlign = "left";
+  ctx.textBaseline = "top";
+  ctx.fillStyle = "rgba(255, 255, 255, 0.10)";
+  ctx.font = `900 ${Math.round(156 * s)}px system-ui, -apple-system, sans-serif`;
+  ctx.fillText("2026", 34 * s, 54 * s);
+  ctx.restore();
+
+  // Crisp metadata micro-labels like editorial posters
+  ctx.fillStyle = "#E12D1C";
+  ctx.font = `800 ${Math.round(12 * s)}px ui-monospace, SFMono-Regular, monospace`;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+  ctx.fillText(config.yearTag, 40 * s, 44 * s);
+
+  ctx.textAlign = "right";
+  ctx.fillStyle = "#CBD5E1";
+  ctx.fillText(config.creatorBadge, width - 40 * s, 44 * s);
+
+  // Profile Portrait on Top-Right intersecting header seam + Bold Left Name Typography
+  drawAvatarDisc(
+    ctx,
+    width - 102 * s,
+    144 * s,
+    56 * s,
+    s,
+    config.avatarImage,
+    config.fullName,
+    "#E12D1C",
+    "#111215",
+    "#F7F5F0",
+    "#FFFFFF"
+  );
+
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = `900 ${Math.round(38 * s)}px system-ui, -apple-system, sans-serif`;
+  ctx.fillText((config.fullName || "YOUR NAME").toUpperCase(), 40 * s, 162 * s, width - 210 * s);
+
+  ctx.fillStyle = "#D4D4D8";
+  ctx.font = `600 ${Math.round(14 * s)}px system-ui, -apple-system, sans-serif`;
+  ctx.fillText(config.headline || config.handleText, 40 * s, 194 * s, width - 210 * s);
+
+  // Editorial Section Subhead
+  ctx.fillStyle = "#111215";
+  ctx.font = `800 ${Math.round(13 * s)}px ui-monospace, SFMono-Regular, monospace`;
+  ctx.fillText("ANNUAL CREATOR INDEX / KEY METRICS", 40 * s, 316 * s);
+
+  // Swiss 2x2 Architectural Grid
+  drawEditorialSlotsGrid(ctx, width, s, 344 * s, config.slots, phase, {
+    tileBg: "#FFFFFF",
+    tileBorder: "#111215",
+    activeBorder: "#E12D1C",
+    valueColor: "#111215",
+    labelColor: "#52525B",
+    dotColorA: "#E12D1C",
+    dotColorB: "#111215",
+    radius: 4,
+  });
+
+  drawCardFooter(
+    ctx,
+    width,
+    height,
+    s,
+    config,
+    "#D4D4D8",
+    "#111215",
+    "#E12D1C",
+    "#52525B"
+  );
+}
+
+function drawWarmAuraTemplate(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  config: RewindCardRenderConfig,
+  phase: number
+): void {
+  const s = width / 600;
+  const angle = phase * Math.PI * 2;
+
+  // Sunlit Warm Cream Gallery Surface (Murad Naser / Flower Blur aesthetic)
+  ctx.fillStyle = "#FAF4EA";
+  ctx.fillRect(0, 0, width, height);
+
+  // Blurred Warm Tangerine + Amber Mesh Orb top-right
+  const orbX = width * 0.78 + Math.cos(angle) * 28 * s;
+  const orbY = 128 * s + Math.sin(angle) * 24 * s;
+  const grad = ctx.createRadialGradient(orbX, orbY, 12 * s, orbX, orbY, 210 * s);
+  grad.addColorStop(0, "rgba(234, 88, 12, 0.85)");
+  grad.addColorStop(0.5, "rgba(251, 146, 60, 0.35)");
+  grad.addColorStop(1, "rgba(250, 244, 234, 0)");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, width, height);
+
+  // Subtle Soft Secondary Glow bottom-left
+  const g2 = ctx.createRadialGradient(90 * s, height - 110 * s, 10 * s, 90 * s, height - 110 * s, 180 * s);
+  g2.addColorStop(0, "rgba(245, 158, 11, 0.22)");
+  g2.addColorStop(1, "rgba(250, 244, 234, 0)");
+  ctx.fillStyle = g2;
+  ctx.fillRect(0, 0, width, height);
+
+  // Minimalist Rotating White 8-Point Starburst inside the Coral Aura
+  ctx.save();
+  ctx.translate(width - 96 * s, 108 * s);
+  ctx.rotate(angle * 0.5);
+  ctx.fillStyle = "#FFFFFF";
+  for (let i = 0; i < 8; i++) {
+    ctx.rotate(Math.PI / 4);
+    ctx.beginPath();
+    ctx.moveTo(0, -34 * s);
+    ctx.lineTo(5 * s, -8 * s);
+    ctx.lineTo(0, 0);
+    ctx.lineTo(-5 * s, -8 * s);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // Top Minimal Micro-Brand
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+  ctx.fillStyle = "#27272A";
+  ctx.font = `700 ${Math.round(13 * s)}px system-ui, -apple-system, sans-serif`;
+  ctx.fillText(`Studio · ${config.yearTag}`, 40 * s, 50 * s);
+
+  // Portrait + Editorial Left-Aligned Name Block
+  drawAvatarDisc(
+    ctx,
+    98 * s,
+    154 * s,
+    54 * s,
+    s,
+    config.avatarImage,
+    config.fullName,
+    "#EA580C",
+    "#F59E0B",
+    "#FFFFFF",
+    "#FFFFFF"
+  );
+
+  ctx.fillStyle = "#1A1918";
+  ctx.font = `900 ${Math.round(34 * s)}px system-ui, -apple-system, sans-serif`;
+  ctx.fillText(config.fullName || "Creator", 40 * s, 258 * s, width - 80 * s);
+
+  ctx.fillStyle = "#78716C";
+  ctx.font = `500 ${Math.round(15 * s)}px system-ui, -apple-system, sans-serif`;
+  ctx.fillText(config.headline || config.handleText, 40 * s, 286 * s, width - 80 * s);
+
+  drawRoundedRectPath(ctx, 40 * s, 304 * s, 188 * s, 26 * s, 13 * s);
+  ctx.fillStyle = "rgba(234, 88, 12, 0.12)";
+  ctx.fill();
+  ctx.fillStyle = "#C2410C";
+  ctx.font = `700 ${Math.round(11 * s)}px system-ui, -apple-system, sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(config.creatorBadge, 134 * s, 317 * s);
+
+  drawEditorialSlotsGrid(ctx, width, s, 356 * s, config.slots, phase, {
+    tileBg: "rgba(255, 255, 255, 0.82)",
+    tileBorder: "rgba(28, 25, 23, 0.14)",
+    activeBorder: "#EA580C",
+    valueColor: "#1A1918",
+    labelColor: "#57534E",
+    dotColorA: "#EA580C",
+    dotColorB: "#F59E0B",
+    radius: 16,
+  });
+
+  drawCardFooter(
+    ctx,
+    width,
+    height,
+    s,
+    config,
+    "rgba(28, 25, 23, 0.14)",
+    "#1A1918",
+    "#C2410C",
+    "#57534E"
+  );
+}
+
+function drawEspressoZineTemplate(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  config: RewindCardRenderConfig,
+  phase: number
+): void {
+  const s = width / 600;
+  const angle = phase * Math.PI * 2;
+
+  // Deep Matte Espresso / Charcoal Studio Surface (Zine. / luceforma aesthetic)
+  ctx.fillStyle = "#261812";
+  ctx.fillRect(0, 0, width, height);
+
+  // Signature Four-Dot Matrix Accent in Top Right with Subtle Breathing Pulse
+  for (let r = 0; r < 2; r++) {
+    for (let c = 0; c < 2; c++) {
+      const pulse = 0.65 + 0.35 * Math.sin(angle + r * 1.2 + c * 1.2);
+      ctx.beginPath();
+      ctx.arc(width - 68 * s + c * 20 * s, 44 * s + r * 20 * s, (4.5 + pulse * 1.8) * s, 0, Math.PI * 2);
+      ctx.fillStyle = "#E7D5C0";
+      ctx.globalAlpha = pulse;
+      ctx.fill();
+    }
+  }
+  ctx.globalAlpha = 1;
+
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+  ctx.fillStyle = "#D6C0AA";
+  ctx.font = `700 ${Math.round(12 * s)}px ui-monospace, SFMono-Regular, monospace`;
+  ctx.fillText(`STUDIO EDITION · ${config.yearTag}`, 40 * s, 54 * s);
+
+  drawAvatarDisc(
+    ctx,
+    width / 2,
+    144 * s,
+    58 * s,
+    s,
+    config.avatarImage,
+    config.fullName,
+    "#854D27",
+    "#D6C0AA",
+    "#E7D5C0",
+    "#FFFFFF"
+  );
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#FBF8F3";
+  ctx.font = `800 ${Math.round(32 * s)}px system-ui, -apple-system, sans-serif`;
+  ctx.fillText(config.fullName || "Creator", width / 2, 246 * s, width - 80 * s);
+
+  ctx.fillStyle = "#D6C0AA";
+  ctx.font = `500 ${Math.round(14 * s)}px system-ui, -apple-system, sans-serif`;
+  ctx.fillText(config.headline || config.handleText, width / 2, 274 * s, width - 90 * s);
+
+  ctx.fillStyle = "rgba(231, 213, 192, 0.72)";
+  ctx.font = `700 ${Math.round(11 * s)}px ui-monospace, SFMono-Regular, monospace`;
+  ctx.fillText(config.creatorBadge, width / 2, 304 * s);
+
+  drawEditorialSlotsGrid(ctx, width, s, 344 * s, config.slots, phase, {
+    tileBg: "rgba(251, 248, 243, 0.06)",
+    tileBorder: "rgba(231, 213, 192, 0.22)",
+    activeBorder: "#E7D5C0",
+    valueColor: "#FBF8F3",
+    labelColor: "#D6C0AA",
+    dotColorA: "#E7D5C0",
+    dotColorB: "#C2845A",
+    radius: 12,
+  });
+
+  drawCardFooter(
+    ctx,
+    width,
+    height,
+    s,
+    config,
+    "rgba(231, 213, 192, 0.18)",
+    "#FBF8F3",
+    "#E7D5C0",
+    "#D6C0AA"
+  );
+}
+
+function drawTopographicCraftTemplate(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  config: RewindCardRenderConfig,
+  phase: number
+): void {
+  const s = width / 600;
+  const angle = phase * Math.PI * 2;
+
+  // Warm Cream Parchment Surface (Salford & Co. Topographic aesthetic)
+  ctx.fillStyle = "#F6F1E7";
+  ctx.fillRect(0, 0, width, height);
+
+  // Seamlessly Drifting Organic Terracotta Topographic Contour Ribbons
+  ctx.save();
+  ctx.strokeStyle = "rgba(194, 89, 52, 0.24)";
+  ctx.lineWidth = 1.6 * s;
+  for (let band = 0; band < 10; band++) {
+    ctx.beginPath();
+    const baseY = (band * 86 - 40) * s;
+    for (let x = 0; x <= width; x += 24 * s) {
+      const wave =
+        Math.sin((x / width) * Math.PI * 2.5 + band * 0.7 + angle) * 26 * s +
+        Math.cos((x / width) * Math.PI * 1.4 - band * 0.5) * 14 * s;
+      const y = baseY + wave;
+      if (x === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Editorial Framed Header Box
+  drawRoundedRectPath(ctx, 40 * s, 38 * s, 146 * s, 28 * s, 14 * s);
+  ctx.fillStyle = "#231F1D";
+  ctx.fill();
+  ctx.fillStyle = "#F6F1E7";
+  ctx.font = `800 ${Math.round(11 * s)}px system-ui, -apple-system, sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(config.yearTag, 113 * s, 52 * s);
+
+  drawRoundedRectPath(ctx, width - 228 * s, 38 * s, 188 * s, 28 * s, 14 * s);
+  ctx.fillStyle = "rgba(194, 89, 52, 0.14)";
+  ctx.fill();
+  ctx.fillStyle = "#9A3412";
+  ctx.fillText(config.creatorBadge, width - 134 * s, 52 * s);
+
+  drawAvatarDisc(
+    ctx,
+    width / 2,
+    158 * s,
+    62 * s,
+    s,
+    config.avatarImage,
+    config.fullName,
+    "#C25934",
+    "#231F1D",
+    "#FFFFFF",
+    "#FFFFFF"
+  );
+
+  ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
+  ctx.fillStyle = "#231F1D";
+  ctx.font = `900 ${Math.round(32 * s)}px system-ui, -apple-system, sans-serif`;
+  ctx.fillText(config.fullName || "Creator", width / 2, 266 * s, width - 80 * s);
+
+  ctx.fillStyle = "#78350F";
+  ctx.font = `600 ${Math.round(14 * s)}px system-ui, -apple-system, sans-serif`;
+  ctx.fillText(config.headline || config.handleText, width / 2, 294 * s, width - 80 * s);
+
+  drawEditorialSlotsGrid(ctx, width, s, 344 * s, config.slots, phase, {
+    tileBg: "rgba(255, 255, 255, 0.88)",
+    tileBorder: "rgba(194, 89, 52, 0.34)",
+    activeBorder: "#C25934",
+    valueColor: "#231F1D",
+    labelColor: "#57534E",
+    dotColorA: "#C25934",
+    dotColorB: "#231F1D",
+    radius: 14,
+  });
+
+  drawCardFooter(
+    ctx,
+    width,
+    height,
+    s,
+    config,
+    "rgba(35, 31, 29, 0.16)",
+    "#231F1D",
+    "#9A3412",
+    "#57534E"
+  );
+}
+
+function drawNoirMonolithTemplate(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  config: RewindCardRenderConfig,
+  phase: number
+): void {
+  const s = width / 600;
+  const angle = phase * Math.PI * 2;
+
+  // Matte Onyx Charcoal (Northside / Salford Monochrome aesthetic)
+  const bg = ctx.createLinearGradient(0, 0, width, height);
+  bg.addColorStop(0, "#101216");
+  bg.addColorStop(1, "#1C1F26");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, width, height);
+
+  // Oversized Subtle Geometric Watermark Monogram rotating gently behind
+  ctx.save();
+  ctx.translate(width - 70 * s, 165 * s);
+  ctx.rotate(Math.sin(angle) * 0.06);
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.055)";
+  ctx.lineWidth = 28 * s;
+  ctx.strokeRect(-110 * s, -110 * s, 220 * s, 220 * s);
+  ctx.restore();
+
+  // Tactile Shimmer Sheen Band
+  const sheenX = ((phase + 0.2) % 1) * (width + 260 * s) - 130 * s;
+  const sheen = ctx.createLinearGradient(sheenX - 90 * s, 0, sheenX + 90 * s, height);
+  sheen.addColorStop(0, "transparent");
+  sheen.addColorStop(0.5, "rgba(255, 255, 255, 0.05)");
+  sheen.addColorStop(1, "transparent");
+  ctx.fillStyle = sheen;
+  ctx.fillRect(0, 0, width, height);
+
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+  ctx.fillStyle = "#94A3B8";
+  ctx.font = `700 ${Math.round(12 * s)}px ui-monospace, SFMono-Regular, monospace`;
+  ctx.fillText(config.yearTag, 40 * s, 50 * s);
+
+  ctx.textAlign = "right";
+  ctx.fillText(config.creatorBadge, width - 40 * s, 50 * s);
+
+  drawAvatarDisc(
+    ctx,
+    width / 2,
+    158 * s,
+    62 * s,
+    s,
+    config.avatarImage,
+    config.fullName,
+    "#334155",
+    "#0F172A",
+    "rgba(248, 250, 252, 0.72)",
+    "#F8FAFC"
+  );
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#F8FAFC";
+  ctx.font = `800 ${Math.round(31 * s)}px system-ui, -apple-system, sans-serif`;
+  ctx.fillText(config.fullName || "Creator", width / 2, 266 * s, width - 80 * s);
+
+  ctx.fillStyle = "#94A3B8";
+  ctx.font = `500 ${Math.round(14 * s)}px system-ui, -apple-system, sans-serif`;
+  ctx.fillText(config.headline || config.handleText, width / 2, 294 * s, width - 80 * s);
+
+  drawEditorialSlotsGrid(ctx, width, s, 344 * s, config.slots, phase, {
+    tileBg: "rgba(255, 255, 255, 0.035)",
+    tileBorder: "rgba(255, 255, 255, 0.14)",
+    activeBorder: "#E2E8F0",
+    valueColor: "#FFFFFF",
+    labelColor: "#94A3B8",
+    dotColorA: "#E2E8F0",
+    dotColorB: "#64748B",
+    radius: 10,
+  });
+
+  drawCardFooter(
+    ctx,
+    width,
+    height,
+    s,
+    config,
+    "rgba(255, 255, 255, 0.12)",
+    "#E2E8F0",
+    "#94A3B8",
+    "rgba(248, 250, 252, 0.65)"
+  );
+}
+
+function drawGoldenNavyTemplate(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  config: RewindCardRenderConfig,
+  phase: number
+): void {
+  const s = width / 600;
+  const angle = phase * Math.PI * 2;
+
+  // Deep Midnight Navy Surface (Borcelle Gold Petals aesthetic)
+  ctx.fillStyle = "#0B133A";
+  ctx.fillRect(0, 0, width, height);
+
+  // Layered Warm Amber-Gold Geometric Petal Fan anchored Right Side
+  ctx.save();
+  ctx.translate(width, 200 * s);
+  const petalAngles = [-0.85, -0.45, -0.05, 0.35];
+  petalAngles.forEach((baseA, idx) => {
+    const sway = Math.sin(angle + idx * 0.7) * 0.035;
+    ctx.save();
+    ctx.rotate(baseA + sway);
+    const pGrad = ctx.createLinearGradient(-190 * s, 0, 0, 0);
+    pGrad.addColorStop(0, idx % 2 === 0 ? "rgba(251, 191, 36, 0.92)" : "rgba(245, 158, 11, 0.85)");
+    pGrad.addColorStop(1, "rgba(217, 119, 6, 0.35)");
+    ctx.fillStyle = pGrad;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(-95 * s, -68 * s, -195 * s, 0);
+    ctx.quadraticCurveTo(-95 * s, 68 * s, 0, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  });
+  ctx.restore();
+
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+  ctx.fillStyle = "#FDE68A";
+  ctx.font = `800 ${Math.round(12 * s)}px system-ui, -apple-system, sans-serif`;
+  ctx.fillText(config.yearTag, 40 * s, 48 * s);
+
+  drawAvatarDisc(
+    ctx,
+    102 * s,
+    152 * s,
+    58 * s,
+    s,
+    config.avatarImage,
+    config.fullName,
+    "#F59E0B",
+    "#FDE047",
+    "#FBBF24",
+    "#0B133A"
+  );
+
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = `800 ${Math.round(33 * s)}px system-ui, -apple-system, sans-serif`;
+  ctx.fillText(config.fullName || "Creator", 40 * s, 256 * s, width - 90 * s);
+
+  ctx.fillStyle = "#FCD34D";
+  ctx.font = `600 ${Math.round(14 * s)}px system-ui, -apple-system, sans-serif`;
+  ctx.fillText(config.headline || config.handleText, 40 * s, 284 * s, width - 90 * s);
+
+  ctx.fillStyle = "rgba(253, 230, 138, 0.85)";
+  ctx.font = `700 ${Math.round(11 * s)}px ui-monospace, SFMono-Regular, monospace`;
+  ctx.fillText(config.creatorBadge, 40 * s, 312 * s);
+
+  drawEditorialSlotsGrid(ctx, width, s, 344 * s, config.slots, phase, {
+    tileBg: "rgba(255, 255, 255, 0.065)",
+    tileBorder: "rgba(251, 191, 36, 0.30)",
+    activeBorder: "#FBBF24",
+    valueColor: "#FFFFFF",
+    labelColor: "#E2E8F0",
+    dotColorA: "#FBBF24",
+    dotColorB: "#38BDF8",
+    radius: 16,
+  });
+
+  drawCardFooter(
+    ctx,
+    width,
+    height,
+    s,
+    config,
+    "rgba(251, 191, 36, 0.22)",
+    "#FFFFFF",
+    "#FCD34D",
+    "rgba(255, 255, 255, 0.78)"
+  );
+}
+
 /**
  * Renders a single frame of Webhurry's original LinkedIn Rewind card onto any Canvas2D
  * at phase `phase` in `[0, 1)` for seamless infinite GIF looping + static HD PNG export.
@@ -496,6 +1304,32 @@ export function drawLinkedinRewindFrame(
   config: RewindCardRenderConfig,
   phase = 0
 ): void {
+  const tpl = config.templateId ?? "cosmic-bento";
+  if (tpl === "swiss-editorial") {
+    drawSwissEditorialTemplate(ctx, width, height, config, phase);
+    return;
+  }
+  if (tpl === "warm-aura") {
+    drawWarmAuraTemplate(ctx, width, height, config, phase);
+    return;
+  }
+  if (tpl === "espresso-zine") {
+    drawEspressoZineTemplate(ctx, width, height, config, phase);
+    return;
+  }
+  if (tpl === "topographic-craft") {
+    drawTopographicCraftTemplate(ctx, width, height, config, phase);
+    return;
+  }
+  if (tpl === "noir-monolith") {
+    drawNoirMonolithTemplate(ctx, width, height, config, phase);
+    return;
+  }
+  if (tpl === "golden-navy") {
+    drawGoldenNavyTemplate(ctx, width, height, config, phase);
+    return;
+  }
+
   const theme = REWIND_THEMES[config.themeId] ?? REWIND_THEMES["webhurry-cobalt"];
   const s = width / 600; // Base design coordinates: 600 x 750
   const tau = Math.PI * 2;

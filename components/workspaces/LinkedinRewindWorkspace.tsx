@@ -9,6 +9,7 @@ import {
   ExternalLink,
   Film,
   Image as ImageIcon,
+  LayoutGrid,
   Lock,
   Palette,
   RotateCcw,
@@ -20,6 +21,7 @@ import {
 import type { ToolDefinition } from "@/lib/tool-types";
 import {
   DEFAULT_OWNER_SHOWCASE,
+  REWIND_TEMPLATES,
   REWIND_THEMES,
   computeCreatorBadge,
   drawLinkedinRewindFrame,
@@ -30,6 +32,7 @@ import {
   type LinkedInParsedAnalytics,
   type RewindMetricKey,
   type RewindMotionId,
+  type RewindTemplateId,
   type RewindThemeId,
 } from "@/lib/processors/linkedin-rewind";
 import { downloadBlob } from "@/lib/utils";
@@ -75,6 +78,7 @@ export function LinkedinRewindWorkspace({ tool }: { tool: ToolDefinition }) {
   const [founderAvatarEl, setFounderAvatarEl] = useState<HTMLImageElement | null>(null);
 
   // Card customization state
+  const [templateId, setTemplateId] = useState<RewindTemplateId>("cosmic-bento");
   const [themeId, setThemeId] = useState<RewindThemeId>("webhurry-cobalt");
   const [motionId, setMotionId] = useState<RewindMotionId>("orbital-aura");
   const [showCreditLink, setShowCreditLink] = useState(true);
@@ -172,6 +176,7 @@ export function LinkedinRewindWorkspace({ tool }: { tool: ToolDefinition }) {
         (dateScope === "2026" ? DEFAULT_OWNER_SHOWCASE.yearTag : "ALL-TIME REWIND"),
       dateRangeLabel: parsedAnalytics?.dateRangeLabel ?? DEFAULT_OWNER_SHOWCASE.dateRangeLabel,
       creatorBadge: computeCreatorBadge(impMetric.numericValue, engMetric.numericValue),
+      templateId,
       themeId,
       motionId,
       showCreditLink,
@@ -188,6 +193,7 @@ export function LinkedinRewindWorkspace({ tool }: { tool: ToolDefinition }) {
     effectiveHandle,
     parsedAnalytics,
     dateScope,
+    templateId,
     themeId,
     motionId,
     showCreditLink,
@@ -563,18 +569,68 @@ export function LinkedinRewindWorkspace({ tool }: { tool: ToolDefinition }) {
             )}
           </section>
 
-          {/* Step 03: Profile Auto-Fetch + Theme + Motion + 4 Bento Metrics */}
+          {/* Step 03: Designer Templates + Theme + Profile + 4 Bento Metrics */}
           <section className="rounded-[14px] border border-[var(--color-border-soft)] bg-white p-4 sm:p-5 space-y-4 wh-shadow">
             <h2 className="text-base font-extrabold text-[var(--color-navy)]">
               <span className="mr-2 text-xs font-mono text-[var(--color-royal-blue)]">03</span>
               Personalize your card
             </h2>
 
+            {/* Designer Template Gallery (Canva-inspired Editorial + Bento Layouts) */}
+            <div className="space-y-2">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--color-navy)]">
+                <LayoutGrid className="h-3.5 w-3.5 text-[var(--color-royal-blue)]" aria-hidden="true" />
+                <span>Card Template Style</span>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {REWIND_TEMPLATES.map((tpl) => {
+                  const active = templateId === tpl.id;
+                  return (
+                    <button
+                      key={tpl.id}
+                      type="button"
+                      onClick={() => setTemplateId(tpl.id)}
+                      className={`group flex min-h-14 flex-col justify-between rounded-[10px] border p-2 text-left wh-transition cursor-pointer ${
+                        active
+                          ? "border-[var(--color-royal-blue)] bg-[var(--color-bg-light)] ring-2 ring-[var(--color-electric-blue)]/30"
+                          : "border-[var(--color-border-soft)] bg-white hover:border-[var(--color-electric-blue)]"
+                      }`}
+                    >
+                      <div
+                        className="relative mb-1.5 h-8 w-full overflow-hidden rounded-[6px] border border-black/10"
+                        style={{ backgroundColor: tpl.surfaceBg }}
+                        aria-hidden="true"
+                      >
+                        <span
+                          className="absolute right-1.5 top-1.5 h-3 w-3 rounded-full"
+                          style={{ backgroundColor: tpl.accentColor }}
+                        />
+                        <span
+                          className="absolute bottom-1.5 left-2 text-[9px] font-black tracking-tight"
+                          style={{ color: tpl.inkColor }}
+                        >
+                          2026
+                        </span>
+                      </div>
+                      <div>
+                        <div className="text-[11px] font-extrabold text-[var(--color-navy)] leading-tight">
+                          {tpl.name}
+                        </div>
+                        <div className="text-[10px] text-[var(--color-text-muted)] leading-tight mt-0.5">
+                          {tpl.tagline}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             {/* Theme Swatches */}
             <div className="space-y-2">
               <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--color-navy)]">
                 <Palette className="h-3.5 w-3.5 text-[var(--color-royal-blue)]" aria-hidden="true" />
-                <span>Card Theme</span>
+                <span>Cosmic Bento Color Palette</span>
               </div>
               <div className="flex flex-wrap gap-2">
                 {Object.values(REWIND_THEMES).map((th) => {
@@ -583,7 +639,10 @@ export function LinkedinRewindWorkspace({ tool }: { tool: ToolDefinition }) {
                     <button
                       key={th.id}
                       type="button"
-                      onClick={() => setThemeId(th.id)}
+                      onClick={() => {
+                        setTemplateId("cosmic-bento");
+                        setThemeId(th.id);
+                      }}
                       className={`inline-flex min-h-10 items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-bold wh-transition cursor-pointer ${
                         active
                           ? "border-[var(--color-royal-blue)] bg-[var(--color-bg-light)] text-[var(--color-royal-blue)] ring-2 ring-[var(--color-electric-blue)]/30"

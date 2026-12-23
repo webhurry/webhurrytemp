@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { encodeAnimatedGif } from "@/lib/processors/gif-encoder";
 import { buildXlsxBlobFromSheets } from "@/lib/processors/office-convert";
 import {
+  REWIND_TEMPLATES,
   computeCreatorBadge,
   extractProfileDetailsFromUrl,
   formatCompactNumber,
@@ -97,5 +98,14 @@ describe("LinkedIn Rewind & GIF89a Encoder", () => {
     const allDates = await parseLinkedInAnalyticsFile(file, "all");
     expect(allDates.metrics.impressions.numericValue).toBe(210000);
     expect(allDates.metrics.newFollowers.numericValue).toBe(2500);
+    expect(REWIND_TEMPLATES.map((t) => t.id)).toEqual([
+      "cosmic-bento",
+      "swiss-editorial",
+      "warm-aura",
+      "espresso-zine",
+      "topographic-craft",
+      "noir-monolith",
+      "golden-navy",
+    ]);
   });
 });
