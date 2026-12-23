@@ -36,7 +36,7 @@ const EN_MESSAGES: Record<string, string> = {
   "hero.title": "Everything you need for your documents.",
   "hero.subtitle": "100% free & fastest — your files stay on your device, zero data saved.",
   "hero.searchLabel": "Search document tools",
-  "hero.searchPlaceholder": "What would you like to do with your document?",
+  "hero.searchPlaceholder": "Search PDF, OCR, background or Office tools...",
   "home.popular": "Popular Tools",
   "home.recent": "Recently Used Tools",
   "home.privacyTitle": "Built for zero-upload privacy",

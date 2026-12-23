@@ -90,9 +90,11 @@ export function LinkedinRewindWorkspace({ tool }: { tool: ToolDefinition }) {
   const [progress, setProgress] = useState<number | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   const [copiedCaption, setCopiedCaption] = useState(false);
+  const [showCaptionFallback, setShowCaptionFallback] = useState(false);
 
   const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
+  const customizeSectionRef = useRef<HTMLDivElement | null>(null);
 
   // Load HTMLImageElement whenever avatarSrc changes
   useEffect(() => {
@@ -218,16 +220,52 @@ export function LinkedinRewindWorkspace({ tool }: { tool: ToolDefinition }) {
 
   const applyPhotoFile = useCallback(
     (file: File) => {
+      if (!file.type.startsWith("image/")) {
+        setAvatarStatus("Please choose an image file (.jpg, .png, or .webp) for your profile photo.");
+        return;
+      }
       const reader = new FileReader();
       reader.onload = () => {
         setAvatarSrc(String(reader.result));
         setAvatarStatus("✓ Profile photo loaded locally in browser memory.");
         setIsOwnerPreview(false);
       };
+      reader.onerror = () => {
+        setAvatarStatus("Could not read that image file. Try another PNG or JPG photo.");
+      };
       reader.readAsDataURL(file);
     },
     []
   );
+
+  // Support global Ctrl+V / Cmd+V image paste anywhere on the workspace
+  useEffect(() => {
+    const onGlobalPaste = (e: ClipboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable) &&
+        (target as HTMLInputElement).type !== "file"
+      ) {
+        return;
+      }
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        if (item.kind === "file" && item.type.startsWith("image/")) {
+          const f = item.getAsFile();
+          if (f) {
+            e.preventDefault();
+            applyPhotoFile(f);
+            return;
+          }
+        }
+      }
+    };
+    window.addEventListener("paste", onGlobalPaste);
+    return () => window.removeEventListener("paste", onGlobalPaste);
+  }, [applyPhotoFile]);
 
   const handleFetchProfilePhoto = async () => {
     const parsed = extractProfileDetailsFromUrl(linkedinUrl);
@@ -397,11 +435,11 @@ export function LinkedinRewindWorkspace({ tool }: { tool: ToolDefinition }) {
       )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
-        {/* LEFT COLUMN: 4 Clean Interactive Steps */}
-        <div className="lg:col-span-7 space-y-5">
+        {/* LEFT COLUMN (Desktop) / AFTER PREVIEW (Mobile): 4 Clean Interactive Steps */}
+        <div ref={customizeSectionRef} className="order-last lg:order-first lg:col-span-7 space-y-5">
           {/* Step 01: Export Analytics */}
           <section className="rounded-[14px] border border-[var(--color-border-soft)] bg-white p-4 sm:p-5 space-y-3 wh-shadow">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-base font-extrabold text-[var(--color-navy)]">
                 <span className="mr-2 text-xs font-mono text-[var(--color-royal-blue)]">01</span>
                 Export your LinkedIn year
@@ -410,7 +448,7 @@ export function LinkedinRewindWorkspace({ tool }: { tool: ToolDefinition }) {
                 href="https://www.linkedin.com/analytics/creator/content/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--color-border-soft)] bg-[var(--color-bg-light)] px-3 py-1.5 text-xs font-bold text-[var(--color-royal-blue)] hover:border-[var(--color-electric-blue)]"
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-[8px] border border-[var(--color-border-soft)] bg-[var(--color-bg-light)] px-3 py-1.5 text-xs font-bold text-[var(--color-royal-blue)] hover:border-[var(--color-electric-blue)] whitespace-nowrap"
               >
                 <svg viewBox="0 0 24 24" fill="currentColor" className="h-3.5 w-3.5 shrink-0" aria-hidden="true">
                   <path d="M19 3A2 2 0 0 1 21 5V19A2 2 0 0 1 19 21H5A2 2 0 0 1 3 19V5A2 2 0 0 1 5 3H19M18.5 18.5V13.2A3.26 3.26 0 0 0 15.24 9.94C14.39 9.94 13.4 10.46 12.92 11.24V10.13H10.13V18.5H12.92V13.57C12.92 12.8 13.54 12.17 14.31 12.17A1.4 1.4 0 0 1 15.71 13.57V18.5H18.5M6.88 8.56A1.68 1.68 0 0 0 8.56 6.88C8.56 5.95 7.81 5.19 6.88 5.19A1.69 1.69 0 0 0 5.19 6.88C5.19 7.81 5.95 8.56 6.88 8.56M8.27 18.5V10.13H5.5V18.5H8.27Z" />
@@ -455,7 +493,14 @@ export function LinkedinRewindWorkspace({ tool }: { tool: ToolDefinition }) {
                         Parsed locally · zero uploads · {parsedAnalytics?.rowCountAnalyzed ?? 0} data rows read
                       </p>
                     </div>
-                    <Button variant="ghost" size="sm" onClick={() => setUploadedFileName(null)}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setUploadedFileName(null);
+                        setUploadedFile(null);
+                      }}
+                    >
                       Upload different file
                     </Button>
                   </div>
@@ -469,7 +514,7 @@ export function LinkedinRewindWorkspace({ tool }: { tool: ToolDefinition }) {
                     ]}
                     maxRecommendedMb={40}
                     multiple={false}
-                    label="Choose AggregateAnalytics Excel (.xlsx / .csv)"
+                    label="Choose LinkedIn Excel (.xlsx / .csv)"
                     helperText="Or drag and drop your LinkedIn export here — processed locally, never stored on our backend."
                     onFilesAccepted={handleFilesAccepted}
                   />
@@ -503,7 +548,7 @@ export function LinkedinRewindWorkspace({ tool }: { tool: ToolDefinition }) {
                       key={th.id}
                       type="button"
                       onClick={() => setThemeId(th.id)}
-                      className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-bold wh-transition cursor-pointer ${
+                      className={`inline-flex min-h-10 items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-bold wh-transition cursor-pointer ${
                         active
                           ? "border-[var(--color-royal-blue)] bg-[var(--color-bg-light)] text-[var(--color-royal-blue)] ring-2 ring-[var(--color-electric-blue)]/30"
                           : "border-[var(--color-border-soft)] bg-white text-[var(--color-navy)] hover:border-[var(--color-electric-blue)]"
@@ -593,6 +638,7 @@ export function LinkedinRewindWorkspace({ tool }: { tool: ToolDefinition }) {
                   onChange={(e) => {
                     const f = e.target.files?.[0];
                     if (f) applyPhotoFile(f);
+                    e.target.value = "";
                   }}
                 />
                 <Button variant="secondary" size="sm" onClick={() => photoInputRef.current?.click()}>
@@ -708,7 +754,7 @@ export function LinkedinRewindWorkspace({ tool }: { tool: ToolDefinition }) {
                             next[slotIdx] = e.target.value as RewindMetricKey;
                             setSlotKeys(next);
                           }}
-                          className="wh-select min-h-9 flex-1 px-2 text-xs"
+                          className="wh-select min-h-10 flex-1 px-2 text-xs"
                         >
                           {METRIC_KEYS.map((k) => (
                             <option key={k} value={k}>
@@ -727,7 +773,7 @@ export function LinkedinRewindWorkspace({ tool }: { tool: ToolDefinition }) {
                               [selectedKey]: e.target.value,
                             }));
                           }}
-                          className="min-h-9 w-20 rounded-[6px] border border-[var(--color-border-soft)] bg-white px-2 text-xs font-bold text-[var(--color-navy)]"
+                          className="min-h-10 w-20 rounded-[6px] border border-[var(--color-border-soft)] bg-white px-2 text-xs font-bold text-[var(--color-navy)]"
                         />
                       </div>
                     </div>
@@ -806,9 +852,36 @@ export function LinkedinRewindWorkspace({ tool }: { tool: ToolDefinition }) {
                 variant="ghost"
                 size="sm"
                 onClick={async () => {
-                  await navigator.clipboard.writeText(buildShareCaption());
-                  setCopiedCaption(true);
-                  setTimeout(() => setCopiedCaption(false), 2000);
+                  const caption = buildShareCaption();
+                  let didCopy = false;
+                  try {
+                    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+                      await navigator.clipboard.writeText(caption);
+                      didCopy = true;
+                    }
+                  } catch {
+                    // Fallback below if browser denies Clipboard API
+                  }
+                  if (!didCopy) {
+                    try {
+                      const ta = document.createElement("textarea");
+                      ta.value = caption;
+                      ta.style.position = "fixed";
+                      ta.style.left = "-9999px";
+                      document.body.appendChild(ta);
+                      ta.select();
+                      didCopy = document.execCommand("copy");
+                      document.body.removeChild(ta);
+                    } catch {
+                      didCopy = false;
+                    }
+                  }
+                  if (didCopy) {
+                    setCopiedCaption(true);
+                    setTimeout(() => setCopiedCaption(false), 2500);
+                  } else {
+                    setShowCaptionFallback((prev) => !prev);
+                  }
                 }}
               >
                 {copiedCaption ? (
@@ -824,31 +897,57 @@ export function LinkedinRewindWorkspace({ tool }: { tool: ToolDefinition }) {
                 <span>Reset Showcase</span>
               </Button>
             </div>
+
+            {showCaptionFallback && (
+              <div className="space-y-1.5 rounded-[10px] border border-[var(--color-border-soft)] bg-[var(--color-bg-light)] p-3">
+                <p className="text-xs font-semibold text-[var(--color-navy)]">
+                  Select &amp; copy your LinkedIn post caption below:
+                </p>
+                <textarea
+                  readOnly
+                  rows={6}
+                  aria-label="Ready-to-post LinkedIn caption"
+                  value={buildShareCaption()}
+                  onFocus={(e) => e.currentTarget.select()}
+                  className="w-full rounded-[8px] border border-[var(--color-border-soft)] bg-white p-2.5 text-xs text-[var(--color-navy)]"
+                />
+              </div>
+            )}
           </section>
         </div>
 
-        {/* RIGHT COLUMN: Live Moving Card Showcase */}
-        <div className="lg:col-span-5 lg:sticky lg:top-24 space-y-3">
+        {/* RIGHT COLUMN (Desktop) / TOP ABOVE-THE-FOLD SHOWCASE (Mobile): Live Moving Card Showcase */}
+        <div className="order-first lg:order-last lg:col-span-5 lg:sticky lg:top-24 space-y-3">
           <div className="rounded-[16px] border border-[var(--color-border-soft)] bg-[var(--color-bg-light)] p-3 sm:p-4 flex flex-col items-center">
             <canvas
               ref={previewCanvasRef}
               width={480}
               height={600}
               aria-label={`Live animated LinkedIn Rewind preview for ${renderConfig.fullName}`}
-              className="w-full max-w-[380px] rounded-[16px] shadow-xl block"
+              className="w-full max-w-[340px] sm:max-w-[380px] rounded-[16px] shadow-xl block"
             />
             <p className="mt-3 text-center text-xs text-[var(--color-text-muted)]">
               {isOwnerPreview ? (
                 <>
-                  Founder Showcase: <strong>Kishan Nishad</strong> (<span className="font-mono">linkedin.com/in/kishannishad</span>). Upload your file or edit values on the left to personalize yours!
+                  Founder Showcase: <strong>Kishan Nishad</strong> (<span className="font-mono">linkedin.com/in/kishannishad</span>). Upload your file or edit values to personalize yours!
                 </>
               ) : (
                 <>Live moving preview · Exports as crisp looping GIF (auto-plays on LinkedIn) or 1080×1350 PNG.</>
               )}
             </p>
-            <div className="mt-2 flex items-center gap-2 text-[11px] font-semibold text-[var(--color-royal-blue)]">
-              <Download className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Make &amp; post yours at webhurry.com/linkedin-rewind</span>
+            <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
+              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[var(--color-royal-blue)]">
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Make &amp; post yours at webhurry.com/linkedin-rewind</span>
+              </div>
+              <Button
+                variant="secondary"
+                size="sm"
+                className="lg:hidden"
+                onClick={() => customizeSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+              >
+                <span>Make Yours Below ↓</span>
+              </Button>
             </div>
           </div>
         </div>

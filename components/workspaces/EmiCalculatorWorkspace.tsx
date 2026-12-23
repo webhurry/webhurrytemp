@@ -208,7 +208,7 @@ export function EmiCalculatorWorkspace({ tool }: { tool: ToolDefinition }) {
                         setTenureValue(Math.max(1, Math.round(tenureValue / 12)));
                       }
                     }}
-                    className={`rounded-[6px] px-2.5 py-1 text-xs font-semibold cursor-pointer ${
+                    className={`min-h-9 rounded-[6px] px-3 py-1.5 text-xs font-semibold cursor-pointer ${
                       tenureUnit === "years"
                         ? "bg-[var(--color-navy)] text-white"
                         : "text-[var(--color-navy)]"
@@ -224,7 +224,7 @@ export function EmiCalculatorWorkspace({ tool }: { tool: ToolDefinition }) {
                         setTenureValue(Math.max(1, tenureValue * 12));
                       }
                     }}
-                    className={`rounded-[6px] px-2.5 py-1 text-xs font-semibold cursor-pointer ${
+                    className={`min-h-9 rounded-[6px] px-3 py-1.5 text-xs font-semibold cursor-pointer ${
                       tenureUnit === "months"
                         ? "bg-[var(--color-navy)] text-white"
                         : "text-[var(--color-navy)]"
@@ -408,7 +408,7 @@ export function EmiCalculatorWorkspace({ tool }: { tool: ToolDefinition }) {
                           type="button"
                           onClick={() => setExpandedYear(isOpen ? null : yr.year)}
                           aria-expanded={isOpen}
-                          className="inline-flex items-center gap-1.5 cursor-pointer"
+                          className="inline-flex min-h-9 items-center gap-1.5 px-1 py-1.5 cursor-pointer"
                         >
                           {isOpen ? (
                             <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />

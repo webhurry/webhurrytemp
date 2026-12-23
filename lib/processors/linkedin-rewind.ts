@@ -745,12 +745,12 @@ export function drawLinkedinRewindFrame(
   ctx.textAlign = "left";
   ctx.fillStyle = "rgba(226, 232, 240, 0.92)";
   ctx.font = `700 ${Math.round(13 * s)}px system-ui, -apple-system, sans-serif`;
-  ctx.fillText(config.handleText || "LinkedIn Creator Rewind", 40 * s, footerY + 26 * s);
+  ctx.fillText(config.handleText || "LinkedIn Creator Rewind", 40 * s, footerY + 26 * s, width - 290 * s);
 
   ctx.textAlign = "right";
   ctx.fillStyle = theme.accentText;
   ctx.font = `700 ${Math.round(12 * s)}px ui-monospace, SFMono-Regular, monospace`;
-  ctx.fillText(config.dateRangeLabel, width - 40 * s, footerY + 26 * s);
+  ctx.fillText(config.dateRangeLabel, width - 40 * s, footerY + 26 * s, 200 * s);
 
   if (config.showCreditLink) {
     ctx.textAlign = "center";

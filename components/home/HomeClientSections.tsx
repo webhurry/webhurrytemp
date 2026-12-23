@@ -114,13 +114,13 @@ export function HomeHeroCopy() {
         </span>
       </h1>
 
-      <div className="mt-1.5 sm:mt-2 flex items-center justify-center gap-2 text-xs sm:text-[15px] font-normal text-[var(--color-text-muted)]">
+      <div className="mt-1.5 sm:mt-2 flex items-center justify-center gap-2 text-center text-xs sm:text-[15px] font-normal text-[var(--color-text-muted)]">
         <p className="m-0">{t("hero.subtitle")}</p>
         <button
           type="button"
           onClick={() => setPaused((prev) => !prev)}
           aria-label={paused ? "Play title animation" : "Pause title animation"}
-          className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-[var(--color-border-soft)] bg-white text-[var(--color-navy)]/80 hover:border-[var(--color-electric-blue)] cursor-pointer wh-transition"
+          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--color-border-soft)] bg-white text-[var(--color-navy)]/80 hover:border-[var(--color-electric-blue)] cursor-pointer wh-transition"
         >
           {paused ? (
             <Play className="h-3 w-3" aria-hidden="true" />

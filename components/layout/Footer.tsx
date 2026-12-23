@@ -338,7 +338,7 @@ export function Footer() {
                 aria-controls="footer-language-menu"
                 aria-haspopup="menu"
                 onClick={handleLangTriggerClick}
-                className="inline-flex min-w-[146px] items-center justify-between gap-2 rounded-[8px] border border-white/25 bg-[#24252C] px-3.5 py-2 text-xs font-semibold text-white hover:border-[#42ADFB] cursor-pointer wh-transition"
+                className="inline-flex min-h-10 min-w-[146px] items-center justify-between gap-2 rounded-[8px] border border-white/25 bg-[#24252C] px-3.5 py-2 text-xs font-semibold text-white hover:border-[#42ADFB] cursor-pointer wh-transition"
               >
                 <span className="inline-flex items-center gap-2">
                   <Globe className="h-4 w-4 text-[#D1D5DB]" aria-hidden="true" />
