@@ -344,13 +344,15 @@ export async function parseLinkedInAnalyticsFile(
   const bytes = new Uint8Array(await file.arrayBuffer());
   const workbook = await parseWorkbookBytes(bytes, file.name);
 
-  let impressions = 0;
+  let summaryImpressions = 0;
+  let dailyImpressions = 0;
   let engagements = 0;
   let newFollowers = 0;
   let membersReached = 0;
   let topPostViews = 0;
   let fallbackDailyMax = 0;
-  let postsPublished = 0;
+  let fallbackPostsCount = 0;
+  const uniquePostUrls = new Set<string>();
   let rowCountAnalyzed = 0;
   let minDate: Date | null = null;
   let maxDate: Date | null = null;
@@ -405,7 +407,7 @@ export async function parseLinkedInAnalyticsFile(
         const val = parseNumberCell(row[1]);
         if (val > 0) {
           if (label === "impressions" || label === "total impressions") {
-            impressions = Math.max(impressions, val);
+            summaryImpressions = Math.max(summaryImpressions, val);
           } else if (label === "members reached" || label === "unique impressions") {
             membersReached = Math.max(membersReached, val);
           } else if (label === "new followers" || label === "followers gained") {
@@ -418,55 +420,98 @@ export async function parseLinkedInAnalyticsFile(
     if (foundHeaderRow === -1) continue;
     const headers = rows[foundHeaderRow].map((h) => h.toLowerCase().trim());
     const dateCol = headers.findIndex((h) => h === "date" || h.includes("publish date") || h.includes("day"));
-    const impCol = headers.findIndex((h) => h.includes("impression"));
-    const engCol = headers.findIndex((h) => h.includes("engagement") && !h.includes("rate"));
+    const impCol = headers.findIndex(
+      (h) =>
+        h === "impressions" ||
+        (h.includes("impression") && !h.includes("in-network") && !h.includes("out-of-network"))
+    );
+    const engCol = headers.findIndex(
+      (h) => h === "engagements" || (h.includes("engagement") && !h.includes("rate") && !h.includes("button"))
+    );
     const folCol = headers.findIndex(
       (h) => h.includes("new follower") || h === "followers" || h.includes("followers gained")
     );
-    const urlCol = headers.findIndex((h) => h.includes("post url") || h === "url" || h.includes("link"));
-    const reachCol = headers.findIndex((h) => h.includes("members reached") || h.includes("reached"));
+    const urlCols = headers
+      .map((h, idx) => (h.includes("post url") || h === "url" || h.includes("link") ? idx : -1))
+      .filter((idx) => idx >= 0);
+
+    let impDateCol = dateCol;
+    if (impCol > 0) {
+      for (let c = impCol - 1; c >= 0; c--) {
+        if (headers[c] === "date" || headers[c].includes("publish date") || headers[c].includes("day")) {
+          impDateCol = c;
+          break;
+        }
+      }
+    }
+
+    const isPostLevelSheet =
+      sheetLower.includes("top post") ||
+      sheetLower.includes("recent post") ||
+      headers.some((h) => h === "post url");
 
     let sheetImpressionsSum = 0;
     let sheetDailyMax = 0;
 
     for (let r = foundHeaderRow + 1; r < rows.length; r++) {
       const row = rows[r];
+      const hasContent = row.some((c) => c.trim().length > 0);
+      if (!hasContent) continue;
+
+      if (isPostLevelSheet) {
+        rowCountAnalyzed++;
+        if (impCol >= 0) {
+          const postImpDate = impDateCol >= 0 ? parseFlexibleDate(row[impDateCol] ?? "") : null;
+          if (!(scope === "2026" && postImpDate && postImpDate.getUTCFullYear() !== 2026)) {
+            const imp = parseNumberCell(row[impCol]);
+            if (imp > topPostViews) topPostViews = imp;
+          }
+        }
+        let sawUrlOnRow = false;
+        for (const uCol of urlCols) {
+          const rawUrl = (row[uCol] ?? "").trim();
+          if (!rawUrl) continue;
+          const uDate = uCol + 1 < row.length ? parseFlexibleDate(row[uCol + 1] ?? "") : null;
+          if (scope === "2026" && uDate && uDate.getUTCFullYear() !== 2026) continue;
+          uniquePostUrls.add(rawUrl.split("?")[0]);
+          sawUrlOnRow = true;
+        }
+        if (!sawUrlOnRow && impCol >= 0 && parseNumberCell(row[impCol]) > 0) {
+          fallbackPostsCount++;
+        }
+        continue;
+      }
+
       const rowDate = dateCol >= 0 ? parseFlexibleDate(row[dateCol] ?? "") : null;
       if (scope === "2026" && rowDate && rowDate.getUTCFullYear() !== 2026) {
         continue;
       }
       if (rowDate) trackDate(rowDate);
-
-      const hasContent = row.some((c) => c.trim().length > 0);
-      if (!hasContent) continue;
       rowCountAnalyzed++;
 
       if (impCol >= 0) {
         const imp = parseNumberCell(row[impCol]);
-        if (sheetLower.includes("top post") || urlCol >= 0) {
-          if (imp > topPostViews) topPostViews = imp;
-          if ((urlCol >= 0 && row[urlCol]?.trim()) || imp > 0) postsPublished++;
-        } else {
-          sheetImpressionsSum += imp;
-          if (imp > sheetDailyMax) sheetDailyMax = imp;
-          if (rowDate) {
-            monthlyImpressions[rowDate.getUTCMonth()] += imp;
-          }
+        sheetImpressionsSum += imp;
+        if (imp > sheetDailyMax) sheetDailyMax = imp;
+        if (rowDate) {
+          monthlyImpressions[rowDate.getUTCMonth()] += imp;
         }
       }
 
       if (engCol >= 0) engagements += parseNumberCell(row[engCol]);
       if (folCol >= 0) newFollowers += parseNumberCell(row[folCol]);
-      if (reachCol >= 0) membersReached += parseNumberCell(row[reachCol]);
     }
 
-    if (sheetImpressionsSum > impressions) {
-      impressions = sheetImpressionsSum;
+    if (sheetImpressionsSum > dailyImpressions) {
+      dailyImpressions = sheetImpressionsSum;
     }
     if (sheetDailyMax > fallbackDailyMax) {
       fallbackDailyMax = sheetDailyMax;
     }
   }
+
+  const impressions = dailyImpressions > 0 ? dailyImpressions : summaryImpressions;
+  const postsPublished = uniquePostUrls.size > 0 ? uniquePostUrls.size : fallbackPostsCount;
 
   if (topPostViews === 0 && fallbackDailyMax > 0) {
     topPostViews = fallbackDailyMax;

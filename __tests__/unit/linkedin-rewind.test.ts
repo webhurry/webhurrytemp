@@ -78,9 +78,11 @@ describe("LinkedIn Rewind & GIF89a Encoder", () => {
       {
         name: "TOP POSTS",
         rows: [
-          ["Post URL", "Post publish date", "Impressions"],
-          ["https://linkedin.com/feed/update/1", "2026-10-18", "92000"],
-          ["https://linkedin.com/feed/update/2", "2026-03-10", "41000"],
+          ["Maximum of 50 posts available to include in this list"],
+          [],
+          ["Post URL", "Post Publish Date", "Engagements", "", "Post URL", "Post Publish Date", "Impressions"],
+          ["https://linkedin.com/feed/update/1", "10/18/2026", "900", "", "https://linkedin.com/feed/update/1", "10/18/2026", "92000"],
+          ["https://linkedin.com/feed/update/2", "03/10/2026", "500", "", "https://linkedin.com/feed/update/2", "03/10/2026", "41000"],
         ],
       },
     ]);
