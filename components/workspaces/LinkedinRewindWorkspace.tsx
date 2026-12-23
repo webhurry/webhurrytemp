@@ -63,15 +63,16 @@ export function LinkedinRewindWorkspace({ tool }: { tool: ToolDefinition }) {
   const [autoWipeOnDownload, setAutoWipeOnDownload] = useState(true);
   const [wipedBanner, setWipedBanner] = useState<string | null>(null);
 
-  // Identity & Avatar state (defaults to Owner showcase until user personalizes)
+  // Identity & Avatar state (form starts blank; preview renders Founder Showcase until user customizes)
   const [isOwnerPreview, setIsOwnerPreview] = useState(true);
-  const [linkedinUrl, setLinkedinUrl] = useState(DEFAULT_OWNER_SHOWCASE.linkedinUrl);
-  const [fullName, setFullName] = useState(DEFAULT_OWNER_SHOWCASE.fullName);
-  const [headline, setHeadline] = useState(DEFAULT_OWNER_SHOWCASE.headline);
+  const [linkedinUrl, setLinkedinUrl] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [headline, setHeadline] = useState("");
   const [fetchingAvatar, setFetchingAvatar] = useState(false);
   const [avatarStatus, setAvatarStatus] = useState<string | null>(null);
   const [avatarSrc, setAvatarSrc] = useState<string | null>(null);
   const [avatarImgEl, setAvatarImgEl] = useState<HTMLImageElement | null>(null);
+  const [founderAvatarEl, setFounderAvatarEl] = useState<HTMLImageElement | null>(null);
 
   // Card customization state
   const [themeId, setThemeId] = useState<RewindThemeId>("webhurry-cobalt");
@@ -96,7 +97,20 @@ export function LinkedinRewindWorkspace({ tool }: { tool: ToolDefinition }) {
   const photoInputRef = useRef<HTMLInputElement | null>(null);
   const customizeSectionRef = useRef<HTMLDivElement | null>(null);
 
-  // Load HTMLImageElement whenever avatarSrc changes
+  // Preload Kishan Nishad's founder showcase portrait once on mount
+  useEffect(() => {
+    let cancelled = false;
+    const img = new Image();
+    img.onload = () => {
+      if (!cancelled) setFounderAvatarEl(img);
+    };
+    img.src = "/founder-kishan.jpg";
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Load HTMLImageElement whenever user uploads/fetches avatarSrc
   useEffect(() => {
     if (!avatarSrc) return;
     let cancelled = false;
@@ -114,11 +128,26 @@ export function LinkedinRewindWorkspace({ tool }: { tool: ToolDefinition }) {
     };
   }, [avatarSrc]);
 
-  const activeMetrics = parsedAnalytics?.metrics ?? DEFAULT_OWNER_SHOWCASE.metrics;
+  const activeMetrics = useMemo(() => {
+    if (parsedAnalytics) return parsedAnalytics.metrics;
+    if (isOwnerPreview) return DEFAULT_OWNER_SHOWCASE.metrics;
+    return {
+      impressions: { key: "impressions" as const, label: "Impressions", value: "0", numericValue: 0 },
+      newFollowers: { key: "newFollowers" as const, label: "New Followers", value: "0", numericValue: 0 },
+      engagements: { key: "engagements" as const, label: "Engagements", value: "0", numericValue: 0 },
+      topPostViews: { key: "topPostViews" as const, label: "Top Post Views", value: "0", numericValue: 0 },
+      postsPublished: { key: "postsPublished" as const, label: "Posts Published", value: "0", numericValue: 0 },
+      membersReached: { key: "membersReached" as const, label: "Members Reached", value: "0", numericValue: 0 },
+      engagementRate: { key: "engagementRate" as const, label: "Engagement Rate", value: "0%", numericValue: 0 },
+      peakPeriod: { key: "peakPeriod" as const, label: "Peak Month", value: "Dec", numericValue: 12 },
+    };
+  }, [parsedAnalytics, isOwnerPreview]);
+
   const effectiveHandle = useMemo(() => {
+    if (isOwnerPreview) return "linkedin.com/in/kishannishad";
     const parsed = extractProfileDetailsFromUrl(linkedinUrl);
     return parsed.slug ? `linkedin.com/in/${parsed.slug}` : "LinkedIn Creator Rewind";
-  }, [linkedinUrl]);
+  }, [isOwnerPreview, linkedinUrl]);
 
   const renderConfig = useMemo(() => {
     const slots = slotKeys.map((key) => {
@@ -133,29 +162,36 @@ export function LinkedinRewindWorkspace({ tool }: { tool: ToolDefinition }) {
     const engMetric = activeMetrics.engagements;
 
     return {
-      fullName: fullName.trim() || "LinkedIn Creator",
-      headline: headline.trim(),
+      fullName: isOwnerPreview
+        ? DEFAULT_OWNER_SHOWCASE.fullName
+        : fullName.trim() || "Your Name",
+      headline: isOwnerPreview ? DEFAULT_OWNER_SHOWCASE.headline : headline.trim(),
       handleText: effectiveHandle,
-      yearTag: parsedAnalytics?.yearTag ?? DEFAULT_OWNER_SHOWCASE.yearTag,
+      yearTag:
+        parsedAnalytics?.yearTag ??
+        (dateScope === "2026" ? DEFAULT_OWNER_SHOWCASE.yearTag : "ALL-TIME REWIND"),
       dateRangeLabel: parsedAnalytics?.dateRangeLabel ?? DEFAULT_OWNER_SHOWCASE.dateRangeLabel,
       creatorBadge: computeCreatorBadge(impMetric.numericValue, engMetric.numericValue),
       themeId,
       motionId,
       showCreditLink,
-      avatarImage: avatarImgEl,
+      avatarImage: isOwnerPreview ? founderAvatarEl : avatarImgEl,
       slots,
     };
   }, [
     slotKeys,
     activeMetrics,
     manualOverrides,
+    isOwnerPreview,
     fullName,
     headline,
     effectiveHandle,
     parsedAnalytics,
+    dateScope,
     themeId,
     motionId,
     showCreditLink,
+    founderAvatarEl,
     avatarImgEl,
   ]);
 
@@ -349,9 +385,9 @@ export function LinkedinRewindWorkspace({ tool }: { tool: ToolDefinition }) {
     setAvatarSrc(null);
     setAvatarImgEl(null);
     setAvatarStatus(null);
-    setFullName(DEFAULT_OWNER_SHOWCASE.fullName);
-    setHeadline(DEFAULT_OWNER_SHOWCASE.headline);
-    setLinkedinUrl(DEFAULT_OWNER_SHOWCASE.linkedinUrl);
+    setFullName("");
+    setHeadline("");
+    setLinkedinUrl("");
     setIsOwnerPreview(true);
     setError(null);
     setWipedBanner("✓ All uploaded files & personal stats cleared from browser memory.");
@@ -677,6 +713,7 @@ export function LinkedinRewindWorkspace({ tool }: { tool: ToolDefinition }) {
                 <input
                   id="li-name"
                   type="text"
+                  placeholder="Your Name"
                   value={fullName}
                   onChange={(e) => {
                     setFullName(e.target.value);
@@ -692,6 +729,7 @@ export function LinkedinRewindWorkspace({ tool }: { tool: ToolDefinition }) {
                 <input
                   id="li-headline"
                   type="text"
+                  placeholder="e.g. Software Engineer · Bengaluru (optional)"
                   value={headline}
                   onChange={(e) => {
                     setHeadline(e.target.value);
@@ -728,7 +766,9 @@ export function LinkedinRewindWorkspace({ tool }: { tool: ToolDefinition }) {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {slotKeys.map((selectedKey, slotIdx) => {
                   const currentMetric = activeMetrics[selectedKey];
-                  const val = manualOverrides[selectedKey] ?? currentMetric.value;
+                  const val = parsedAnalytics
+                    ? (manualOverrides[selectedKey] ?? currentMetric.value)
+                    : (manualOverrides[selectedKey] ?? "");
                   return (
                     <div
                       key={slotIdx}
@@ -758,13 +798,16 @@ export function LinkedinRewindWorkspace({ tool }: { tool: ToolDefinition }) {
                         >
                           {METRIC_KEYS.map((k) => (
                             <option key={k} value={k}>
-                              {activeMetrics[k].label} ({activeMetrics[k].value})
+                              {parsedAnalytics
+                                ? `${activeMetrics[k].label} (${activeMetrics[k].value})`
+                                : activeMetrics[k].label}
                             </option>
                           ))}
                         </select>
                         <input
                           type="text"
                           aria-label={`Custom value for Number ${slotIdx + 1}`}
+                          placeholder={parsedAnalytics ? currentMetric.value : "0"}
                           value={val}
                           onChange={(e) => {
                             setIsOwnerPreview(false);

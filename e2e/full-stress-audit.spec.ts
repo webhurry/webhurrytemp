@@ -556,9 +556,12 @@ test.describe("Full 45-Tool Stress & Error Audit", () => {
     await expect(page).toHaveURL(/\/linkedin-rewind/);
     await expect(page.getByRole("heading", { level: 1 })).toContainText("LinkedIn Rewind 2026");
 
-    // Verify Founder Showcase is visible initially
+    // Verify Founder Showcase is visible initially AND personal details are NOT pre-filled in visitor inputs
     await expect(page.getByText(/Founder Showcase:.*Kishan Nishad/i)).toBeVisible();
     await expect(page.getByText(/Zero Backend Storage:/i).first()).toBeVisible();
+    await expect(page.locator("#li-profile-url")).toHaveValue("");
+    await expect(page.locator("#li-name")).toHaveValue("");
+    await expect(page.locator("#li-headline")).toHaveValue("");
 
     // Upload CSV export & verify local parse + Bharat Luxe theme + Moving GIF export + auto-wipe
     await page.locator('input[type="file"]').first().setInputFiles({
