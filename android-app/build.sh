@@ -44,7 +44,7 @@ javac -source 11 -target 11 \
 
 # 4. Convert .class -> classes.dex via d8 (jar avoids spaces-in-path splitting)
 jar cf "$BUILD_DIR/app-classes.jar" -C "$BUILD_DIR/classes" .
-"$BUILD_TOOLS/d8" --lib "$PLATFORM_JAR" --output "$BUILD_DIR/dex" "$BUILD_DIR/app-classes.jar"
+"$BUILD_TOOLS/d8" --min-api 24 --lib "$PLATFORM_JAR" --output "$BUILD_DIR/dex" "$BUILD_DIR/app-classes.jar"
 
 # 5. Add classes.dex to APK, align, and sign with local release/debug keystore
 (cd "$BUILD_DIR/dex" && zip -q "$BUILD_DIR/unsigned.apk" classes.dex)
