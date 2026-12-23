@@ -5,7 +5,6 @@ import {
   Check,
   ClipboardPaste,
   Copy,
-  Download,
   ExternalLink,
   Film,
   Image as ImageIcon,
@@ -63,7 +62,6 @@ export function LinkedinRewindWorkspace({ tool }: { tool: ToolDefinition }) {
   const [dateScope, setDateScope] = useState<"2026" | "all">("2026");
   const [manualMode, setManualMode] = useState(false);
   const [parsedAnalytics, setParsedAnalytics] = useState<LinkedInParsedAnalytics | null>(null);
-  const [autoWipeOnDownload, setAutoWipeOnDownload] = useState(true);
   const [wipedBanner, setWipedBanner] = useState<string | null>(null);
 
   // Identity & Avatar state (form starts blank; preview renders Founder Showcase until user customizes)
@@ -81,7 +79,6 @@ export function LinkedinRewindWorkspace({ tool }: { tool: ToolDefinition }) {
   const [templateId, setTemplateId] = useState<RewindTemplateId>("cosmic-bento");
   const [themeId, setThemeId] = useState<RewindThemeId>("webhurry-cobalt");
   const [motionId, setMotionId] = useState<RewindMotionId>("orbital-aura");
-  const [showCreditLink, setShowCreditLink] = useState(true);
   const [slotKeys, setSlotKeys] = useState<[RewindMetricKey, RewindMetricKey, RewindMetricKey, RewindMetricKey]>([
     "impressions",
     "newFollowers",
@@ -179,7 +176,7 @@ export function LinkedinRewindWorkspace({ tool }: { tool: ToolDefinition }) {
       templateId,
       themeId,
       motionId,
-      showCreditLink,
+      showCreditLink: true,
       avatarImage: isOwnerPreview ? founderAvatarEl : avatarImgEl,
       slots,
     };
@@ -196,7 +193,6 @@ export function LinkedinRewindWorkspace({ tool }: { tool: ToolDefinition }) {
     templateId,
     themeId,
     motionId,
-    showCreditLink,
     founderAvatarEl,
     avatarImgEl,
   ]);
@@ -371,7 +367,6 @@ export function LinkedinRewindWorkspace({ tool }: { tool: ToolDefinition }) {
   };
 
   const performAutoWipeIfEnabled = (formatLabel: string) => {
-    if (!autoWipeOnDownload) return;
     if (uploadedFile) {
       setUploadedFile(null);
       setWipedBanner(
@@ -883,27 +878,6 @@ export function LinkedinRewindWorkspace({ tool }: { tool: ToolDefinition }) {
                 })}
               </div>
             </div>
-
-            <div className="space-y-2 border-t border-[var(--color-border-soft)] pt-3">
-              <label className="flex items-center gap-2 text-xs font-medium text-[var(--color-navy)] cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={showCreditLink}
-                  onChange={(e) => setShowCreditLink(e.target.checked)}
-                  className="h-4 w-4 accent-[var(--color-electric-blue)]"
-                />
-                <span>Show <code className="font-mono">webhurry.com/linkedin-rewind</code> footer so others can make theirs</span>
-              </label>
-              <label className="flex items-center gap-2 text-xs font-medium text-[var(--color-navy)] cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={autoWipeOnDownload}
-                  onChange={(e) => setAutoWipeOnDownload(e.target.checked)}
-                  className="h-4 w-4 accent-[var(--color-electric-blue)]"
-                />
-                <span>Auto-delete uploaded Excel file from memory immediately after download</span>
-              </label>
-            </div>
           </section>
 
           {/* Step 04: Download Animated GIF, Static PNG & Viral Caption */}
@@ -1037,15 +1011,10 @@ export function LinkedinRewindWorkspace({ tool }: { tool: ToolDefinition }) {
                 <>Live moving preview · Exports as crisp looping GIF (auto-plays on LinkedIn) or 1080×1350 PNG.</>
               )}
             </p>
-            <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
-              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[var(--color-royal-blue)]">
-                <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Make &amp; post yours at webhurry.com/linkedin-rewind</span>
-              </div>
+            <div className="mt-2 flex justify-center lg:hidden">
               <Button
                 variant="secondary"
                 size="sm"
-                className="lg:hidden"
                 onClick={() => customizeSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
               >
                 <span>Make Yours Below ↓</span>
