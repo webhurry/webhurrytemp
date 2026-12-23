@@ -7,6 +7,7 @@
   --color-royal-blue: #073BFA;
   --color-white: #FFFFFF;
   --color-surface: #FFFFFF;
+  --color-card-bg: #FFFFFF;
   --color-navy: #33333B;
   --color-page-bg: #F5F7FB;
   --color-bg-light: #EFF5FF;
@@ -357,6 +358,7 @@ html.dark {
   --color-sky-cyan: #38BDF8;
   --color-royal-blue: #70B8FF;
   --color-surface: #252526;
+  --color-card-bg: #252526;
   --color-navy: #F4F4F5;
   --color-page-bg: #1E1E1E;
   --color-bg-light: #2D2D30;

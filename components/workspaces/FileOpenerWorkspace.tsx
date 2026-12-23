@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   ArrowLeft,
   ChevronLeft,
@@ -426,12 +427,12 @@ export function FileOpenerWorkspace({ tool }: { tool: ToolDefinition }) {
 
   const p = activeTab?.preview;
 
-  return (
+  const viewerOverlay = (
     <div
       role="dialog"
       aria-modal="true"
       aria-label={p ? `Viewing ${p.filename}` : "Full-screen file viewer"}
-      className="fixed inset-0 z-50 flex flex-col bg-[var(--color-card-bg)]"
+      className="fixed inset-0 z-[9999] flex flex-col bg-[var(--color-surface)]"
       style={{
         paddingTop: "env(safe-area-inset-top, 0px)",
         paddingBottom: "env(safe-area-inset-bottom, 0px)",
@@ -786,19 +787,19 @@ export function FileOpenerWorkspace({ tool }: { tool: ToolDefinition }) {
                 {activeSheet && maxCols > 0 ? (
                   <div className="flex-1 min-h-0 overflow-auto bg-[var(--color-card-bg)]">
                     <table className="w-max min-w-full border-separate border-spacing-0 text-xs">
-                      <thead>
+                      <thead className="sticky top-0 z-20 bg-[var(--color-surface)]">
                         {/* Excel Column Letters Row (A, B, C...) */}
                         <tr>
                           <th
                             aria-label="Row number"
-                            className="sticky left-0 top-0 z-30 h-7 w-10 min-w-[40px] border-b border-r border-[var(--color-border-soft)] bg-[var(--color-bg-light)] px-1 text-center text-[10px] font-bold text-[var(--color-text-muted)]"
+                            className="sticky left-0 z-30 h-7 w-10 min-w-[40px] border-b border-r border-[var(--color-border-soft)] bg-[var(--color-bg-light)] px-1 text-center text-[10px] font-bold text-[var(--color-text-muted)]"
                           >
                             #
                           </th>
                           {colIndices.map((cIdx) => (
                             <th
                               key={cIdx}
-                              className="sticky top-0 z-20 h-7 min-w-[96px] max-w-[260px] border-b border-r border-[var(--color-border-soft)] bg-[var(--color-bg-light)] px-2.5 text-center text-[10px] font-bold tracking-wide text-[var(--color-text-muted)]"
+                              className="h-7 min-w-[96px] max-w-[260px] border-b border-r border-[var(--color-border-soft)] bg-[var(--color-bg-light)] px-2.5 text-center text-[10px] font-bold tracking-wide text-[var(--color-text-muted)]"
                             >
                               {columnIndexToLetter(cIdx)}
                             </th>
@@ -807,14 +808,14 @@ export function FileOpenerWorkspace({ tool }: { tool: ToolDefinition }) {
                         {/* First Data Row pinned as Header */}
                         {headerRow.length > 0 && (
                           <tr>
-                            <th className="sticky left-0 top-7 z-30 border-b border-r border-[var(--color-border-soft)] bg-[var(--color-bg-light)] px-1.5 py-2 text-center font-mono text-[11px] font-semibold text-[var(--color-text-muted)]">
+                            <th className="sticky left-0 z-30 border-b border-r border-[var(--color-border-soft)] bg-[var(--color-bg-light)] px-1.5 py-2 text-center font-mono text-[11px] font-semibold text-[var(--color-text-muted)]">
                               1
                             </th>
                             {headerRow.map((cell, cIdx) => (
                               <th
                                 key={cIdx}
                                 title={cell}
-                                className="sticky top-7 z-20 min-w-[96px] max-w-[260px] border-b border-r border-[var(--color-border-soft)] bg-[var(--color-card-bg)] px-2.5 py-2 text-left text-xs font-extrabold text-[var(--color-navy)] whitespace-nowrap overflow-hidden text-ellipsis shadow-[0_1px_0_var(--color-border-soft)]"
+                                className="min-w-[96px] max-w-[260px] border-b border-r border-[var(--color-border-soft)] bg-[var(--color-surface)] px-2.5 py-2 text-left text-xs font-extrabold text-[var(--color-navy)] whitespace-nowrap overflow-hidden text-ellipsis shadow-[0_1px_0_var(--color-border-soft)]"
                               >
                                 {cell || "\u00A0"}
                               </th>
@@ -1087,4 +1088,6 @@ export function FileOpenerWorkspace({ tool }: { tool: ToolDefinition }) {
       )}
     </div>
   );
+
+  return typeof document !== "undefined" ? createPortal(viewerOverlay, document.body) : viewerOverlay;
 }
