@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  ArrowLeft,
   ChevronLeft,
   ChevronRight,
   Copy,
@@ -11,9 +12,9 @@ import {
   FileCode2,
   FileSpreadsheet,
   FileText,
-  FolderOpen,
   Image as ImageIcon,
   Music,
+  Plus,
   Presentation,
   Search,
   Smartphone,
@@ -66,6 +67,22 @@ function EmbeddedImagePreview({ image }: { image: ParsedDocxImage }) {
       className="my-2 max-h-72 max-w-full rounded-[8px] border border-[var(--color-border-soft)] object-contain"
     />
   );
+}
+
+function columnIndexToLetter(index: number): string {
+  let col = "";
+  let n = index;
+  while (n >= 0) {
+    col = String.fromCharCode((n % 26) + 65) + col;
+    n = Math.floor(n / 26) - 1;
+  }
+  return col;
+}
+
+function isNumericCell(value: string): boolean {
+  const trimmed = value.trim();
+  if (!trimmed) return false;
+  return /^[+-]?[\d,]+(\.\d+)?%?$/.test(trimmed);
 }
 
 function TabIcon({ kind }: { kind: UniversalPreviewData["kind"] }) {
@@ -353,6 +370,15 @@ export function FileOpenerWorkspace({ tool }: { tool: ToolDefinition }) {
     setPdfPageImgUrl(null);
   };
 
+  useEffect(() => {
+    if (tabs.length === 0) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [tabs.length]);
+
   if (tabs.length === 0) {
     return (
       <div className="space-y-4">
@@ -401,34 +427,76 @@ export function FileOpenerWorkspace({ tool }: { tool: ToolDefinition }) {
   const p = activeTab?.preview;
 
   return (
-    <div className="space-y-4">
-      {/* Top Bar: Open File Tabs + Add More + Clear */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-[var(--color-border-soft)] bg-[var(--color-bg-light)] p-3">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {tabs.map((tab) => {
-            const selected = tab.id === activeTab?.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => selectTab(tab.id)}
-                className={`inline-flex items-center gap-1.5 rounded-[8px] border px-3 py-1.5 text-xs font-bold wh-transition cursor-pointer ${
-                  selected
-                    ? "border-[var(--color-royal-blue)] bg-[var(--color-royal-blue)] text-white"
-                    : "border-[var(--color-border-soft)] bg-[var(--color-card-bg)] text-[var(--color-navy)] hover:border-[var(--color-electric-blue)]"
-                }`}
-              >
-                <TabIcon kind={tab.preview.kind} />
-                <span className="max-w-[160px] truncate">{tab.file.name}</span>
-              </button>
-            );
-          })}
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={p ? `Viewing ${p.filename}` : "Full-screen file viewer"}
+      className="fixed inset-0 z-50 flex flex-col bg-[var(--color-card-bg)]"
+      style={{
+        paddingTop: "env(safe-area-inset-top, 0px)",
+        paddingBottom: "env(safe-area-inset-bottom, 0px)",
+      }}
+    >
+      {/* Compact Single-Row Full-Screen App Header */}
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--color-border-soft)] bg-[var(--color-card-bg)] px-2.5 py-2 sm:px-4">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <button
+            type="button"
+            onClick={resetAll}
+            aria-label="Close file viewer"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] border border-[var(--color-border-soft)] bg-[var(--color-bg-light)] text-[var(--color-navy)] hover:border-[var(--color-electric-blue)] cursor-pointer wh-transition"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          </button>
+
+          {p && (
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className="shrink-0 text-[var(--color-royal-blue)]">
+                  <TabIcon kind={p.kind} />
+                </span>
+                <h2 className="truncate text-sm font-extrabold text-[var(--color-navy)]">
+                  {p.filename}
+                </h2>
+              </div>
+              <p className="truncate text-[11px] text-[var(--color-text-muted)]">
+                {p.detectedLabel} · {formatBytes(p.byteSize)}
+              </p>
+            </div>
+          )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <label className="min-h-9 inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--color-border-soft)] bg-[var(--color-card-bg)] px-3 py-1.5 text-xs font-bold text-[var(--color-royal-blue)] hover:bg-[var(--color-bg-light)] cursor-pointer">
-            <FolderOpen className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Open another file</span>
+        <div className="flex shrink-0 items-center gap-1.5">
+          {p && (p.kind === "pdf" || p.kind === "image") && (
+            <div className="hidden sm:flex items-center gap-1 mr-1">
+              <button
+                type="button"
+                aria-label="Zoom out"
+                onClick={() => setZoomPct((z) => Math.max(50, z - 25))}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-[8px] border border-[var(--color-border-soft)] bg-[var(--color-bg-light)] text-[var(--color-navy)] cursor-pointer"
+              >
+                <ZoomOut className="h-4 w-4" />
+              </button>
+              <span className="min-w-[42px] text-center text-xs font-bold text-[var(--color-navy)] tabular-nums">
+                {zoomPct}%
+              </span>
+              <button
+                type="button"
+                aria-label="Zoom in"
+                onClick={() => setZoomPct((z) => Math.min(250, z + 25))}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-[8px] border border-[var(--color-border-soft)] bg-[var(--color-bg-light)] text-[var(--color-navy)] cursor-pointer"
+              >
+                <ZoomIn className="h-4 w-4" />
+              </button>
+            </div>
+          )}
+
+          <label
+            aria-label="Open another file"
+            className="inline-flex h-9 items-center gap-1 rounded-[8px] border border-[var(--color-border-soft)] bg-[var(--color-bg-light)] px-2.5 text-xs font-bold text-[var(--color-royal-blue)] hover:border-[var(--color-electric-blue)] cursor-pointer"
+          >
+            <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className="hidden sm:inline">Open</span>
             <input
               type="file"
               multiple
@@ -436,72 +504,63 @@ export function FileOpenerWorkspace({ tool }: { tool: ToolDefinition }) {
               onChange={(e) => e.target.files && void openFiles(Array.from(e.target.files))}
             />
           </label>
+
           {activeTab && (
-            <Button
-              variant="secondary"
-              size="sm"
+            <button
+              type="button"
               onClick={() => downloadBlob(activeTab.file, activeTab.file.name)}
+              aria-label="Save copy"
+              className="wh-cta-gradient inline-flex h-9 items-center gap-1 rounded-[8px] px-2.5 text-xs font-bold text-white cursor-pointer"
             >
-              <Download className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Save copy</span>
-            </Button>
+              <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="hidden sm:inline">Save</span>
+            </button>
           )}
-          <Button variant="ghost" size="sm" onClick={resetAll}>
-            Close all
-          </Button>
         </div>
       </div>
 
-      {busy && <ProgressBar label="Opening file locally..." />}
-      {error && <ErrorState message={error} onRetry={() => setError(null)} retryLabel="Dismiss" />}
+      {/* Multi-file tab bar (only when 2+ files are open) */}
+      {tabs.length > 1 && (
+        <div className="flex shrink-0 items-center gap-1.5 overflow-x-auto border-b border-[var(--color-border-soft)] bg-[var(--color-bg-light)] px-2.5 py-1.5 sm:px-4">
+          {tabs.map((tab) => {
+            const selected = tab.id === activeTab?.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => selectTab(tab.id)}
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-[7px] border px-2.5 py-1 text-xs font-bold wh-transition cursor-pointer ${
+                  selected
+                    ? "border-[var(--color-royal-blue)] bg-[var(--color-royal-blue)] text-white"
+                    : "border-[var(--color-border-soft)] bg-[var(--color-card-bg)] text-[var(--color-navy)]"
+                }`}
+              >
+                <TabIcon kind={tab.preview.kind} />
+                <span className="max-w-[140px] truncate">{tab.file.name}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
+      {busy && (
+        <div className="shrink-0 px-3 py-2 border-b border-[var(--color-border-soft)]">
+          <ProgressBar label="Opening file locally..." />
+        </div>
+      )}
+      {error && (
+        <div className="shrink-0 px-3 py-2 border-b border-[var(--color-border-soft)]">
+          <ErrorState message={error} onRetry={() => setError(null)} retryLabel="Dismiss" />
+        </div>
+      )}
+
+      {/* Full-Height Document Viewport */}
       {p && activeTab && (
-        <div className="rounded-[14px] border border-[var(--color-border-soft)] bg-[var(--color-card-bg)] p-4 sm:p-5 space-y-4 shadow-xs">
-          {/* File Metadata Strip */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-border-soft)] pb-3">
-            <div className="space-y-0.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-base font-extrabold text-[var(--color-navy)] break-all">
-                  {p.filename}
-                </h2>
-                <span className="rounded-full bg-[var(--color-bg-light)] border border-[var(--color-border-soft)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--color-royal-blue)]">
-                  {p.detectedLabel}
-                </span>
-              </div>
-              <p className="text-xs text-[var(--color-text-muted)] font-mono">
-                Size: {formatBytes(p.byteSize)} · SHA-256: {p.sha256.slice(0, 16)}…
-              </p>
-            </div>
-
-            {(p.kind === "pdf" || p.kind === "image") && (
-              <div className="flex items-center gap-1.5">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  aria-label="Zoom out"
-                  onClick={() => setZoomPct((z) => Math.max(50, z - 25))}
-                >
-                  <ZoomOut className="h-4 w-4" />
-                </Button>
-                <span className="min-w-[46px] text-center text-xs font-bold text-[var(--color-navy)]">
-                  {zoomPct}%
-                </span>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  aria-label="Zoom in"
-                  onClick={() => setZoomPct((z) => Math.min(250, z + 25))}
-                >
-                  <ZoomIn className="h-4 w-4" />
-                </Button>
-              </div>
-            )}
-          </div>
-
+        <div className="flex flex-1 min-h-0 flex-col overflow-hidden">
           {/* 1. PDF Previewer */}
           {p.kind === "pdf" && (
-            <div className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-1 min-h-0 flex-col">
+              <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--color-border-soft)] bg-[var(--color-bg-light)] px-3 py-2 sm:px-4">
                 <div className="flex items-center gap-2">
                   <Button
                     variant="secondary"
@@ -512,8 +571,8 @@ export function FileOpenerWorkspace({ tool }: { tool: ToolDefinition }) {
                     <ChevronLeft className="h-4 w-4" />
                     <span>Prev</span>
                   </Button>
-                  <span className="text-xs font-bold text-[var(--color-navy)]">
-                    Page {pdfPageIndex + 1} of {Math.max(1, pdfPageCount)}
+                  <span className="text-xs font-bold text-[var(--color-navy)] tabular-nums">
+                    Page {pdfPageIndex + 1} / {Math.max(1, pdfPageCount)}
                   </span>
                   <Button
                     variant="secondary"
@@ -525,15 +584,37 @@ export function FileOpenerWorkspace({ tool }: { tool: ToolDefinition }) {
                     <ChevronRight className="h-4 w-4" />
                   </Button>
                 </div>
+
+                <div className="flex sm:hidden items-center gap-1">
+                  <button
+                    type="button"
+                    aria-label="Zoom out"
+                    onClick={() => setZoomPct((z) => Math.max(50, z - 25))}
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-[7px] border border-[var(--color-border-soft)] bg-[var(--color-card-bg)] text-[var(--color-navy)]"
+                  >
+                    <ZoomOut className="h-3.5 w-3.5" />
+                  </button>
+                  <span className="min-w-[38px] text-center text-[11px] font-bold text-[var(--color-navy)] tabular-nums">
+                    {zoomPct}%
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Zoom in"
+                    onClick={() => setZoomPct((z) => Math.min(250, z + 25))}
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-[7px] border border-[var(--color-border-soft)] bg-[var(--color-card-bg)] text-[var(--color-navy)]"
+                  >
+                    <ZoomIn className="h-3.5 w-3.5" />
+                  </button>
+                </div>
               </div>
-              <div className="flex justify-center overflow-auto rounded-[10px] border border-[var(--color-border-soft)] bg-[var(--color-bg-light)] p-4 max-h-[680px]">
+              <div className="flex flex-1 min-h-0 justify-center overflow-auto bg-[var(--color-bg-light)] p-2 sm:p-5">
                 {pdfPageImgUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={pdfPageImgUrl}
                     alt={`PDF Page ${pdfPageIndex + 1}`}
                     style={{ width: `${zoomPct}%`, maxWidth: "none" }}
-                    className="rounded shadow-sm bg-white"
+                    className="self-start rounded shadow-sm bg-white"
                   />
                 ) : (
                   <p className="py-12 text-xs text-[var(--color-text-muted)]">
@@ -546,136 +627,141 @@ export function FileOpenerWorkspace({ tool }: { tool: ToolDefinition }) {
 
           {/* 2. Image Previewer */}
           {p.kind === "image" && mediaObjectUrl && (
-            <div className="flex justify-center overflow-auto rounded-[10px] border border-[var(--color-border-soft)] bg-[var(--color-bg-light)] p-4 max-h-[650px]">
+            <div className="flex flex-1 min-h-0 items-center justify-center overflow-auto bg-[var(--color-bg-light)] p-3 sm:p-5">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={mediaObjectUrl}
                 alt={p.filename}
-                style={{ width: zoomPct === 100 ? "auto" : `${zoomPct}%` }}
-                className="max-h-[580px] rounded shadow-sm object-contain"
+                style={{ width: zoomPct === 100 ? "auto" : `${zoomPct}%`, maxHeight: zoomPct === 100 ? "100%" : "none" }}
+                className="rounded shadow-sm object-contain"
               />
             </div>
           )}
 
           {/* 3. Word (.docx / .doc) Previewer */}
           {p.kind === "docx" && (
-            <div className="space-y-4">
+            <div className="flex flex-1 min-h-0 flex-col">
               {p.model.warning && (
-                <div className="rounded-[8px] border border-amber-500/40 bg-[var(--color-bg-light)] p-3 text-xs text-[var(--color-navy)]">
+                <div className="shrink-0 border-b border-amber-500/40 bg-[var(--color-bg-light)] px-4 py-2 text-xs text-[var(--color-navy)]">
                   {p.model.warning}
                 </div>
               )}
-              <div className="rounded-[12px] border border-[var(--color-border-soft)] bg-[var(--color-bg-light)] p-5 sm:p-7 space-y-3 max-h-[640px] overflow-auto">
-                {p.model.blocks.length === 0 ? (
-                  <p className="text-sm text-[var(--color-text-muted)]">
-                    No readable paragraphs or tables were found in this document.
-                  </p>
-                ) : (
-                  p.model.blocks.map((block, bIdx) => {
-                    if (block.kind === "page-break") {
-                      return <hr key={bIdx} className="my-4 border-dashed border-[var(--color-border-soft)]" />;
-                    }
-                    if (block.kind === "heading") {
-                      return (
-                        <h3
-                          key={bIdx}
-                          className={`font-extrabold text-[var(--color-navy)] ${
-                            block.level === 1 ? "text-xl pt-2" : block.level === 2 ? "text-lg pt-1" : "text-base"
-                          }`}
-                        >
-                          {block.text}
-                        </h3>
-                      );
-                    }
-                    if (block.kind === "paragraph") {
-                      return (
-                        <p key={bIdx} className="text-sm leading-relaxed text-[var(--color-navy)]">
-                          {block.isBullet ? `• ${block.text}` : block.text}
-                        </p>
-                      );
-                    }
-                    if (block.kind === "table") {
-                      return (
-                        <div key={bIdx} className="overflow-auto rounded-[8px] border border-[var(--color-border-soft)] bg-[var(--color-card-bg)]">
-                          <table className="min-w-full border-collapse text-xs">
-                            <tbody>
-                              {block.rows.map((row, rIdx) => (
-                                <tr
-                                  key={rIdx}
-                                  className={
-                                    rIdx === 0
-                                      ? "bg-[var(--color-bg-light)] font-bold text-[var(--color-navy)]"
-                                      : "border-t border-[var(--color-border-soft)]"
-                                  }
-                                >
-                                  {row.map((cell, cIdx) => (
-                                    <td key={cIdx} className="border-r last:border-r-0 border-[var(--color-border-soft)] px-2.5 py-1.5 text-[var(--color-navy)]">
-                                      {cell}
-                                    </td>
-                                  ))}
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                      );
-                    }
-                    if (block.kind === "image" && p.model.images[block.imageIndex]) {
-                      return <EmbeddedImagePreview key={bIdx} image={p.model.images[block.imageIndex]} />;
-                    }
-                    return null;
-                  })
-                )}
+              <div className="flex-1 min-h-0 overflow-auto bg-[var(--color-bg-light)] p-3 sm:p-6">
+                <div className="mx-auto max-w-3xl rounded-[10px] border border-[var(--color-border-soft)] bg-[var(--color-card-bg)] p-4 sm:p-8 space-y-3 shadow-xs">
+                  {p.model.blocks.length === 0 ? (
+                    <p className="text-sm text-[var(--color-text-muted)]">
+                      No readable paragraphs or tables were found in this document.
+                    </p>
+                  ) : (
+                    p.model.blocks.map((block, bIdx) => {
+                      if (block.kind === "page-break") {
+                        return <hr key={bIdx} className="my-4 border-dashed border-[var(--color-border-soft)]" />;
+                      }
+                      if (block.kind === "heading") {
+                        return (
+                          <h3
+                            key={bIdx}
+                            className={`font-extrabold text-[var(--color-navy)] ${
+                              block.level === 1 ? "text-xl pt-2" : block.level === 2 ? "text-lg pt-1" : "text-base"
+                            }`}
+                          >
+                            {block.text}
+                          </h3>
+                        );
+                      }
+                      if (block.kind === "paragraph") {
+                        return (
+                          <p key={bIdx} className="text-sm leading-relaxed text-[var(--color-navy)]">
+                            {block.isBullet ? `• ${block.text}` : block.text}
+                          </p>
+                        );
+                      }
+                      if (block.kind === "table") {
+                        return (
+                          <div key={bIdx} className="overflow-x-auto rounded-[8px] border border-[var(--color-border-soft)] bg-[var(--color-card-bg)]">
+                            <table className="min-w-full border-collapse text-xs">
+                              <tbody>
+                                {block.rows.map((row, rIdx) => (
+                                  <tr
+                                    key={rIdx}
+                                    className={
+                                      rIdx === 0
+                                        ? "bg-[var(--color-bg-light)] font-bold text-[var(--color-navy)]"
+                                        : "border-t border-[var(--color-border-soft)]"
+                                    }
+                                  >
+                                    {row.map((cell, cIdx) => (
+                                      <td key={cIdx} className="border-r last:border-r-0 border-[var(--color-border-soft)] px-2.5 py-1.5 text-[var(--color-navy)] whitespace-nowrap">
+                                        {cell}
+                                      </td>
+                                    ))}
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        );
+                      }
+                      if (block.kind === "image" && p.model.images[block.imageIndex]) {
+                        return <EmbeddedImagePreview key={bIdx} image={p.model.images[block.imageIndex]} />;
+                      }
+                      return null;
+                    })
+                  )}
+                </div>
               </div>
             </div>
           )}
 
-          {/* 4. Excel / CSV Spreadsheet Viewer */}
+          {/* 4. Excel / CSV Spreadsheet Viewer — Full-screen, crisp Excel grid */}
           {p.kind === "spreadsheet" && (() => {
             const sheets = p.model.sheets;
             const activeSheet = sheets[activeSheetIdx] ?? sheets[0];
             const query = sheetSearch.trim().toLowerCase();
-            const filteredRows = activeSheet
-              ? activeSheet.rows.filter(
-                  (r, idx) =>
-                    idx === 0 || !query || r.some((cell) => cell.toLowerCase().includes(query))
-                )
-              : [];
+            const rawRows = activeSheet ? activeSheet.rows : [];
+            const maxCols = rawRows.reduce((max, r) => Math.max(max, r.length), 0);
+            const normalizedRows = rawRows
+              .filter(
+                (r, idx) =>
+                  idx === 0 || !query || r.some((cell) => cell.toLowerCase().includes(query))
+              )
+              .slice(0, 500)
+              .map((r) => {
+                if (r.length >= maxCols) return r;
+                const padded = r.slice();
+                while (padded.length < maxCols) padded.push("");
+                return padded;
+              });
+
+            const headerRow = normalizedRows[0] ?? [];
+            const bodyRows = normalizedRows.slice(1);
+            const colIndices = Array.from({ length: maxCols }, (_, i) => i);
 
             return (
-              <div className="space-y-3">
+              <div className="flex flex-1 min-h-0 flex-col">
                 {p.model.warning && (
-                  <div className="rounded-[8px] border border-amber-500/40 bg-[var(--color-bg-light)] p-3 text-xs text-[var(--color-navy)]">
+                  <div className="shrink-0 border-b border-amber-500/40 bg-[var(--color-bg-light)] px-3 py-1.5 text-xs text-[var(--color-navy)]">
                     {p.model.warning}
                   </div>
                 )}
 
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap gap-1.5">
-                    {sheets.map((s, idx) => (
-                      <Button
-                        key={`${s.name}-${idx}`}
-                        variant={idx === activeSheetIdx ? "primary" : "secondary"}
-                        size="sm"
-                        onClick={() => setActiveSheetIdx(idx)}
-                      >
-                        {s.name} ({s.rows.length})
-                      </Button>
-                    ))}
+                {/* Slim Search & Export Strip */}
+                <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--color-border-soft)] bg-[var(--color-bg-light)] px-2.5 py-1.5 sm:px-4">
+                  <div className="relative flex-1 max-w-xs">
+                    <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[var(--color-text-muted)]" aria-hidden="true" />
+                    <input
+                      type="search"
+                      value={sheetSearch}
+                      onChange={(e) => setSheetSearch(e.target.value)}
+                      placeholder="Find in sheet..."
+                      aria-label="Filter spreadsheet rows"
+                      className="h-8 w-full rounded-[7px] border border-[var(--color-border-soft)] bg-[var(--color-card-bg)] pl-8 pr-2.5 text-xs text-[var(--color-navy)]"
+                    />
                   </div>
-
-                  <div className="flex items-center gap-2">
-                    <div className="relative">
-                      <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[var(--color-text-muted)]" aria-hidden="true" />
-                      <input
-                        type="search"
-                        value={sheetSearch}
-                        onChange={(e) => setSheetSearch(e.target.value)}
-                        placeholder="Filter rows..."
-                        aria-label="Filter spreadsheet rows"
-                        className="min-h-9 rounded-[8px] border border-[var(--color-border-soft)] bg-[var(--color-bg-light)] pl-8 pr-2.5 text-xs text-[var(--color-navy)]"
-                      />
-                    </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <span className="hidden sm:inline text-[11px] font-semibold text-[var(--color-text-muted)] tabular-nums">
+                      {rawRows.length} rows × {maxCols} cols
+                    </span>
                     {activeSheet && (
                       <Button
                         variant="secondary"
@@ -690,43 +776,113 @@ export function FileOpenerWorkspace({ tool }: { tool: ToolDefinition }) {
                           );
                         }}
                       >
-                        Export CSV
+                        CSV
                       </Button>
                     )}
                   </div>
                 </div>
 
-                {activeSheet ? (
-                  <div className="max-h-[560px] overflow-auto rounded-[10px] border border-[var(--color-border-soft)]">
-                    <table className="min-w-full border-collapse text-xs">
+                {/* Full-Screen Scrollable Excel Grid */}
+                {activeSheet && maxCols > 0 ? (
+                  <div className="flex-1 min-h-0 overflow-auto bg-[var(--color-card-bg)]">
+                    <table className="w-max min-w-full border-separate border-spacing-0 text-xs">
+                      <thead>
+                        {/* Excel Column Letters Row (A, B, C...) */}
+                        <tr>
+                          <th
+                            aria-label="Row number"
+                            className="sticky left-0 top-0 z-30 h-7 w-10 min-w-[40px] border-b border-r border-[var(--color-border-soft)] bg-[var(--color-bg-light)] px-1 text-center text-[10px] font-bold text-[var(--color-text-muted)]"
+                          >
+                            #
+                          </th>
+                          {colIndices.map((cIdx) => (
+                            <th
+                              key={cIdx}
+                              className="sticky top-0 z-20 h-7 min-w-[96px] max-w-[260px] border-b border-r border-[var(--color-border-soft)] bg-[var(--color-bg-light)] px-2.5 text-center text-[10px] font-bold tracking-wide text-[var(--color-text-muted)]"
+                            >
+                              {columnIndexToLetter(cIdx)}
+                            </th>
+                          ))}
+                        </tr>
+                        {/* First Data Row pinned as Header */}
+                        {headerRow.length > 0 && (
+                          <tr>
+                            <th className="sticky left-0 top-7 z-30 border-b border-r border-[var(--color-border-soft)] bg-[var(--color-bg-light)] px-1.5 py-2 text-center font-mono text-[11px] font-semibold text-[var(--color-text-muted)]">
+                              1
+                            </th>
+                            {headerRow.map((cell, cIdx) => (
+                              <th
+                                key={cIdx}
+                                title={cell}
+                                className="sticky top-7 z-20 min-w-[96px] max-w-[260px] border-b border-r border-[var(--color-border-soft)] bg-[var(--color-card-bg)] px-2.5 py-2 text-left text-xs font-extrabold text-[var(--color-navy)] whitespace-nowrap overflow-hidden text-ellipsis shadow-[0_1px_0_var(--color-border-soft)]"
+                              >
+                                {cell || "\u00A0"}
+                              </th>
+                            ))}
+                          </tr>
+                        )}
+                      </thead>
                       <tbody>
-                        {filteredRows.slice(0, 300).map((row, rIdx) => (
+                        {bodyRows.map((row, rIdx) => (
                           <tr
                             key={rIdx}
                             className={
-                              rIdx === 0
-                                ? "sticky top-0 bg-[var(--color-bg-light)] font-bold text-[var(--color-navy)]"
-                                : "border-t border-[var(--color-border-soft)]"
+                              rIdx % 2 === 1
+                                ? "bg-[var(--color-bg-light)]/50"
+                                : "bg-[var(--color-card-bg)]"
                             }
                           >
-                            <td className="border-r border-[var(--color-border-soft)] bg-[var(--color-bg-light)] px-2 py-1.5 text-[var(--color-text-muted)] font-mono">
-                              {rIdx + 1}
+                            <td className="sticky left-0 z-10 border-b border-r border-[var(--color-border-soft)] bg-[var(--color-bg-light)] px-1.5 py-1.5 text-center font-mono text-[11px] text-[var(--color-text-muted)] tabular-nums">
+                              {rIdx + 2}
                             </td>
-                            {row.map((cell, cIdx) => (
-                              <td
-                                key={cIdx}
-                                className="border-r last:border-r-0 border-[var(--color-border-soft)] px-2.5 py-1.5 text-[var(--color-navy)] whitespace-nowrap"
-                              >
-                                {cell}
-                              </td>
-                            ))}
+                            {row.map((cell, cIdx) => {
+                              const numeric = isNumericCell(cell);
+                              return (
+                                <td
+                                  key={cIdx}
+                                  title={cell}
+                                  className={`min-w-[96px] max-w-[260px] border-b border-r border-[var(--color-border-soft)] px-2.5 py-1.5 text-[var(--color-navy)] whitespace-nowrap overflow-hidden text-ellipsis ${
+                                    numeric ? "text-right tabular-nums" : "text-left"
+                                  }`}
+                                >
+                                  {cell || "\u00A0"}
+                                </td>
+                              );
+                            })}
                           </tr>
                         ))}
                       </tbody>
                     </table>
                   </div>
                 ) : (
-                  <p className="text-xs text-[var(--color-text-muted)]">No rows found in workbook.</p>
+                  <div className="flex flex-1 items-center justify-center p-6 text-xs text-[var(--color-text-muted)]">
+                    No rows found in workbook.
+                  </div>
+                )}
+
+                {/* Bottom Sheet Tabs Bar (Excel / Google Sheets style) */}
+                {sheets.length > 0 && (
+                  <div className="flex shrink-0 items-center gap-1.5 overflow-x-auto border-t border-[var(--color-border-soft)] bg-[var(--color-bg-light)] px-2.5 py-2 sm:px-4">
+                    {sheets.map((s, idx) => {
+                      const active = idx === activeSheetIdx;
+                      return (
+                        <button
+                          key={`${s.name}-${idx}`}
+                          type="button"
+                          onClick={() => setActiveSheetIdx(idx)}
+                          className={`inline-flex shrink-0 items-center gap-1.5 rounded-[7px] border px-3 py-1.5 text-xs font-bold cursor-pointer wh-transition ${
+                            active
+                              ? "border-[var(--color-royal-blue)] bg-[var(--color-card-bg)] text-[var(--color-royal-blue)] shadow-xs"
+                              : "border-transparent bg-transparent text-[var(--color-text-muted)] hover:bg-[var(--color-card-bg)]/60"
+                          }`}
+                        >
+                          <FileSpreadsheet className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span>{s.name}</span>
+                          <span className="text-[10px] opacity-75 tabular-nums">({s.rows.length})</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 )}
               </div>
             );
@@ -737,105 +893,105 @@ export function FileOpenerWorkspace({ tool }: { tool: ToolDefinition }) {
             const slides = p.model.slides;
             const slide = slides[activeSlideIdx] ?? slides[0];
             return (
-              <div className="space-y-3">
+              <div className="flex flex-1 min-h-0 flex-col">
                 {p.model.warning && (
-                  <div className="rounded-[8px] border border-amber-500/40 bg-[var(--color-bg-light)] p-3 text-xs text-[var(--color-navy)]">
+                  <div className="shrink-0 border-b border-amber-500/40 bg-[var(--color-bg-light)] px-4 py-2 text-xs text-[var(--color-navy)]">
                     {p.model.warning}
                   </div>
                 )}
 
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      disabled={activeSlideIdx <= 0}
-                      onClick={() => setActiveSlideIdx((i) => Math.max(0, i - 1))}
-                    >
-                      <ChevronLeft className="h-4 w-4" />
-                      <span>Prev Slide</span>
-                    </Button>
-                    <span className="text-xs font-bold text-[var(--color-navy)]">
-                      Slide {activeSlideIdx + 1} of {slides.length}
-                    </span>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      disabled={activeSlideIdx >= slides.length - 1}
-                      onClick={() => setActiveSlideIdx((i) => Math.min(slides.length - 1, i + 1))}
-                    >
-                      <span>Next Slide</span>
-                      <ChevronRight className="h-4 w-4" />
-                    </Button>
-                  </div>
+                <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--color-border-soft)] bg-[var(--color-bg-light)] px-3 py-2 sm:px-4">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled={activeSlideIdx <= 0}
+                    onClick={() => setActiveSlideIdx((i) => Math.max(0, i - 1))}
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                    <span>Prev</span>
+                  </Button>
+                  <span className="text-xs font-bold text-[var(--color-navy)] tabular-nums">
+                    Slide {activeSlideIdx + 1} / {slides.length}
+                  </span>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled={activeSlideIdx >= slides.length - 1}
+                    onClick={() => setActiveSlideIdx((i) => Math.min(slides.length - 1, i + 1))}
+                  >
+                    <span>Next</span>
+                    <ChevronRight className="h-4 w-4" />
+                  </Button>
                 </div>
 
-                {slide && (
-                  <div className="rounded-[12px] border border-[var(--color-border-soft)] bg-[var(--color-bg-light)] p-6 space-y-4">
-                    <h3 className="text-xl font-extrabold text-[var(--color-navy)] border-b border-[var(--color-border-soft)] pb-2">
-                      {slide.title}
-                    </h3>
-                    {slide.bullets.length > 0 && (
-                      <ul className="space-y-2 text-sm text-[var(--color-navy)] list-disc pl-5">
-                        {slide.bullets.map((b, idx) => (
-                          <li key={idx}>{b}</li>
-                        ))}
-                      </ul>
-                    )}
-                    {slide.images.length > 0 && (
-                      <div className="flex flex-wrap gap-3">
-                        {slide.images.map((img, i) => (
-                          <EmbeddedImagePreview key={i} image={img} />
-                        ))}
-                      </div>
-                    )}
-                    {slide.tables.map((tbl, tIdx) => (
-                      <div key={tIdx} className="overflow-auto rounded-[8px] border border-[var(--color-border-soft)] bg-[var(--color-card-bg)]">
-                        <table className="min-w-full border-collapse text-xs">
-                          <tbody>
-                            {tbl.map((row, rIdx) => (
-                              <tr key={rIdx} className="border-t first:border-t-0 border-[var(--color-border-soft)]">
-                                {row.map((cell, cIdx) => (
-                                  <td key={cIdx} className="px-2.5 py-1.5 text-[var(--color-navy)]">
-                                    {cell}
-                                  </td>
-                                ))}
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    ))}
-                    {slide.notes && (
-                      <div className="rounded-[8px] border border-[var(--color-border-soft)] bg-[var(--color-card-bg)] p-3 text-xs text-[var(--color-text-muted)]">
-                        <strong className="text-[var(--color-navy)]">Speaker Notes:</strong> {slide.notes}
-                      </div>
-                    )}
-                  </div>
-                )}
+                <div className="flex-1 min-h-0 overflow-auto bg-[var(--color-bg-light)] p-3 sm:p-6">
+                  {slide && (
+                    <div className="mx-auto max-w-3xl rounded-[12px] border border-[var(--color-border-soft)] bg-[var(--color-card-bg)] p-5 sm:p-8 space-y-4 shadow-xs">
+                      <h3 className="text-xl font-extrabold text-[var(--color-navy)] border-b border-[var(--color-border-soft)] pb-2">
+                        {slide.title}
+                      </h3>
+                      {slide.bullets.length > 0 && (
+                        <ul className="space-y-2 text-sm text-[var(--color-navy)] list-disc pl-5">
+                          {slide.bullets.map((b, idx) => (
+                            <li key={idx}>{b}</li>
+                          ))}
+                        </ul>
+                      )}
+                      {slide.images.length > 0 && (
+                        <div className="flex flex-wrap gap-3">
+                          {slide.images.map((img, i) => (
+                            <EmbeddedImagePreview key={i} image={img} />
+                          ))}
+                        </div>
+                      )}
+                      {slide.tables.map((tbl, tIdx) => (
+                        <div key={tIdx} className="overflow-x-auto rounded-[8px] border border-[var(--color-border-soft)] bg-[var(--color-card-bg)]">
+                          <table className="min-w-full border-collapse text-xs">
+                            <tbody>
+                              {tbl.map((row, rIdx) => (
+                                <tr key={rIdx} className="border-t first:border-t-0 border-[var(--color-border-soft)]">
+                                  {row.map((cell, cIdx) => (
+                                    <td key={cIdx} className="px-2.5 py-1.5 text-[var(--color-navy)] whitespace-nowrap">
+                                      {cell}
+                                    </td>
+                                  ))}
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      ))}
+                      {slide.notes && (
+                        <div className="rounded-[8px] border border-[var(--color-border-soft)] bg-[var(--color-bg-light)] p-3 text-xs text-[var(--color-text-muted)]">
+                          <strong className="text-[var(--color-navy)]">Speaker Notes:</strong> {slide.notes}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
             );
           })()}
 
           {/* 6. Audio / Video Media Player */}
           {p.kind === "audio" && mediaObjectUrl && (
-            <div className="rounded-[12px] border border-[var(--color-border-soft)] bg-[var(--color-bg-light)] p-6">
-              <audio controls src={mediaObjectUrl} className="w-full" />
+            <div className="flex flex-1 min-h-0 items-center justify-center bg-[var(--color-bg-light)] p-6">
+              <audio controls src={mediaObjectUrl} className="w-full max-w-xl" />
             </div>
           )}
 
           {p.kind === "video" && mediaObjectUrl && (
-            <div className="rounded-[12px] border border-[var(--color-border-soft)] bg-black overflow-hidden">
-              <video controls src={mediaObjectUrl} className="max-h-[560px] w-full" />
+            <div className="flex flex-1 min-h-0 items-center justify-center bg-black">
+              <video controls src={mediaObjectUrl} className="max-h-full max-w-full" />
             </div>
           )}
 
           {/* 7. ZIP Archive Explorer */}
           {p.kind === "zip" && (
-            <div className="space-y-2 max-h-[540px] overflow-auto rounded-[10px] border border-[var(--color-border-soft)]">
+            <div className="flex-1 min-h-0 overflow-auto bg-[var(--color-card-bg)]">
               <table className="min-w-full border-collapse text-xs">
                 <thead>
-                  <tr className="bg-[var(--color-bg-light)] text-left text-[var(--color-navy)]">
+                  <tr className="sticky top-0 bg-[var(--color-bg-light)] text-left text-[var(--color-navy)] border-b border-[var(--color-border-soft)]">
                     <th className="px-3 py-2 font-bold">Archive Path</th>
                     <th className="px-3 py-2 font-bold">Size</th>
                     <th className="px-3 py-2 font-bold text-right">Action</th>
@@ -845,7 +1001,7 @@ export function FileOpenerWorkspace({ tool }: { tool: ToolDefinition }) {
                   {p.entries
                     .filter((e) => !e.isDir)
                     .map((entry) => (
-                      <tr key={entry.path} className="border-t border-[var(--color-border-soft)]">
+                      <tr key={entry.path} className="border-b border-[var(--color-border-soft)]">
                         <td className="px-3 py-2 font-mono text-[var(--color-navy)] break-all">
                           {entry.path}
                         </td>
@@ -858,7 +1014,7 @@ export function FileOpenerWorkspace({ tool }: { tool: ToolDefinition }) {
                             size="sm"
                             onClick={() => void handleOpenZipEntry(entry.path)}
                           >
-                            Preview File
+                            Preview
                           </Button>
                         </td>
                       </tr>
@@ -870,11 +1026,11 @@ export function FileOpenerWorkspace({ tool }: { tool: ToolDefinition }) {
 
           {/* 8. Text / JSON / Code / HTML / Markdown Viewer */}
           {p.kind === "text" && (
-            <div className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-1 min-h-0 flex-col">
+              <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--color-border-soft)] bg-[var(--color-bg-light)] px-3 py-2 sm:px-4">
                 <span className="text-xs text-[var(--color-text-muted)]">
-                  {p.lineCount.toLocaleString()} lines · {p.charCount.toLocaleString()} characters
-                  {p.truncated ? " (showing first 250,000 chars)" : ""}
+                  {p.lineCount.toLocaleString()} lines · {p.charCount.toLocaleString()} chars
+                  {p.truncated ? " (first 250k)" : ""}
                 </span>
                 <div className="flex items-center gap-2">
                   {(p.textFormat === "html" || (p.textFormat === "json" && p.prettyJson)) && (
@@ -883,7 +1039,7 @@ export function FileOpenerWorkspace({ tool }: { tool: ToolDefinition }) {
                       size="sm"
                       onClick={() => setPrettyView((v) => !v)}
                     >
-                      {prettyView ? "Show Raw Source" : "Show Formatted View"}
+                      {prettyView ? "Raw" : "Formatted"}
                     </Button>
                   )}
                   <Button
@@ -896,7 +1052,7 @@ export function FileOpenerWorkspace({ tool }: { tool: ToolDefinition }) {
                     }}
                   >
                     {copiedText ? <Check className="h-3.5 w-3.5 text-[var(--color-success)]" /> : <Copy className="h-3.5 w-3.5" />}
-                    <span>{copiedText ? "Copied" : "Copy text"}</span>
+                    <span>{copiedText ? "Copied" : "Copy"}</span>
                   </Button>
                 </div>
               </div>
@@ -906,10 +1062,10 @@ export function FileOpenerWorkspace({ tool }: { tool: ToolDefinition }) {
                   sandbox=""
                   srcDoc={p.text}
                   title={`Sandboxed HTML preview of ${p.filename}`}
-                  className="h-[460px] w-full rounded-[10px] border border-[var(--color-border-soft)] bg-white"
+                  className="flex-1 min-h-0 w-full bg-white"
                 />
               ) : (
-                <pre className="max-h-[540px] overflow-auto rounded-[10px] border border-[var(--color-border-soft)] bg-[var(--color-bg-light)] p-4 font-mono text-xs leading-relaxed text-[var(--color-navy)] whitespace-pre-wrap break-words">
+                <pre className="flex-1 min-h-0 overflow-auto bg-[var(--color-bg-light)] p-3 sm:p-5 font-mono text-xs leading-relaxed text-[var(--color-navy)] whitespace-pre-wrap break-words">
                   {p.textFormat === "json" && p.prettyJson && prettyView ? p.prettyJson : p.text}
                 </pre>
               )}
@@ -918,11 +1074,11 @@ export function FileOpenerWorkspace({ tool }: { tool: ToolDefinition }) {
 
           {/* 9. Unknown Binary Inspector */}
           {p.kind === "binary" && (
-            <div className="space-y-2">
-              <p className="text-xs text-[var(--color-text-muted)]">
-                Binary / proprietary file format — displaying raw hex &amp; ASCII byte inspector (first 2 KB):
+            <div className="flex flex-1 min-h-0 flex-col">
+              <p className="shrink-0 border-b border-[var(--color-border-soft)] bg-[var(--color-bg-light)] px-3 py-2 text-xs text-[var(--color-text-muted)]">
+                Binary / proprietary file format — raw hex &amp; ASCII byte inspector (first 2 KB):
               </p>
-              <pre className="max-h-[460px] overflow-auto rounded-[10px] border border-[var(--color-border-soft)] bg-[var(--color-bg-light)] p-4 font-mono text-xs text-[var(--color-navy)]">
+              <pre className="flex-1 min-h-0 overflow-auto bg-[var(--color-bg-light)] p-3 sm:p-5 font-mono text-xs text-[var(--color-navy)]">
                 {p.hexPreview}
               </pre>
             </div>
