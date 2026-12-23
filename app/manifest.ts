@@ -44,7 +44,13 @@ export default function manifest(): MetadataRoute.Manifest & {
         purpose: "any",
       },
       {
-        src: "/logo/logo-icon-192.png",
+        src: "/logo/logo-icon-maskable.png",
+        sizes: "512x512",
+        type: "image/png",
+        purpose: "maskable",
+      },
+      {
+        src: "/logo/logo-icon-maskable-192.png",
         sizes: "192x192",
         type: "image/png",
         purpose: "maskable",
@@ -54,12 +60,6 @@ export default function manifest(): MetadataRoute.Manifest & {
         sizes: "512x512",
         type: "image/png",
         purpose: "any",
-      },
-      {
-        src: "/logo/logo-icon.png",
-        sizes: "512x512",
-        type: "image/png",
-        purpose: "maskable",
       },
     ],
     shortcuts: [

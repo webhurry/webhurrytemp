@@ -68,6 +68,8 @@ describe("LinkedIn Rewind & GIF89a Encoder", () => {
       {
         name: "FOLLOWERS",
         rows: [
+          ["Total followers on Dec 23, 2026:", "14,250"],
+          [],
           ["Date", "New followers"],
           ["2025-12-20", "100"],
           ["2026-10-18", "2400"],

@@ -367,19 +367,34 @@ export async function parseLinkedInAnalyticsFile(
     const rows = sheet.rows;
     if (rows.length === 0) continue;
 
-    // 1. Key-value style summary sheets (e.g. LinkedIn DISCOVERY tab)
+    // 1. Detect real tabular header row (skip LinkedIn summary banners like Row 0 "Total followers on Dec 23, 2026:")
     let foundHeaderRow = -1;
-    for (let r = 0; r < Math.min(8, rows.length); r++) {
-      const joined = rows[r].join(" ").toLowerCase();
-      if (
-        joined.includes("date") ||
-        joined.includes("impressions") ||
-        joined.includes("engagements") ||
-        joined.includes("followers") ||
-        joined.includes("post url")
-      ) {
+    let bestScore = 0;
+    for (let r = 0; r < Math.min(15, rows.length); r++) {
+      const cells = rows[r].map((c) => c.toLowerCase().trim()).filter(Boolean);
+      if (cells.length === 0) continue;
+
+      let score = 0;
+      const hasDateOrPost = cells.some(
+        (c) => c === "date" || c === "day" || c.includes("publish date") || c === "post url"
+      );
+      if (hasDateOrPost) score += 3;
+
+      const metricMatches = cells.filter(
+        (c) =>
+          c === "impressions" ||
+          c === "engagements" ||
+          c === "new followers" ||
+          c === "new follower" ||
+          c === "followers" ||
+          c === "followers gained" ||
+          c === "members reached"
+      ).length;
+      score += metricMatches * 2;
+
+      if (score > bestScore && (hasDateOrPost || metricMatches >= 1)) {
+        bestScore = score;
         foundHeaderRow = r;
-        break;
       }
     }
 
@@ -393,6 +408,8 @@ export async function parseLinkedInAnalyticsFile(
             impressions = Math.max(impressions, val);
           } else if (label === "members reached" || label === "unique impressions") {
             membersReached = Math.max(membersReached, val);
+          } else if (label === "new followers" || label === "followers gained") {
+            newFollowers = Math.max(newFollowers, val);
           }
         }
       }
@@ -403,7 +420,9 @@ export async function parseLinkedInAnalyticsFile(
     const dateCol = headers.findIndex((h) => h === "date" || h.includes("publish date") || h.includes("day"));
     const impCol = headers.findIndex((h) => h.includes("impression"));
     const engCol = headers.findIndex((h) => h.includes("engagement") && !h.includes("rate"));
-    const folCol = headers.findIndex((h) => h.includes("new follower") || h === "followers");
+    const folCol = headers.findIndex(
+      (h) => h.includes("new follower") || h === "followers" || h.includes("followers gained")
+    );
     const urlCol = headers.findIndex((h) => h.includes("post url") || h === "url" || h.includes("link"));
     const reachCol = headers.findIndex((h) => h.includes("members reached") || h.includes("reached"));
 
@@ -849,10 +868,10 @@ function drawWarmAuraTemplate(
   ctx.fillStyle = g2;
   ctx.fillRect(0, 0, width, height);
 
-  // Minimalist Rotating White 8-Point Starburst inside the Coral Aura
+  // Crisp architectural 8-point starburst inside the breathing Coral Aura (non-spinning)
   ctx.save();
   ctx.translate(width - 96 * s, 108 * s);
-  ctx.rotate(angle * 0.5);
+  ctx.scale(1 + 0.06 * Math.sin(angle), 1 + 0.06 * Math.sin(angle));
   ctx.fillStyle = "#FFFFFF";
   for (let i = 0; i < 8; i++) {
     ctx.rotate(Math.PI / 4);
@@ -1344,49 +1363,70 @@ export function drawLinkedinRewindFrame(
   ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, width, height);
 
-  // 2. Original Motion Backgrounds (Zero copied stripes)
+  // 2. Modern Graphic-Design Motion Backgrounds
   if (config.motionId === "orbital-aura") {
-    // Drifting ambient aurora orbs
-    const orb1X = width * 0.25 + Math.cos(angle) * 55 * s;
-    const orb1Y = height * 0.22 + Math.sin(angle) * 35 * s;
-    const g1 = ctx.createRadialGradient(orb1X, orb1Y, 10 * s, orb1X, orb1Y, 260 * s);
-    g1.addColorStop(0, `${theme.primary}66`);
-    g1.addColorStop(1, "transparent");
-    ctx.fillStyle = g1;
-    ctx.fillRect(0, 0, width, height);
+    // Layered flowing silk wave ribbons & studio atmospheric glow
+    for (let w = 0; w < 3; w++) {
+      ctx.save();
+      const baseY = (110 + w * 140) * s;
+      const waveShift = angle + w * 1.4;
+      const grad = ctx.createLinearGradient(0, baseY - 70 * s, width, baseY + 120 * s);
+      grad.addColorStop(0, "transparent");
+      grad.addColorStop(0.35, w % 2 === 0 ? `${theme.primary}38` : `${theme.secondary}32`);
+      grad.addColorStop(0.68, w % 2 === 0 ? `${theme.secondary}44` : `${theme.primary}2E`);
+      grad.addColorStop(1, "transparent");
 
-    const orb2X = width * 0.78 + Math.sin(angle) * 45 * s;
-    const orb2Y = height * 0.72 + Math.cos(angle) * 40 * s;
-    const g2 = ctx.createRadialGradient(orb2X, orb2Y, 10 * s, orb2X, orb2Y, 240 * s);
-    g2.addColorStop(0, `${theme.secondary}55`);
-    g2.addColorStop(1, "transparent");
-    ctx.fillStyle = g2;
-    ctx.fillRect(0, 0, width, height);
-  } else if (config.motionId === "constellation-pulse") {
-    // Subtle architectural dot grid with travelling radial radar pulse
-    const pulseR = ((phase + 0.1) % 1) * 460 * s;
-    const cx = width / 2;
-    const cy = 195 * s;
-    const spacing = 34 * s;
-    for (let gx = spacing / 2; gx < width; gx += spacing) {
-      for (let gy = spacing / 2; gy < height; gy += spacing) {
-        const dist = Math.hypot(gx - cx, gy - cy);
-        const nearWave = Math.max(0, 1 - Math.abs(dist - pulseR) / (75 * s));
-        ctx.fillStyle = nearWave > 0.1 ? theme.secondary : "#FFFFFF";
-        ctx.globalAlpha = 0.08 + nearWave * 0.42;
-        ctx.beginPath();
-        ctx.arc(gx, gy, (1.5 + nearWave * 1.8) * s, 0, tau);
-        ctx.fill();
-      }
+      ctx.beginPath();
+      ctx.moveTo(0, baseY + Math.sin(waveShift) * 34 * s);
+      ctx.bezierCurveTo(
+        width * 0.33,
+        baseY + Math.cos(waveShift + 0.8) * 62 * s,
+        width * 0.66,
+        baseY - Math.sin(waveShift + 1.5) * 58 * s,
+        width,
+        baseY + Math.cos(waveShift + 2.2) * 36 * s
+      );
+      ctx.lineTo(width, baseY + 120 * s + Math.sin(waveShift) * 24 * s);
+      ctx.bezierCurveTo(
+        width * 0.66,
+        baseY + 85 * s - Math.sin(waveShift + 1.5) * 44 * s,
+        width * 0.33,
+        baseY + 130 * s + Math.cos(waveShift + 0.8) * 48 * s,
+        0,
+        baseY + 100 * s
+      );
+      ctx.closePath();
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.restore();
     }
-    ctx.globalAlpha = 1;
+  } else if (config.motionId === "constellation-pulse") {
+    // Sleek overlapping geometric architectural facets & soft gradient planes
+    const shift = Math.sin(angle) * 45 * s;
+    for (let f = 0; f < 4; f++) {
+      ctx.save();
+      const fx = (-60 + f * 175) * s + shift * (f % 2 === 0 ? 1 : -1);
+      const fy = (40 + (f % 2) * 180) * s;
+      const fGrad = ctx.createLinearGradient(fx, fy, fx + 240 * s, fy + 380 * s);
+      fGrad.addColorStop(0, f % 2 === 0 ? `${theme.primary}28` : `${theme.secondary}22`);
+      fGrad.addColorStop(1, "transparent");
+      ctx.fillStyle = fGrad;
+      ctx.beginPath();
+      ctx.moveTo(fx, fy);
+      ctx.lineTo(fx + 220 * s, fy + 90 * s);
+      ctx.lineTo(fx + 140 * s, fy + 390 * s);
+      ctx.lineTo(fx - 40 * s, fy + 300 * s);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
   } else {
-    // Prism sweep smooth diagonal light ribbons
-    const sweepOffset = Math.sin(angle) * 90 * s;
+    // Multi-beam studio prism sweep
+    const sweepOffset = Math.sin(angle) * 95 * s;
     const gPrism = ctx.createLinearGradient(0, sweepOffset, width, height - sweepOffset);
     gPrism.addColorStop(0, "transparent");
-    gPrism.addColorStop(0.35, `${theme.primary}38`);
-    gPrism.addColorStop(0.55, `${theme.secondary}35`);
+    gPrism.addColorStop(0.32, `${theme.primary}44`);
+    gPrism.addColorStop(0.55, `${theme.secondary}3C`);
     gPrism.addColorStop(1, "transparent");
     ctx.fillStyle = gPrism;
     ctx.fillRect(0, 0, width, height);
@@ -1398,26 +1438,26 @@ export function drawLinkedinRewindFrame(
   ctx.lineWidth = 1.5 * s;
   ctx.stroke();
 
-  // 3. Minimal Center Avatar Halo (clean reference-style proportions in Webhurry Cobalt)
+  // 3. Minimal Center Portrait with Soft Luminous Ambient Glow (Zero cheap circle rotation)
   const avatarX = width / 2;
   const avatarY = 148 * s;
   const avatarR = 88 * s;
 
-  // Rotating luminous rings around circular headshot
-  ctx.save();
-  ctx.lineCap = "round";
-  ctx.strokeStyle = theme.secondary;
-  ctx.lineWidth = 3 * s;
+  const haloGrad = ctx.createRadialGradient(
+    avatarX,
+    avatarY,
+    avatarR * 0.7,
+    avatarX,
+    avatarY,
+    avatarR + 58 * s
+  );
+  haloGrad.addColorStop(0, `${theme.secondary}55`);
+  haloGrad.addColorStop(0.55, `${theme.primary}28`);
+  haloGrad.addColorStop(1, "transparent");
+  ctx.fillStyle = haloGrad;
   ctx.beginPath();
-  ctx.arc(avatarX, avatarY, avatarR + 10 * s, angle, angle + Math.PI * 0.75);
-  ctx.stroke();
-
-  ctx.strokeStyle = theme.primary;
-  ctx.lineWidth = 3 * s;
-  ctx.beginPath();
-  ctx.arc(avatarX, avatarY, avatarR + 10 * s, angle + Math.PI, angle + Math.PI * 1.75);
-  ctx.stroke();
-  ctx.restore();
+  ctx.arc(avatarX, avatarY, avatarR + 58 * s, 0, tau);
+  ctx.fill();
 
   drawAvatarDisc(
     ctx,
@@ -1429,7 +1469,7 @@ export function drawLinkedinRewindFrame(
     config.fullName,
     theme.primary,
     theme.secondary,
-    "rgba(255, 255, 255, 0.9)",
+    "rgba(255, 255, 255, 0.92)",
     "#FFFFFF"
   );
 

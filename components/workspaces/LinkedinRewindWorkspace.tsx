@@ -703,16 +703,16 @@ export function LinkedinRewindWorkspace({ tool }: { tool: ToolDefinition }) {
               </div>
             </div>
 
-            {/* Motion Effect */}
+            {/* Graphic Motion Style */}
             <div className="space-y-2">
               <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--color-navy)]">
                 <Sparkles className="h-3.5 w-3.5 text-[var(--color-royal-blue)]" aria-hidden="true" />
-                <span>Motion Effect</span>
+                <span>Graphic Motion Style</span>
               </div>
               <div className="flex flex-wrap gap-2">
                 {[
-                  { id: "orbital-aura" as const, label: "Orbital Aura" },
-                  { id: "constellation-pulse" as const, label: "Pulse Matrix" },
+                  { id: "orbital-aura" as const, label: "Silk Ribbons" },
+                  { id: "constellation-pulse" as const, label: "Geometric Facets" },
                   { id: "prism-sweep" as const, label: "Prism Sweep" },
                 ].map((m) => (
                   <button
