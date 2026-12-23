@@ -45,6 +45,10 @@ yarn-error.log*
 # generated launch screenshots for Product Hunt
 /product-hunt-assets/
 
+# android native build artifacts & signing keystore
+/android-app/build/
+/android-app/*.keystore
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

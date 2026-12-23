@@ -279,6 +279,57 @@ export function FileOpenerWorkspace({ tool }: { tool: ToolDefinition }) {
       };
       window.history.replaceState({}, "", "/file-opener");
     }
+
+    // 3. Native Android APK Bridge (WhatsApp / File Manager single-tap ACTION_VIEW & ACTION_SEND)
+    const consumeAndroidBridgeFiles = () => {
+      const bridge = (
+        window as unknown as {
+          WebhurryAndroid?: {
+            consumePendingFiles?: () => string;
+          };
+        }
+      ).WebhurryAndroid;
+      if (!bridge?.consumePendingFiles) return;
+      try {
+        const rawJson = bridge.consumePendingFiles();
+        if (!rawJson) return;
+        const parsed = JSON.parse(rawJson) as Array<{
+          name?: string;
+          mimeType?: string;
+          base64?: string;
+        }>;
+        if (!Array.isArray(parsed) || parsed.length === 0) return;
+        const incoming: File[] = [];
+        for (const item of parsed) {
+          if (!item.base64) continue;
+          const binary = atob(item.base64);
+          const bytes = new Uint8Array(binary.length);
+          for (let i = 0; i < binary.length; i++) {
+            bytes[i] = binary.charCodeAt(i);
+          }
+          incoming.push(
+            new File([bytes], item.name || "shared-file", {
+              type: item.mimeType || "application/octet-stream",
+            })
+          );
+        }
+        if (incoming.length > 0) {
+          void openFiles(incoming);
+        }
+      } catch {
+        // Ignore invalid bridge payloads gracefully
+      }
+    };
+
+    consumeAndroidBridgeFiles();
+    const onAndroidFiles = () => consumeAndroidBridgeFiles();
+    window.addEventListener("webhurry:incoming-files", onAndroidFiles);
+    if (params.get("incoming") === "android") {
+      window.history.replaceState({}, "", "/file-opener");
+    }
+    return () => {
+      window.removeEventListener("webhurry:incoming-files", onAndroidFiles);
+    };
   }, [openFiles]);
 
   const handleOpenZipEntry = async (entryPath: string) => {
@@ -309,17 +360,26 @@ export function FileOpenerWorkspace({ tool }: { tool: ToolDefinition }) {
           <div className="flex items-start sm:items-center gap-2.5 text-xs text-[var(--color-navy)]">
             <Smartphone className="h-4 w-4 shrink-0 text-[var(--color-royal-blue)] mt-0.5 sm:mt-0" aria-hidden="true" />
             <span>
-              <strong>Open From Your Phone or PC:</strong>{" "}
+              <strong>Open Directly From WhatsApp (Android):</strong>{" "}
               {isStandalone
-                ? "On Android/WhatsApp, tap the file's ⋮ menu → Share → Webhurry. On Desktop, right-click any .pptx, .pdf, .docx, or .xlsx → Open with Webhurry."
-                : "Install Webhurry (zero sign-up) to share files from WhatsApp/Android directly into Webhurry or set it as your desktop opener."}
+                ? "Running inside the app! Tap any .docx, .xlsx, .pptx, or .pdf in WhatsApp → Open with Webhurry, or use Share → Webhurry."
+                : "Install our 197 KB Android APK for single-tap opening of .docx, .xlsx, .pptx & .pdf straight from WhatsApp."}
             </span>
           </div>
           {!isStandalone && (
-            <Button variant="secondary" size="sm" onClick={openInstallPopup}>
-              <Download className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Install App</span>
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <a
+                href="/downloads/webhurry-android.apk"
+                download="Webhurry.apk"
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-[8px] wh-cta-gradient px-3 py-1.5 text-xs font-bold text-white whitespace-nowrap"
+              >
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Android APK</span>
+              </a>
+              <Button variant="secondary" size="sm" onClick={openInstallPopup}>
+                <span>Install Guide</span>
+              </Button>
+            </div>
           )}
         </div>
 

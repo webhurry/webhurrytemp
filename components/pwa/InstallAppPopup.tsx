@@ -68,10 +68,18 @@ export function InstallAppPopup() {
           ) : (
             <ol className="list-decimal pl-4 space-y-1 text-[11px] text-[var(--color-text-muted)]">
               <li>
-                Click Chrome/Edge&apos;s <strong>Install icon</strong> in the address bar (or browser menu <strong>⋮ → Install Webhurry</strong>).
+                <strong>Android (single-tap from WhatsApp):</strong>{" "}
+                <a
+                  href="/downloads/webhurry-android.apk"
+                  download="Webhurry.apk"
+                  className="font-bold text-[var(--color-royal-blue)] underline"
+                >
+                  Download Webhurry APK (197 KB)
+                </a>{" "}
+                and install it to open <strong>.pptx, .docx, .xlsx &amp; .pdf</strong> straight from WhatsApp.
               </li>
               <li>
-                After installing, tap or right-click any <strong>.pptx / .pdf / .docx</strong> → <strong>Open with Webhurry</strong> (check <em>Always</em> for default).
+                <strong>Desktop Chrome/Edge:</strong> Click the <strong>Install icon</strong> in the address bar → right-click any file → <strong>Open with Webhurry</strong>.
               </li>
             </ol>
           )}
