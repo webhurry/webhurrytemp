@@ -77,6 +77,7 @@ test.describe("Full 45-Tool Stress & Error Audit", () => {
       "ai-content-detector",
       "word-to-pdf",
       "file-opener",
+      "linkedin-rewind",
     ]) {
       await page.goto(`/${slug}`);
       const a11yDark = await new AxeBuilder({ page })
@@ -543,5 +544,40 @@ test.describe("Full 45-Tool Stress & Error Audit", () => {
       });
       expect(overlapCount, `Merge Preview card element overlap on ${vp.name}`).toBe(0);
     }
+  });
+
+  test("LinkedIn Rewind 2026 parses CSV locally, switches themes, exports animated GIF, and wipes uploaded file", async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+
+    // Verify /linkedin-wrapped alias redirects cleanly to /linkedin-rewind
+    await page.goto("/linkedin-wrapped");
+    await expect(page).toHaveURL(/\/linkedin-rewind/);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("LinkedIn Rewind 2026");
+
+    // Verify Founder Showcase is visible initially
+    await expect(page.getByText(/Founder Showcase:.*Kishan Nishad/i)).toBeVisible();
+    await expect(page.getByText(/Zero Backend Storage:/i).first()).toBeVisible();
+
+    // Upload CSV export & verify local parse + Bharat Luxe theme + Moving GIF export + auto-wipe
+    await page.locator('input[type="file"]').first().setInputFiles({
+      name: "AggregateAnalytics_2026.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from(
+        "Date,Impressions,Engagements,New followers\n2026-05-12,240000,8200,1900\n2026-11-04,360000,12100,3100\n",
+        "utf-8"
+      ),
+    });
+    await expect(page.getByText(/AggregateAnalytics_2026\.csv/i)).toBeVisible({ timeout: 10000 });
+    await page.getByRole("button", { name: /Bharat Luxe/i }).click();
+
+    const gifDownloadPromise = page.waitForEvent("download", { timeout: 25000 });
+    await page.getByRole("button", { name: /Download Moving GIF/i }).click();
+    const gifDownload = await gifDownloadPromise;
+    expect(gifDownload.suggestedFilename()).toBe("webhurry-linkedin-rewind-2026.gif");
+    await expect(page.getByText(/cleared from browser memory — zero data saved/i)).toBeVisible({
+      timeout: 10000,
+    });
   });
 });

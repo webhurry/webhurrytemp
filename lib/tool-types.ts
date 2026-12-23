@@ -51,7 +51,8 @@ export type ToolInteractionMode =
   | "drive-search"
   | "ai-content-detector"
   | "passport-photo-sheet"
-  | "emi-calculator";
+  | "emi-calculator"
+  | "linkedin-rewind";
 
 export interface ToolFaq {
   question: string;

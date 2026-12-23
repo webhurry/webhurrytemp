@@ -434,5 +434,57 @@ export const INDIAN_TOOLS: ToolDefinition[] = [
       "loan amortization schedule pdf",
       "emi prepayment calculator"
     ]
+  },
+  {
+    slug: "linkedin-rewind",
+    name: "LinkedIn Rewind 2026",
+    nameHi: "LinkedIn रिवाइंड 2026",
+    category: "indian-docs",
+    shortDescription:
+      "Turn your 2026 LinkedIn analytics Excel or custom numbers into an animated GIF or HD image card — zero backend storage.",
+    shortDescriptionHi:
+      "अपने 2026 LinkedIn एनालिटिक्स Excel या नंबरों से चलती हुई GIF और HD कार्ड बनाएं — बिना किसी डेटा सेव किए।",
+    seoTitle: "LinkedIn Rewind 2026 — Animated GIF Recap Maker | Webhurry",
+    seoDescription:
+      "Turn your 2026 LinkedIn analytics Excel or manual stats into a moving GIF or HD image card locally — zero backend storage.",
+    icon: "Sparkles",
+    interactionMode: "linkedin-rewind",
+    isClientSide: true,
+    popularRank: 6,
+    acceptedMimeTypes: [
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "application/vnd.ms-excel",
+      "text/csv",
+    ],
+    acceptedExtensions: [".xlsx", ".xls", ".csv"],
+    maxRecommendedMb: 40,
+    multipleFiles: false,
+    privacyNote:
+      "100% On-Device Privacy: Your LinkedIn Excel export is parsed right inside your browser memory and can be wiped automatically right after download. We never save or record anything on any backend.",
+    howToSteps: [
+      "Export your Past 365 Days Excel file from LinkedIn Content Analytics (or click Type numbers by hand).",
+      "Paste your LinkedIn profile link to attempt auto-fetching your name & avatar, or upload/paste a photo.",
+      "Pick one of 6 signature card themes, an original motion style (Orbital Aura, Pulse Matrix, or Prism Sweep), and your 4 highlight stats.",
+      "Download your seamless looping Animated GIF or 1080×1350 HD PNG and share directly on LinkedIn."
+    ],
+    supportedFormatsSummary: "Input: LinkedIn AggregateAnalytics (.xlsx / .csv) or manual numbers. Output: Looping Animated GIF & 1080×1350 HD PNG.",
+    faqs: [
+      {
+        question: "Is my LinkedIn analytics Excel file uploaded or saved anywhere?",
+        answer: "No. Everything is parsed, rendered, and encoded into GIF/PNG inside your browser. With Auto-Delete active, your uploaded file clears from browser memory right after download."
+      },
+      {
+        question: "Why does LinkedIn profile photo fetch sometimes ask me to paste/upload?",
+        answer: "LinkedIn sometimes blocks automated unauthenticated profile fetches with HTTP 999. When that happens, simply upload or Ctrl+V / Cmd+V paste your headshot directly — zero data leaves your browser."
+      }
+    ],
+    relatedSlugs: ["remove-background", "passport-photo-sheet-maker", "excel-to-pdf", "file-opener"],
+    keywords: [
+      "linkedin rewind 2026",
+      "linkedin year in review gif",
+      "linkedin analytics gif maker",
+      "linkedin creator recap india",
+      "linkedin wrapped alternative"
+    ]
   }
 ];

@@ -91,6 +91,7 @@ const FOOTER_COLUMNS: FooterColumn[] = [
       { label: "Reduce Image KB", href: "/reduce-image-size-kb" },
       { label: "Hindi OCR", href: "/hindi-ocr" },
       { label: "EMI Calculator", href: "/emi-calculator" },
+      { label: "LinkedIn Rewind 2026", href: "/linkedin-rewind" },
     ],
   },
   {

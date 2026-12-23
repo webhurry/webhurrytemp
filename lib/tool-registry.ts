@@ -54,12 +54,20 @@ export function getToolBySlug(slug: string): ToolDefinition | undefined {
   return TOOL_REGISTRY.find((t) => t.slug === slug);
 }
 
+const SLUG_ALIASES: Record<string, string> = {
+  linkedin: "linkedin-rewind",
+  "linkedin-recap": "linkedin-rewind",
+  "linkedin-wrapped": "linkedin-rewind",
+  "linkedin-rewind-2026": "linkedin-rewind",
+};
+
 /**
- * Resolves either standard dashed slugs (`/merge-pdf`) or iLovePDF-style underscore variants (`/merge_pdf`).
+ * Resolves standard dashed slugs (`/merge-pdf`), underscore variants (`/merge_pdf`), and clean viral aliases.
  */
 export function resolveToolSlug(slug: string): ToolDefinition | undefined {
   const normalized = slug.trim().toLowerCase().replaceAll("_", "-");
-  return getToolBySlug(slug) ?? getToolBySlug(normalized);
+  const aliased = SLUG_ALIASES[normalized];
+  return getToolBySlug(slug) ?? getToolBySlug(normalized) ?? (aliased ? getToolBySlug(aliased) : undefined);
 }
 
 export function getToolHref(tool: Pick<ToolDefinition, "category" | "slug">): string {

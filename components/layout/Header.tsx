@@ -118,6 +118,7 @@ const ALL_TOOLS_COLUMNS: MegaColumn[] = [
       "hindi-ocr",
       "hindi-pdf-text-extractor",
       "emi-calculator",
+      "linkedin-rewind",
     ],
   },
 ];

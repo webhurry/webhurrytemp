@@ -593,6 +593,20 @@ function renderCustomToolLogo(key: string): React.ReactNode {
         </>
       );
 
+    case "linkedin-rewind":
+      return (
+        <>
+          <rect x="6" y="4" width="28" height="32" rx="5" fill="#06102B" stroke="#38BDF8" strokeWidth="1.8" />
+          <circle cx="20" cy="14" r="5" fill="#087BFA" stroke="#fff" strokeWidth="1.5" />
+          <text x="20" y="16" textAnchor="middle" fill="#fff" fontSize="5.5" fontWeight="900" fontFamily="sans-serif">
+            in
+          </text>
+          <rect x="10.5" y="22.5" width="8.5" height="5" rx="1.5" fill="#38BDF8" />
+          <rect x="21" y="22.5" width="8.5" height="5" rx="1.5" fill="#087BFA" />
+          <rect x="10.5" y="29" width="19" height="3.5" rx="1.5" fill="#F97316" />
+        </>
+      );
+
     case "passport-photo-sheet-maker":
       return (
         <>

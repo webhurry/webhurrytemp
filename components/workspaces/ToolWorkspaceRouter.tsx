@@ -15,6 +15,7 @@ import { PassportSheetWorkspace } from "./PassportSheetWorkspace";
 import { EmiCalculatorWorkspace } from "./EmiCalculatorWorkspace";
 import { WatermarkRemoveWorkspace } from "./WatermarkRemoveWorkspace";
 import { FileOpenerWorkspace } from "./FileOpenerWorkspace";
+import { LinkedinRewindWorkspace } from "./LinkedinRewindWorkspace";
 
 const PDF_ORGANIZE_MODES = new Set([
   "merge-pdf",
@@ -99,6 +100,9 @@ export function ToolWorkspaceRouter({ tool }: { tool: ToolDefinition }) {
   }
   if (tool.interactionMode === "file-opener") {
     return <FileOpenerWorkspace tool={tool} />;
+  }
+  if (tool.interactionMode === "linkedin-rewind") {
+    return <LinkedinRewindWorkspace tool={tool} />;
   }
   return <IndianDocsWorkspace tool={tool} />;
 }

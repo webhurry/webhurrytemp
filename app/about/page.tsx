@@ -115,7 +115,7 @@ export default function AboutPage() {
               <li className="flex items-start gap-2.5">
                 <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-[var(--color-success)]" aria-hidden="true" />
                 <span>
-                  <strong>EMI Loan Calculator, Hindi/English OCR, AI Content Detector &amp; Drive Search:</strong> Compute monthly EMI &amp; prepayment savings with downloadable PDF/CSV schedules, extract Hindi/English text via OCR, run local statistical AI writing analysis, search public Google Drive links, and chain multi-step PDF workflows.
+                  <strong>LinkedIn Rewind 2026, EMI Loan Calculator, Hindi/English OCR, AI Content Detector &amp; Drive Search:</strong> Turn your LinkedIn Excel analytics into an animated GIF/HD card with zero backend storage, compute monthly EMI &amp; prepayment savings with downloadable PDF/CSV schedules, extract Hindi/English text via OCR, run local statistical AI writing analysis, search public Google Drive links, and chain multi-step PDF workflows.
                 </span>
               </li>
             </ul>
