@@ -33,8 +33,8 @@ export default function manifest(): MetadataRoute.Manifest & {
     display: "standalone",
     display_override: ["window-controls-overlay", "standalone", "minimal-ui"],
     orientation: "any",
-    background_color: "#F5F7FB",
-    theme_color: "#073BFA",
+    background_color: "#FFFFFF",
+    theme_color: "#FFFFFF",
     categories: ["productivity", "utilities", "education", "business"],
     icons: [
       {

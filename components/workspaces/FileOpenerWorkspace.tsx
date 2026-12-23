@@ -309,10 +309,10 @@ export function FileOpenerWorkspace({ tool }: { tool: ToolDefinition }) {
           <div className="flex items-start sm:items-center gap-2.5 text-xs text-[var(--color-navy)]">
             <Smartphone className="h-4 w-4 shrink-0 text-[var(--color-royal-blue)] mt-0.5 sm:mt-0" aria-hidden="true" />
             <span>
-              <strong>Use as Default Opener:</strong>{" "}
+              <strong>Open From Your Phone or PC:</strong>{" "}
               {isStandalone
-                ? "Installed! Right-click or tap any .pptx, .pdf, .docx, .xlsx, or image → Open with Webhurry (or Share to Webhurry)."
-                : "Install the Webhurry app (zero sign-up) to open PPT, PDF, Word, Excel & photos directly from your device."}
+                ? "On Android/WhatsApp, tap the file's ⋮ menu → Share → Webhurry. On Desktop, right-click any .pptx, .pdf, .docx, or .xlsx → Open with Webhurry."
+                : "Install Webhurry (zero sign-up) to share files from WhatsApp/Android directly into Webhurry or set it as your desktop opener."}
             </span>
           </div>
           {!isStandalone && (

@@ -171,7 +171,7 @@ export function Footer() {
   return (
     <footer className="mt-auto">
       {/* Light Eye-Comfort Pre-Footer Trust Strip */}
-      <div className="border-t border-[var(--color-border-soft)] bg-white py-9 sm:py-12">
+      <div className="bg-white py-9 sm:py-12">
         <div className="mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-8">
           <h2 className="text-xl sm:text-3xl font-bold tracking-[-0.02em] text-[var(--color-navy)]">
             {locale === "hi"
